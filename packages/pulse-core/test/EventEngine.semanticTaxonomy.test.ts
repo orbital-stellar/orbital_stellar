@@ -5,18 +5,15 @@
  * precedence/wildcard/conflict rules - `taxonomyResolver.test.ts` in
  * abi-registry already covers those.
  *
- * `resolveSemantic()` builds its `ResolvableEvent` from the raw topics and
- * contract id alone - it does not know a contract's WASM hash or which SEP
- * interfaces it implements, because nothing in this pipeline determines
- * that today (no ABI spec field records it; see `spec.ts`). `contract`- and
- * `wasmHash`-scoped entries (when a hash is supplied) work correctly right
- * now; the bundled `SEP41_TAXONOMY` is `interface`-scoped and therefore
- * never matches through this wiring alone - see the last test below.
+ * `contract`-scoped entries resolve from the raw event alone.
+ * `interface`-scoped entries, including the bundled `SEP41_TAXONOMY`, also
+ * need an ABI spec showing the contract implements the interface.
  */
 import { describe, it, expect, vi } from "vitest";
 import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
 import { EventEngine } from "../src/EventEngine.js";
-import type { ContractEmittedEvent } from "../src/index.js";
+import type { AbiRegistryClientLike, ContractEmittedEvent } from "../src/index.js";
+import { loadBundledWellKnownSpecs } from "../../abi-registry/src/BundledWellKnownClient.js";
 import type { TaxonomyEntry } from "@orbital-stellar/abi-registry";
 
 function sym(name: string): string {
@@ -49,11 +46,14 @@ const TRANSFER_ENTRY: TaxonomyEntry = {
   },
 };
 
-function buildEngine(taxonomy?: ReadonlyArray<TaxonomyEntry> | false): {
+function buildEngine(
+  taxonomy?: ReadonlyArray<TaxonomyEntry> | false,
+  abiRegistry: AbiRegistryClientLike | false = false,
+): {
   engine: EventEngine;
   simulateRecord: (record: unknown) => void;
 } {
-  const engine = new EventEngine({ network: "testnet", abiRegistry: false, taxonomy });
+  const engine = new EventEngine({ network: "testnet", abiRegistry, taxonomy });
 
   let capturedOnMessage: ((record: unknown) => void) | null = null;
 
@@ -141,14 +141,28 @@ describe("EventEngine - semantic taxonomy wiring (#909)", () => {
     expect(event?.semantic).toBeUndefined();
   });
 
-  it(
-    "the default SEP41_TAXONOMY does not resolve through this wiring alone " +
-      "(interface-scoped, and nothing here determines SEP interface conformance yet)",
-    () => {
-      const { engine, simulateRecord } = buildEngine(); // default: SEP41_TAXONOMY
-      const event = deliveredEvent(engine, simulateRecord, makeEmittedRecord());
+  it("leaves interface-scoped entries unresolved with no ABI registry", () => {
+    const { engine, simulateRecord } = buildEngine(); // default: SEP41_TAXONOMY
+    const event = deliveredEvent(engine, simulateRecord, makeEmittedRecord());
 
-      expect(event?.semantic).toBeUndefined();
-    },
-  );
+    expect(event?.semantic).toBeUndefined();
+  });
+
+  it.each([
+    ["SEP-41 contract", loadBundledWellKnownSpecs().get(SAC), "asset.transferred"],
+    ["contract that is not SEP-41", { name: "Other", functions: [] }, undefined],
+  ])("applies the default taxonomy to a %s", async (_label, spec, expected) => {
+    expect(spec).toBeDefined();
+    const { engine, simulateRecord } = buildEngine(undefined, {
+      getSpec: async () => spec,
+    } as unknown as AbiRegistryClientLike);
+    const watcher = engine.subscribeContract("sub1", { filters: [{ contractIds: [SAC] }] });
+    const events: ContractEmittedEvent[] = [];
+    watcher.on("contract.emitted", (e) => events.push(e as ContractEmittedEvent));
+
+    simulateRecord(makeEmittedRecord({ data: xdr.ScVal.scvU32(1).toXDR("base64") }));
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+
+    expect(events[0]!.semantic?.name).toBe(expected);
+  });
 });

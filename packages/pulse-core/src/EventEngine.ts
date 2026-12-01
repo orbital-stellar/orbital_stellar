@@ -2,6 +2,7 @@ import { Horizon, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
   createDefaultAbiRegistryClient,
   decodeContractEvent,
+  detectSepInterfaces,
   resolvableTopicFromXdr,
   SEP41_TAXONOMY,
   TaxonomyResolver,
@@ -588,17 +589,22 @@ export class EventEngine {
    * topics and contract id, so it resolves even for a contract with no
    * published ABI spec. `undefined` when no taxonomy is configured or
    * nothing maps.
+   *
+   * `interfaces` is only known once an ABI spec has been looked up, so
+   * `interface`-scoped entries match on the second, post-lookup call.
    */
   private resolveSemantic(
     contractId: string,
     rawTopics: ReadonlyArray<unknown>,
     rawData: unknown,
+    interfaces?: ReadonlyArray<string>,
   ): TaxonomyResolution | undefined {
     if (!this.taxonomyResolver) return undefined;
     const event: ResolvableEvent = {
       contractId,
       topics: rawTopics.map((t) => resolvableTopicFromXdr(String(t))),
       dataShape: EventEngine.sniffDataShape(rawData),
+      ...(interfaces ? { interfaces } : {}),
     };
     return this.taxonomyResolver.resolve(event) ?? undefined;
   }
@@ -3109,6 +3115,31 @@ export class EventEngine {
     }
   }
 
+  /**
+   * Re-resolves `semantic` once the contract's spec shows which SEP
+   * interfaces it implements. Never throws: a resolution failure must not
+   * stop the event from being delivered.
+   */
+  private applyInterfaceSemantic(event: ContractEmittedEvent, spec: unknown): void {
+    const interfaces = detectSepInterfaces(spec);
+    if (interfaces.length === 0) return;
+    const raw = event.raw as { value?: unknown; data?: unknown };
+    try {
+      const semantic = this.resolveSemantic(
+        event.contractId,
+        event.topics ?? [],
+        raw.value ?? raw.data,
+        interfaces,
+      );
+      if (semantic) event.semantic = semantic;
+    } catch (err) {
+      this.log.warn("Taxonomy resolution failed for contract.emitted event", {
+        contractId: event.contractId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
   private route(event: Timestamped<NormalizedEventOrPending>): void {
     // Dedupe (issue 6.13): suppress a second delivery of the same on-chain
     // movement observed via both transports during a routing transition.
@@ -3301,6 +3332,7 @@ export class EventEngine {
             : this.abiRegistry.getSpec(contractId);
         specPromise.then(
           (spec) => {
+            this.applyInterfaceSemantic(event as ContractEmittedEvent, spec);
             if (spec !== null && spec !== undefined) {
               const decoded = decodeContractEvent(spec as XdrContractSpec | ContractSpec, event);
               if ("error" in decoded) {

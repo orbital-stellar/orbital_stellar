@@ -242,3 +242,4 @@ export {
 } from "./taxonomyResolver.js";
 export type { ResolvableEvent, ResolvableTopic, TaxonomyResolution } from "./taxonomyResolver.js";
 export { SEP41_TAXONOMY } from "./wellKnownTaxonomy.js";
+export { detectSepInterfaces } from "./interfaces.js";

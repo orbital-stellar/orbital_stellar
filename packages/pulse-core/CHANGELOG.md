@@ -9,6 +9,10 @@
 ### Changed
 - `@stellar/stellar-sdk` is now `^16.4.1` across the workspace. 16.2.0 cannot decode mainnet ledgers from protocol 30 (`unknown StellarValueType member for value 3`).
 
+### Fixed
+
+- The default `SEP41_TAXONOMY` now resolves: `contract.emitted` events from a contract whose ABI spec exposes the SEP-41 functions carry `semantic` (#909).
+
 ## [0.2.0] - 2026-09-23
 
 ### Breaking Changes
