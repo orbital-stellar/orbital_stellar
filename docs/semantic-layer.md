@@ -2,16 +2,16 @@
 
 The semantic layer sits **above** raw Soroban topics and ABI-decoded
 payloads. It turns opaque on-chain material — a topic hash, a C-address, an
-`i128` amount — into names people can reason about: `token.transferred`,
+`i128` amount — into names people can reason about: `asset.transferred`,
 `swap.executed`, `Circle (USDC Issuer)`.
 
 Without it, API docs alone make “semantic taxonomy” sound like jargon. With
 it, the difference between a topic symbol like `transfer` and a mapped name
-like `token.transferred` is concrete.
+like `asset.transferred` is concrete.
 
-This document covers what ships in the repo today (entity labels, ABI
-registry precedence, decode) and the taxonomy **mapping** model Wave 2.3
-adds on top (`TaxonomyResolver` / `taxonomy.schema.json`).
+This document covers entity labels, ABI registry precedence, decode, and
+taxonomy mappings (`TaxonomyResolver` over entries that conform to
+[`taxonomy.schema.json`](../packages/abi-registry/schema/taxonomy.schema.json)).
 
 ---
 
@@ -33,42 +33,45 @@ consumers see the absence explicitly.
 
 ## What a mapping is
 
-A **mapping** is an explicit taxonomy record that binds an on-chain event
-topic to a canonical semantic name.
-
-Record shape (see `packages/abi-registry/schema/taxonomy.schema.json` once
-Wave 2.3 / issue 11.1 lands):
+A **mapping** is an explicit taxonomy entry that binds a raw event pattern to a
+canonical semantic name. This is one of the built-in entries (`SEP41_TAXONOMY`),
+shortened:
 
 ```json
 {
-  "version": "0.1.0",
-  "mappings": [
-    {
-      "scope": { "interfaceId": "sep41-sac" },
-      "eventTopic": "transfer",
-      "semantic": "token.transferred"
-    },
-    {
-      "scope": { "interfaceId": "soroban-amm-v1" },
-      "eventTopic": "swap",
-      "semantic": "swap.executed"
-    }
-  ]
+  "id": "sep41-transfer",
+  "version": "1.0.0",
+  "name": "asset.transferred",
+  "match": {
+    "topics": [
+      { "kind": "symbol", "symbol": "transfer" },
+      { "kind": "any", "type": "address" },
+      { "kind": "any", "type": "address" }
+    ],
+    "trailingTopics": "allowed",
+    "dataShape": "scalar"
+  },
+  "scope": { "kind": "interface", "interface": "SEP-41" },
+  "provenance": {
+    "submittedBy": "@determined-001",
+    "submittedAt": "2026-09-06T00:00:00Z",
+    "sources": ["https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md"]
+  }
 }
 ```
 
-- **`eventTopic`** — the decoded first topic symbol (e.g. `"transfer"`,
-  `"swap"`), the same string `decodeContractEvent` exposes as
-  `functionName`. Not the raw base64 XDR blob.
-- **`semantic`** — dot-separated lowercase segments (`token.transferred`,
-  `swap.executed`). This is the human-readable taxonomy name.
-- **`scope`** — exactly one of:
-  - `contractId` — this specific mainnet/testnet contract
-  - `specHash` — every deployment sharing the same canonical spec / WASM hash
-  - `interfaceId` — structural family match (e.g. SEP-41 SAC token interface)
+- **`match`** — a positional pattern over the raw topics, optionally
+  constraining the data payload's shape.
+- **`name`** — dot-separated lowercase segments (`asset.transferred`,
+  `swap.executed`).
+- **`scope`** — exactly one `kind`:
+  - `contract` — specific contract IDs
+  - `wasmHash` — every deployment of the same WASM
+  - `interface` — every contract implementing a SEP interface
 
-Mappings are open data under community review (Wave 2.3). They are never
-inferred from an unknown topic at resolve time.
+`schema/examples/taxonomy/` has complete worked entries, including
+`parameters` extraction. Mappings are open data under community review and are
+never inferred from an unknown topic at resolve time.
 
 ---
 
@@ -104,15 +107,23 @@ Two independent chains matter. Neither invents a result on a miss.
 
 ### 1. Taxonomy mapping precedence
 
-When resolving `(contractId, eventTopic, specHash?, interfaceId?)`:
+`TaxonomyResolver.resolve()` picks the most specific matching scope:
 
-1. Exact **`contractId`** mapping  
-2. **`specHash`** family mapping (same code / canonical spec)  
-3. **`interfaceId`** structural match (e.g. SEP-41 SAC)  
+1. **`contract`** scope
+2. **`wasmHash`** scope
+3. **`interface`** scope
 4. **Unmapped** — no semantic name attached
 
-Same-tier conflicts (two mappings for the same scope + topic with different
-semantics) are a **load-time** error, not a silent pick at resolve time.
+Entries that conflict are rejected when the resolver is built. If two equally
+specific entries still match one event with different names, `resolve()` throws
+`AmbiguousTaxonomyError` and never picks one silently.
+
+`EventEngine` knows a contract's interfaces only after looking up its ABI spec:
+`detectSepInterfaces` reads SEP-41 conformance off the spec's function
+signatures. With `abiRegistry: false`, or with no spec, `interface` entries stay
+unmapped. So do native XLM events resolved from the bundled spec, which declares
+no `burn` or `burn_from`. The engine does not supply a WASM hash, so `wasmHash` entries apply
+only when you call the resolver yourself.
 
 ### 2. ABI registry precedence (decode)
 
@@ -121,7 +132,8 @@ semantics) are a **load-time** error, not a silent pick at resolve time.
 
 1. **SEP-48 embedded** — `#[contractevent]` from WASM (only when `rpcUrl` is passed)  
 2. **Bundled well-known** — offline USDC / EURC / AQUA / native XLM specs  
-3. **On-chain registry** — once `ORBITAL_REGISTRY_TESTNET_CONTRACT_ID` is set  
+3. **Hosted registry** — skipped while `ORBITAL_HOSTED_REGISTRY_BASE_URL` is empty, as it is today  
+4. **On-chain registry** — the deployed testnet registry by default  
 
 First match wins. A registry miss leaves `decodedData` undefined; it does
 not invent a function name.
@@ -202,14 +214,20 @@ own topic name** (`transfer`), not a semantic taxonomy name.
 
 ### 3. Semantic and labeled
 
-Apply taxonomy mapping (SEP-41 SAC `transfer` → `token.transferred`) and
+Apply the taxonomy mapping (SEP-41 `transfer` → `asset.transferred`) and
 entity labels (`LabelResolver` with `enabled: true`):
 
 ```json
 {
   "type": "contract.emitted",
   "contractId": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-  "semantic": "token.transferred",
+  "semantic": {
+    "name": "asset.transferred",
+    "entryId": "sep41-transfer",
+    "entryVersion": "1.0.0",
+    "scope": "interface",
+    "deprecated": false
+  },
   "decodedData": {
     "functionName": "transfer",
     "topics": [
@@ -262,7 +280,10 @@ curl -s -X POST https://mainnet.sorobanrpc.com \
 | Label schema | `packages/abi-registry/schemas/label.schema.json` |
 | Decode | `packages/abi-registry/src/decode.ts` |
 | Default registry chain | `packages/abi-registry/src/createDefaultAbiRegistryClient.ts` |
-| Taxonomy resolver (Wave 2.3) | `packages/abi-registry/src/taxonomy/` |
+| Taxonomy format and conflicts | `packages/abi-registry/src/taxonomy.ts` |
+| Taxonomy resolver | `packages/abi-registry/src/taxonomyResolver.ts` |
+| Built-in SEP-41 entries | `packages/abi-registry/src/wellKnownTaxonomy.ts` |
+| Interface detection | `packages/abi-registry/src/interfaces.ts` |
 | Architecture overview | [`docs/ARCHITECTURE.md`](./ARCHITECTURE.md) §2.1 |
 | ABI usage guide | [`apps/web/content/guides/abi-registry.md`](../apps/web/content/guides/abi-registry.md) |
 

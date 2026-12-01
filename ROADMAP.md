@@ -45,7 +45,7 @@ section below, not on the active roadmap.
 |---|---|---|---|---|
 | **Phase 0 - Foundation** | Typed SDKs for Stellar classic operations | `v0.1.0` | `pnpm -r typecheck && pnpm test` green; tag pushed; CHANGELOG entry shipped | 🟢 **Released 2026-05-29** |
 | **Phase 1 - Production SDK** | Soroban + cursor persistence + stability pledge | `v1.0.0` | `pnpm publish -r --filter "./packages/*"` succeeds; STABILITY.md merged; Soroban e2e test green | 🟡 **In progress** - STABILITY.md merged, all seven packages on npm at `0.2.0`, three starter boilerplates shipped; `v1.0.0` tag outstanding |
-| **Phase 2 - The Decoding Standard** | SEP draft, `orbital codegen`, semantic layer, hosted registry | `v1.x` | SEP draft submitted; `orbital codegen` published and used in all three starter boilerplates; ≥25 contracts with registered verified schemas; hosted registry serving reads in production | 🟡 **In progress** - testnet registry live, `orbital codegen` on npm and used in all three starters, 29 verified mainnet schemas (gate: ≥25) met; SEP submission and hosted registry outstanding |
+| **Phase 2 - The Decoding Standard** | SEP draft, `orbital codegen`, semantic layer, hosted registry | `v1.x` | SEP draft submitted; `orbital codegen` published and used in all three starter boilerplates; ≥25 contracts with registered verified schemas; hosted registry serving reads in production | 🟡 **In progress** - testnet registry live, `orbital codegen` on npm and used in all three starters, 39 verified mainnet schemas (gate: ≥25) met; SEP submission and hosted registry outstanding |
 | **Phase 3 - Anchor Events** | SEP-24/31 lifecycle events, `@orbital-stellar/anchor-sdk` | `v2.0.0` | `@orbital-stellar/anchor-sdk` on npm; SEP-24 + SEP-31 lifecycle events normalized into the standard taxonomy; ≥1 named anchor consuming it in production | 🟡 **In progress** - `@orbital-stellar/anchor-sdk@0.2.0` on npm with `anchor.*` lifecycle normalization; named production anchor outstanding |
 | **Phase 4 - Workers entry gate** | Worker layer — trigger-without-custody standard + runtime | `v3.x` | W0–W4 each reach their gate; §C.2 no-custody constraint enforced on every stage; build order hard constraint (W4 lands last) | 🟢 **W0–W3 built** — [`@orbital-stellar/worker-core@0.2.0`](https://www.npmjs.com/package/@orbital-stellar/worker-core) on npm; **W4 dropped** ([#1137](https://github.com/orbital-stellar/orbital_stellar/issues/1137)) |
 
@@ -266,15 +266,17 @@ semantic layer above raw schemas.
 ### Wave 2.4 - Hosted registry (operated)
 
 - [-] Hosted read API for schemas, taxonomy, and labels (client stays MIT) - routes on `main` in [`apps/web/app/api/v1/registry/`](./apps/web/app/api/v1/registry) (`spec`, `taxonomy`, `labels`, `health`, `openapi.json`)
-- [x] Verification pipeline cross-checking submitted schemas against on-chain `contractspec` - `abi-registry verify` re-checks every entry in `specs/community/` against mainnet in CI (`.github/workflows/community-specs.yml`); 29 verified so far
+- [x] Verification pipeline cross-checking submitted schemas against on-chain `contractspec` - `abi-registry verify` re-checks every entry in `specs/community/` against mainnet in CI (`.github/workflows/community-specs.yml`); 39 verified so far
 - [x] Public registry explorer page in `apps/web` (`/registry`, `/registry/[contractId]`, `/explore`)
-- [x] Replay/history beyond RPC's ~7-day retention window - built **on a
-  backfill-configured RPC** (a second Soroban RPC endpoint with extended
-  retention), not on a Galexie export and not as an Orbital-operated ledger
-  store: `RpcHistoricalSource` / `withHistoricalFallback` in
-  [`packages/pulse-core/src/HistoricalSource.ts`](./packages/pulse-core/src/HistoricalSource.ts);
-  the choice is argued in
-  [`docs/design/long-range-replay.md`](./docs/design/long-range-replay.md) §2
+- [x] Replay/history beyond RPC's ~7-day retention window - not an
+  Orbital-operated ledger store, but two adapters behind one
+  `HistoricalSource` interface: `RpcHistoricalSource` (a second Soroban RPC
+  endpoint with extended retention, in
+  [`HistoricalSource.ts`](./packages/pulse-core/src/HistoricalSource.ts)) and
+  `GalexieHistoricalSource` (a Galexie ledger export, in
+  [`GalexieHistoricalSource.ts`](./packages/pulse-core/src/GalexieHistoricalSource.ts),
+  `main` only). See
+  [`docs/design/long-range-replay.md`](./docs/design/long-range-replay.md)
 
 ---
 

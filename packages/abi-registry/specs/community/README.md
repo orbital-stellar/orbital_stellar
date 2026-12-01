@@ -1,9 +1,9 @@
 # Community specs
 
-Verified ABI specs for real protocol contracts, contributed under issues
-#1185–#1214 and published through the on-chain registry by
-`scripts/seed-community.ts`. The CI check that keeps this directory honest
-is tracked separately.
+Verified ABI specs for real protocol contracts, contributed through pull
+requests. `scripts/seed-community.ts` publishes them to the on-chain registry.
+[`community-specs.yml`](../../../../.github/workflows/community-specs.yml)
+re-verifies them against mainnet in CI.
 
 ## Layout
 

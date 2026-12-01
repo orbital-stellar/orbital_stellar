@@ -205,6 +205,25 @@ const conflicts = findTaxonomyConflicts([...published, candidate]);
 `validateTaxonomyEntry` is the same rule set as the JSON Schema, hand-written so runtime consumers don't need a JSON Schema validator, and held in step with it by tests rather than by generation. One deliberate difference: the schema is `additionalProperties: false` throughout, while the function ignores unknown properties (matching `validateSpec`). Gate reviews on the schema; validate at runtime with the function.
 
 `findTaxonomyConflicts` implements the machine-checkable half of the collision policy. It collects every conflict rather than stopping at the first, so a reviewer sees the whole picture in one pass.
+`TaxonomyResolver` applies entries to raw events. An `interface`-scoped entry matches only when you pass the contract's interfaces, which `detectSepInterfaces(spec)` reads off the spec's function signatures (SEP-41 only today):
+
+```ts
+import {
+  TaxonomyResolver,
+  SEP41_TAXONOMY,
+  detectSepInterfaces,
+  resolvableTopicFromXdr,
+} from "@orbital-stellar/abi-registry";
+
+const match = new TaxonomyResolver(SEP41_TAXONOMY).resolve({
+  contractId,
+  topics: rawTopics.map(resolvableTopicFromXdr),
+  dataShape: "scalar",
+  interfaces: detectSepInterfaces(spec),
+});
+// match?.name === "asset.transferred", or null when nothing covers the event
+```
+
 ## CLI
 
 ### `abi-registry verify <contractId> --schema <file>`
