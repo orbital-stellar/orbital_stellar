@@ -86,7 +86,7 @@ export function getAlertManager(): ConsoleAlertManager | NoopAlertManager {
  * Hoisting it makes the cache do its job: the first render pays for the reads
  * and the rest are served from memory until the TTL lapses.
  */
-function getOnChainRegistryClient(): OnChainAbiRegistryClient {
+export function getOnChainRegistryClient(): OnChainAbiRegistryClient {
   if (!g.__orbitalOnChainRegistry) {
     g.__orbitalOnChainRegistry = new OnChainAbiRegistryClient({
       contractId: ORBITAL_REGISTRY_TESTNET_CONTRACT_ID,

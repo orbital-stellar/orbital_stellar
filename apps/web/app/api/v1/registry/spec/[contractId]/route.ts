@@ -2,17 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getCachedLedgerSequence,
   getCachedResolvedSpec,
+  getCachedSpecVersion,
   specHashOf,
 } from "@/lib/hostedRegistryApi";
 import type { HostedApiEnvelope } from "@/lib/hostedRegistryApi";
 import type { ContractSpec } from "@orbital-stellar/abi-registry";
 
 const CONTRACT_ID_RE = /^C[A-Z2-7]{55}$/;
+const VERSION_RE = /^[0-9A-Za-z.+-]{1,32}$/;
 
 type SpecResponseData = {
   spec: ContractSpec;
   specHash: string;
 };
+
+/** The latest spec from the default chain, or exactly `version` from the registry. */
+async function resolveSpec(
+  contractId: string,
+  version: string | null,
+): Promise<{ spec: ContractSpec | undefined; source: string; stale: boolean }> {
+  if (version === null) {
+    const { value, stale } = await getCachedResolvedSpec(contractId);
+    return { spec: value?.spec, source: value?.specSource ?? "", stale };
+  }
+  const { value, stale } = await getCachedSpecVersion(contractId, version);
+  return { spec: value ?? undefined, source: "registry", stale };
+}
 
 /**
  * GET /api/v1/registry/spec/:contractId - hosted read API for a resolved
@@ -21,9 +36,10 @@ type SpecResponseData = {
  * registry), read through a stale-while-revalidate cache so repeat lookups
  * for the same contract don't each cost an RPC round trip.
  *
- * `?version=` is accepted per the issue's literal signature but is not yet
- * implemented against the default chain (which resolves the latest spec
- * only) - returns 501 rather than silently ignoring the parameter.
+ * `?version=` returns exactly that published version. Only the on-chain
+ * registry keeps version history, so it is read from there rather than from
+ * the default chain; a version that was never published is a 404, never the
+ * latest spec in its place.
  */
 export async function GET(
   request: NextRequest,
@@ -41,40 +57,45 @@ export async function GET(
   }
 
   const version = request.nextUrl.searchParams.get("version");
-  if (version !== null) {
+  if (version !== null && !VERSION_RE.test(version)) {
     return NextResponse.json(
-      {
-        error: "not_implemented",
-        message:
-          "?version= is not yet supported by the hosted spec endpoint - it resolves the latest published spec only.",
-      },
-      { status: 501 },
+      { error: "invalid_version", message: "version must be a published spec version, e.g. 1.0.0" },
+      { status: 400 },
     );
   }
 
   try {
-    const [{ value: resolved, stale }, { value: asOfLedger }] = await Promise.all([
-      getCachedResolvedSpec(contractId),
+    const [{ spec, source, stale }, { value: asOfLedger }] = await Promise.all([
+      resolveSpec(contractId, version),
       getCachedLedgerSequence(),
     ]);
 
-    if (!resolved) {
+    if (!spec) {
       return NextResponse.json(
-        { error: "not_found", message: "No resolved spec for this contract" },
+        {
+          error: "not_found",
+          message:
+            version === null
+              ? "No resolved spec for this contract"
+              : `Version ${version} has not been published for this contract`,
+        },
         { status: 404 },
       );
     }
 
     const body: HostedApiEnvelope<SpecResponseData> = {
-      data: { spec: resolved.spec, specHash: specHashOf(resolved.spec) },
-      servedFrom: resolved.specSource,
+      data: { spec, specHash: specHashOf(spec) },
+      servedFrom: source,
       asOfLedger,
       stale,
     };
     return NextResponse.json(body);
   } catch (error) {
     return NextResponse.json(
-      { error: "resolution_failed", message: error instanceof Error ? error.message : String(error) },
+      {
+        error: "resolution_failed",
+        message: error instanceof Error ? error.message : String(error),
+      },
       { status: 500 },
     );
   }

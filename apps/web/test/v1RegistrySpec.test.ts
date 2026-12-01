@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { getCachedResolvedSpec, getCachedLedgerSequence } = vi.hoisted(() => ({
+const { getCachedResolvedSpec, getCachedSpecVersion, getCachedLedgerSequence } = vi.hoisted(() => ({
   getCachedResolvedSpec: vi.fn(),
+  getCachedSpecVersion: vi.fn(),
   getCachedLedgerSequence: vi.fn(),
 }));
 
 vi.mock("@/lib/hostedRegistryApi", () => ({
   getCachedResolvedSpec,
+  getCachedSpecVersion,
   getCachedLedgerSequence,
   specHashOf: vi.fn(() => "deadbeef"),
 }));
@@ -25,6 +27,7 @@ function call(contractId: string, query = "") {
 
 beforeEach(() => {
   getCachedResolvedSpec.mockReset();
+  getCachedSpecVersion.mockReset();
   getCachedLedgerSequence.mockReset();
   getCachedLedgerSequence.mockResolvedValue({ value: 12345, stale: false });
 });
@@ -37,10 +40,33 @@ describe("GET /api/v1/registry/spec/[contractId]", () => {
     expect(body.error).toBe("invalid_contract_id");
   });
 
-  it("returns 501 for ?version= (not yet supported)", async () => {
+  it("returns exactly the requested version from the registry", async () => {
+    getCachedSpecVersion.mockResolvedValue({ value: { name: "USDC v1" }, stale: false });
+
     const res = await call(CONTRACT_ID, "?version=1.0.0");
-    expect(res.status).toBe(501);
+
+    expect(res.status).toBe(200);
+    expect(getCachedSpecVersion).toHaveBeenCalledWith(CONTRACT_ID, "1.0.0");
     expect(getCachedResolvedSpec).not.toHaveBeenCalled();
+    const body = (await res.json()) as { data: { spec: unknown }; servedFrom: string };
+    expect(body.data.spec).toEqual({ name: "USDC v1" });
+    expect(body.servedFrom).toBe("registry");
+  });
+
+  it("returns 404 for a version that was never published, not the latest spec", async () => {
+    getCachedSpecVersion.mockResolvedValue({ value: null, stale: false });
+
+    const res = await call(CONTRACT_ID, "?version=9.9.9");
+
+    expect(res.status).toBe(404);
+    expect(getCachedResolvedSpec).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "a b", "1".repeat(33)])("rejects the malformed version %j", async (version) => {
+    const res = await call(CONTRACT_ID, `?version=${encodeURIComponent(version)}`);
+
+    expect(res.status).toBe(400);
+    expect(getCachedSpecVersion).not.toHaveBeenCalled();
   });
 
   it("resolves the spec and wraps it in the hosted API envelope", async () => {

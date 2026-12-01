@@ -15,6 +15,7 @@ import {
   ORBITAL_REGISTRY_TESTNET_RPC_URL,
 } from "@orbital-stellar/abi-registry";
 import type { ContractSpec, ResolvedSpec } from "@orbital-stellar/abi-registry";
+import { getOnChainRegistryClient } from "@/lib/registry";
 import { getTaxonomyRecords, getLabelRecords } from "@/lib/registryData";
 import type { TaxonomyRecord, LabelRecord } from "@/lib/registryData";
 
@@ -136,6 +137,31 @@ export async function getCachedResolvedSpec(
   return cache.get(() => defaultChainClient.getResolvedSpec(contractId));
 }
 
+// A caller chooses both halves of the key, so the map is capped: without a
+// limit, requests for made-up versions would grow it for the process lifetime.
+const MAX_VERSION_CACHES = 500;
+const VERSION_CACHES = new Map<string, SwrCache<ContractSpec | null>>();
+
+/**
+ * One published version of `contractId`'s spec from the on-chain registry,
+ * read through {@link SwrCache}. `null` when that version was never published.
+ */
+export async function getCachedSpecVersion(
+  contractId: string,
+  version: string,
+): Promise<{ value: ContractSpec | null; stale: boolean }> {
+  const key = `${contractId}@${version}`;
+  let cache = VERSION_CACHES.get(key);
+  if (!cache) {
+    if (VERSION_CACHES.size >= MAX_VERSION_CACHES) {
+      VERSION_CACHES.delete(VERSION_CACHES.keys().next().value!);
+    }
+    cache = new SwrCache<ContractSpec | null>(60_000, 300_000);
+    VERSION_CACHES.set(key, cache);
+  }
+  return cache.get(() => getOnChainRegistryClient().getSpecByVersion(contractId, version));
+}
+
 /** The open taxonomy dataset, read through {@link SwrCache}. */
 export async function getCachedTaxonomy(): Promise<{ value: TaxonomyRecord[]; stale: boolean }> {
   return TAXONOMY_CACHE.get(async () => getTaxonomyRecords());
@@ -155,6 +181,7 @@ export function specHashOf(spec: ContractSpec): string {
 export function __resetHostedRegistryApiCachesForTests(): void {
   LEDGER_CACHE.clear();
   SPEC_CACHES.clear();
+  VERSION_CACHES.clear();
   TAXONOMY_CACHE.clear();
   LABELS_CACHE.clear();
 }

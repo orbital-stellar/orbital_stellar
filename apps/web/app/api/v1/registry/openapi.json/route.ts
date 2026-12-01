@@ -26,6 +26,13 @@ const OPENAPI_DOCUMENT = {
             required: true,
             schema: { type: "string", pattern: "^C[A-Z2-7]{55}$" },
           },
+          {
+            name: "version",
+            in: "query",
+            required: false,
+            description: "Exact published version. Omit for the latest spec.",
+            schema: { type: "string", pattern: "^[0-9A-Za-z.+-]{1,32}$" },
+          },
         ],
         responses: {
           "200": {
@@ -36,9 +43,8 @@ const OPENAPI_DOCUMENT = {
               },
             },
           },
-          "400": { description: "Malformed contractId" },
-          "404": { description: "No resolved spec for this contract" },
-          "501": { description: "?version= is not yet supported" },
+          "400": { description: "Malformed contractId or version" },
+          "404": { description: "No spec, or that version was never published" },
         },
       },
     },
