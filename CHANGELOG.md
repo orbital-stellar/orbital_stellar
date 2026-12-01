@@ -80,11 +80,18 @@ below before this entry is considered complete:
   the network instead of always using testnet; the mainnet constants stay empty
   until a mainnet deploy, and the mainnet link never falls back to testnet. See
   [`docs/mainnet-deployment.md`](docs/mainnet-deployment.md).
-- **29 verified mainnet schemas** in `packages/abi-registry/specs/community/`
+- **39 verified mainnet schemas** in `packages/abi-registry/specs/community/`
   (Blend, Soroswap, Phoenix, Aquarius, Reflector, DeFindex, FxDAO, Comet,
-  Allbridge, KALE, Slender, Orbit and more), each with a `match` verdict that
-  CI re-verifies against mainnet WASM on every change, and a publish path for
-  contributed specs.
+  Allbridge, KALE, Slender, Orbit, Circle CCTP, Axelar, LayerZero, Band, Pyth,
+  Chainlink, Centrifuge and more), each with a `match` verdict that CI
+  re-verifies against mainnet WASM, and a publish path for contributed specs.
+- **`pulse-core`: `GalexieHistoricalSource`** replays contract events from a
+  Galexie (SEP-54) ledger export, past any RPC's retention.
+- **SEP-41 semantic names.** `detectSepInterfaces` reads the token interface
+  off a contract's spec, so the default taxonomy now sets `semantic` on its
+  events.
+- **`apps/web`: `?version=`** on `GET /api/v1/registry/spec/:contractId`
+  returns exactly that published version, or 404.
 - `abi-registry`: `PrimitiveType` gained `"val"`; the empty tuple maps to
   `void`.
 

@@ -76,6 +76,8 @@ For how this sits against SEP-48, the official JS SDK, Mercury and the other Ste
 | Cursor persistence | npm `0.2.0` | Memory, file, Postgres, Redis, S3, plus `cacheCursorStore` / `coalesceCursorStore` wrappers; `orbital cursor` backup CLI |
 | Multi-network engine | npm `0.2.0` | `network` accepts an array of sources, merged under one engine |
 | Historical replay source | npm `0.2.0` | `RpcHistoricalSource` (bounded by RPC's ~7-day retention) |
+| Galexie replay source | `main` only | `GalexieHistoricalSource` reads contract events from a Galexie (SEP-54) ledger export, past RPC retention |
+| Semantic names on contract events | `main` only | `semantic` from `config.taxonomy`; the default SEP-41 entries apply once the contract's ABI spec shows the token interface |
 
 ### Decoding standard - `abi-registry`, `orbital-indexer`
 
@@ -87,7 +89,7 @@ For how this sits against SEP-48, the official JS SDK, Mercury and the other Ste
 | Semantic taxonomy format | npm `0.2.0` | `schema/taxonomy.schema.json`, `validateTaxonomyEntry()`, `findTaxonomyConflicts()` |
 | Auto-publish indexer | npm `0.2.0` | `AutoPublishIndexer` discovers specs for unregistered contracts and publishes them on-chain |
 | **Signed attestations, envelope v1** | `main` only - **breaking** | SEP-53 signing with domain separation, RFC 8785 canonical JSON, expiry + supersession, trust tiers (`deployer` > `third-party` > `unbound`). Conformance vectors + Go and Rust reference verifiers. 0.2.0 envelopes must be re-signed |
-| **Verified mainnet schemas** | `main` only | 29 community-contributed specs in [`specs/community/`](packages/abi-registry/specs/community), each with a `match` verdict re-checked in CI - Blend, Soroswap, Phoenix, Aquarius, Reflector, DeFindex, FxDAO, Comet, Allbridge, KALE, Slender, Orbit and more |
+| **Verified mainnet schemas** | `main` only | 39 community-contributed specs in [`specs/community/`](packages/abi-registry/specs/community), each with a `match` verdict re-checked in CI - Blend, Soroswap, Phoenix, Aquarius, Reflector, DeFindex, FxDAO, Comet, Allbridge, KALE, Slender, Orbit, Circle CCTP, Axelar, LayerZero, Band, Pyth, Chainlink, Centrifuge and more |
 | **Mainnet-aware registry selection** | `main` only | `createDefaultAbiRegistryClient({ network: "mainnet" })`; skips the on-chain link until a mainnet registry exists, never falls back to testnet |
 | Open data (taxonomy + entity labels) | repo | [`data/`](data) - `taxonomy.json`, `labels.json`, per-protocol labels, integrity hashes |
 
@@ -373,7 +375,7 @@ Two paths:
 
 - **Phase 0 - Foundation** - shipped (`v0.1.0`, 2026-05).
 - **Phase 1 - Production SDK** - the SDK surface, Soroban + CAP-67 ingestion, cursor persistence, durable queues, `STABILITY.md` and the three starters are done. Outstanding: the `v1.0.0` tag.
-- **Phase 2 - The Decoding Standard** - in progress. Shipped: the testnet registry, `orbital codegen` (used by all three starters), the SEP draft, the taxonomy format, open data, attestation envelope v1 and 29 verified mainnet schemas. Outstanding: submitting the SEP to `stellar/stellar-protocol`, the hosted registry and verification pipeline, and a mainnet registry deploy.
+- **Phase 2 - The Decoding Standard** - in progress. Shipped: the testnet registry, `orbital codegen` (used by all three starters), the SEP draft, the taxonomy format, open data, attestation envelope v1 and 39 verified mainnet schemas, re-verified in CI. Outstanding: submitting the SEP to `stellar/stellar-protocol`, the hosted registry serving reads in production, and a mainnet registry deploy.
 - **Phase 3 - Anchor Events** - `anchor-sdk` shipped on npm; lifecycle taxonomy and design partners next.
 - **Phase 4 - Workers** - W0-W3 shipped in `worker-core`; W4 (custodial vault, latency tier) dropped.
 

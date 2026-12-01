@@ -47,6 +47,8 @@ watcher.on("payment.self", (event) => {
 | `config.reconnect.initialDelayMs` | `number` | First retry delay (default `1000`) |
 | `config.reconnect.maxDelayMs` | `number` | Backoff ceiling (default `30_000`) |
 | `config.reconnect.maxRetries` | `number` | Retry budget (default `Infinity`) |
+| `config.abiRegistry` | `AbiRegistryClientLike \| false` | Registry used to set `decodedData` on `contract.emitted`. Defaults to the built-in chain |
+| `config.taxonomy` | `TaxonomyEntry[] \| false` | Entries used to set `semantic` on `contract.emitted`. Defaults to `SEP41_TAXONOMY`, which needs an ABI spec showing the contract implements SEP-41 |
 
 ### `engine.start()` / `engine.stop()`
 
