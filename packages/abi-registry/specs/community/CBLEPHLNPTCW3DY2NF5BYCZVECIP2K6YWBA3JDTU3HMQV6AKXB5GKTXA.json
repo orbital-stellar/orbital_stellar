@@ -1,0 +1,109 @@
+{
+  "contractId": "CBLEPHLNPTCW3DY2NF5BYCZVECIP2K6YWBA3JDTU3HMQV6AKXB5GKTXA",
+  "description": "RedStone per-asset price feed for BTC/USD on Stellar mainnet: reads its latest value and timestamp from the shared RedStone MultiFeed adapter. Representative instance: the RedStone ETH/USD, XLM/USD and USDC/USD mainnet price feeds share this WASM.",
+  "events": [],
+  "functions": [
+    {
+      "name": "init",
+      "params": [
+        { "name": "owner", "type": "address" },
+        { "name": "feed_id", "type": "string" }
+      ],
+      "returns": { "err": "error", "ok": "void", "type": "result" }
+    },
+    {
+      "name": "change_owner",
+      "params": [{ "name": "new_owner", "type": "address" }],
+      "returns": { "err": "error", "ok": "void", "type": "result" }
+    },
+    {
+      "name": "accept_ownership",
+      "params": [],
+      "returns": { "err": "error", "ok": "void", "type": "result" }
+    },
+    {
+      "name": "cancel_ownership_transfer",
+      "params": [],
+      "returns": { "err": "error", "ok": "void", "type": "result" }
+    },
+    {
+      "name": "upgrade",
+      "params": [{ "name": "new_wasm_hash", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": { "err": "error", "ok": "void", "type": "result" }
+    },
+    { "name": "decimals", "params": [], "returns": "u64" },
+    {
+      "name": "description",
+      "params": [],
+      "returns": { "err": "error", "ok": "string", "type": "result" }
+    },
+    {
+      "name": "feed_id",
+      "params": [],
+      "returns": { "err": "error", "ok": "string", "type": "result" }
+    },
+    {
+      "name": "read_price",
+      "params": [],
+      "returns": { "err": "error", "ok": "u256", "type": "result" }
+    },
+    {
+      "name": "read_timestamp",
+      "params": [],
+      "returns": { "err": "error", "ok": "u64", "type": "result" }
+    },
+    {
+      "name": "read_price_and_timestamp",
+      "params": [],
+      "returns": {
+        "err": "error",
+        "ok": { "elements": ["u256", "u64"], "type": "tuple" },
+        "type": "result"
+      }
+    },
+    {
+      "name": "read_price_data",
+      "params": [],
+      "returns": {
+        "err": "error",
+        "ok": { "name": "PriceData", "type": "named" },
+        "type": "result"
+      }
+    }
+  ],
+  "name": "RedStone Price Feed (BTC/USD)",
+  "network": "mainnet",
+  "types": {
+    "DataKey": {
+      "cases": [{ "fields": [], "name": "FeedId" }],
+      "kind": "union",
+      "name": "DataKey"
+    },
+    "PriceData": {
+      "fields": [
+        { "name": "package_timestamp", "type": "u64" },
+        { "name": "price", "type": "u256" },
+        { "name": "write_timestamp", "type": "u64" }
+      ],
+      "kind": "struct",
+      "name": "PriceData"
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAAAgAAAAAAAAAAAAAAB0RhdGFLZXkAAAAAAQAAAAAAAAAAAAAABkZlZWRJZAAA",
+    "AAAAAAAAAAAAAAAEaW5pdAAAAAIAAAAAAAAABW93bmVyAAAAAAAAEwAAAAAAAAAHZmVlZF9pZAAAAAAQAAAAAQAAA+kAAAPtAAAAAAAAAAM=",
+    "AAAAAAAAAAAAAAAMY2hhbmdlX293bmVyAAAAAQAAAAAAAAAJbmV3X293bmVyAAAAAAAAEwAAAAEAAAPpAAAD7QAAAAAAAAAD",
+    "AAAAAAAAAAAAAAAQYWNjZXB0X293bmVyc2hpcAAAAAAAAAABAAAD6QAAA+0AAAAAAAAAAw==",
+    "AAAAAAAAAAAAAAAZY2FuY2VsX293bmVyc2hpcF90cmFuc2ZlcgAAAAAAAAAAAAABAAAD6QAAA+0AAAAAAAAAAw==",
+    "AAAAAAAAAAAAAAAHdXBncmFkZQAAAAABAAAAAAAAAA1uZXdfd2FzbV9oYXNoAAAAAAAD7gAAACAAAAABAAAD6QAAA+0AAAAAAAAAAw==",
+    "AAAAAAAAAAAAAAAIZGVjaW1hbHMAAAAAAAAAAQAAAAY=",
+    "AAAAAAAAAAAAAAALZGVzY3JpcHRpb24AAAAAAAAAAAEAAAPpAAAAEAAAAAM=",
+    "AAAAAAAAAAAAAAAHZmVlZF9pZAAAAAAAAAAAAQAAA+kAAAAQAAAAAw==",
+    "AAAAAAAAAAAAAAAKcmVhZF9wcmljZQAAAAAAAAAAAAEAAAPpAAAADAAAAAM=",
+    "AAAAAAAAAAAAAAAOcmVhZF90aW1lc3RhbXAAAAAAAAAAAAABAAAD6QAAAAYAAAAD",
+    "AAAAAAAAAAAAAAAYcmVhZF9wcmljZV9hbmRfdGltZXN0YW1wAAAAAAAAAAEAAAPpAAAD7QAAAAIAAAAMAAAABgAAAAM=",
+    "AAAAAAAAAAAAAAAPcmVhZF9wcmljZV9kYXRhAAAAAAAAAAABAAAD6QAAB9AAAAAJUHJpY2VEYXRhAAAAAAAAAw==",
+    "AAAAAQAAAAAAAAAAAAAACVByaWNlRGF0YQAAAAAAAAMAAAAAAAAAEXBhY2thZ2VfdGltZXN0YW1wAAAAAAAABgAAAAAAAAAFcHJpY2UAAAAAAAAMAAAAAAAAAA93cml0ZV90aW1lc3RhbXAAAAAABg=="
+  ]
+}
