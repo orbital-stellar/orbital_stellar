@@ -165,6 +165,7 @@ export default function ExplorePage() {
                 onChange={(e) => setContractId(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                 placeholder="C... (Soroban contract ID)"
+                aria-label="Soroban contract ID"
                 style={{
                   flex: 1,
                   fontFamily: "var(--font-mono)",

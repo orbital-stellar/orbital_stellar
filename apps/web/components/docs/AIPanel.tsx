@@ -120,6 +120,7 @@ export default function AIPanel({ open, onClose }: Props) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search guides and API reference..."
+              aria-label="Guides / API reference search"
               className="flex-1 bg-transparent text-sm text-white placeholder-white/25 outline-none"
             />
           </form>

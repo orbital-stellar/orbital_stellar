@@ -165,6 +165,7 @@ export default function WebhookDemo() {
               value={stellarAddress}
               onChange={(e) => setStellarAddress(e.target.value)}
               placeholder="G... (Stellar address - optional)"
+              aria-label="Stellar address (optional)"
               style={inputStyle}
             />
             <input
@@ -172,6 +173,7 @@ export default function WebhookDemo() {
               value={signingSecret}
               onChange={(e) => setSigningSecret(e.target.value)}
               placeholder="whsec_... (your secret - optional, we'll generate one)"
+              aria-label="Webhook secret (optional)"
               style={inputStyle}
             />
           </div>

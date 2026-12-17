@@ -392,6 +392,7 @@ export default function ContractEventsPlayground() {
                   onChange={(e) => setContractId(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleWatch()}
                   placeholder="C... (Soroban contract ID)"
+                  aria-label="Soroban contract ID"
                   style={{
                     flex: 1,
                     fontFamily: "var(--font-mono)",
@@ -425,6 +426,7 @@ export default function ContractEventsPlayground() {
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="Topic / function filter (optional)"
+                aria-label="Topic / function filter (optional)"
                 style={{
                   fontFamily: "var(--font-mono)",
                   fontSize: "13px",
