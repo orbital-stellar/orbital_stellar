@@ -1,0 +1,181 @@
+[
+  {
+    "id": "blend-v2-supply",
+    "version": "1.0.0",
+    "name": "blend-v2-supply",
+    "title": "Blend v2 supply",
+    "description": "Supply deposits for the Blend v2 Fixed pool. Two amounts live in the data vec.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "supply" },
+        { "kind": "any", "type": "address" },
+        { "kind": "any", "type": "address" }
+      ],
+      "dataShape": "vec",
+      "trailingTopics": "forbidden"
+    },
+    "parameters": {
+      "asset": { "from": "topic", "index": 1, "type": "address", "doc": "Asset token address" },
+      "account": { "from": "topic", "index": 2, "type": "address", "doc": "Account address" }
+    },
+    "scope": { "kind": "contract", "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"] },
+    "provenance": {
+      "submittedBy": "@determined-001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md",
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/well-known/usdc.json",
+        "https://stellar.expert/explorer/public/tx/975ea8074f1d374e98ecce6cb14c16e4159dcd9d091e9fe42f920713f4bcdd13"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-withdraw",
+    "version": "1.0.0",
+    "name": "blend-v2-withdraw",
+    "title": "Blend v2 withdraw",
+    "description": "Supply withdrawals for the Blend v2 Fixed pool. Two amounts live in the data vec.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "withdraw" },
+        { "kind": "any", "type": "address" },
+        { "kind": "any", "type": "address" }
+      ],
+      "dataShape": "vec",
+      "trailingTopics": "forbidden"
+    },
+    "parameters": {
+      "asset": { "from": "topic", "index": 1, "type": "address", "doc": "Asset token address" },
+      "account": { "from": "topic", "index": 2, "type": "address", "doc": "Account address" }
+    },
+    "scope": { "kind": "contract", "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"] },
+    "provenance": {
+      "submittedBy": "@determined-001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md",
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/well-known/usdc.json",
+        "https://stellar.expert/explorer/public/tx/1f3a663426041b4619f50db2afd89b4cabb90fc4c591fbb0213dd6c6e72fea90"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-supply-collateral",
+    "version": "1.0.0",
+    "name": "blend-v2-supply-collateral",
+    "title": "Blend v2 supply collateral",
+    "description": "Collateral supply deposits for the Blend v2 Fixed pool. Two amounts live in the data vec.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "supply_collateral" },
+        { "kind": "any", "type": "address" },
+        { "kind": "any", "type": "address" }
+      ],
+      "dataShape": "vec",
+      "trailingTopics": "forbidden"
+    },
+    "parameters": {
+      "asset": { "from": "topic", "index": 1, "type": "address", "doc": "Collateral asset token address" },
+      "account": { "from": "topic", "index": 2, "type": "address", "doc": "Account address" }
+    },
+    "scope": { "kind": "contract", "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"] },
+    "provenance": {
+      "submittedBy": "@determined-001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md",
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/well-known/usdc.json",
+        "https://stellar.expert/explorer/public/tx/21dc822108b23b7104a3afdfb58dfe58d986c987f8ff992e80e71718d05fb9cf"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-withdraw-collateral",
+    "version": "1.0.0",
+    "name": "blend-v2-withdraw-collateral",
+    "title": "Blend v2 withdraw collateral",
+    "description": "Collateral withdrawals for the Blend v2 Fixed pool. Two amounts live in the data vec.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "withdraw_collateral" },
+        { "kind": "any", "type": "address" },
+        { "kind": "any", "type": "address" }
+      ],
+      "dataShape": "vec",
+      "trailingTopics": "forbidden"
+    },
+    "parameters": {
+      "asset": { "from": "topic", "index": 1, "type": "address", "doc": "Collateral asset token address" },
+      "account": { "from": "topic", "index": 2, "type": "address", "doc": "Account address" }
+    },
+    "scope": { "kind": "contract", "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"] },
+    "provenance": {
+      "submittedBy": "@determined-001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md",
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/well-known/usdc.json",
+        "https://stellar.expert/explorer/public/tx/0edd97cc5a14a2e7053a4295b9eb3226f000541afad7b6a204cd2f907c9f0f01"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-repay",
+    "version": "1.0.0",
+    "name": "blend-v2-repay",
+    "title": "Blend v2 repay",
+    "description": "Repay of borrowed amount for the Blend v2 Fixed pool. Two amounts live in the data vec.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "repay" },
+        { "kind": "any", "type": "address" },
+        { "kind": "any", "type": "address" }
+      ],
+      "dataShape": "vec",
+      "trailingTopics": "forbidden"
+    },
+    "parameters": {
+      "asset": { "from": "topic", "index": 1, "type": "address", "doc": "Asset token address" },
+      "account": { "from": "topic", "index": 2, "type": "address", "doc": "Account address" }
+    },
+    "scope": { "kind": "contract", "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"] },
+    "provenance": {
+      "submittedBy": "@determined-001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md",
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/well-known/usdc.json",
+        "https://stellar.expert/explorer/public/tx/c9c3d8eb054c3780c32fb6cbd9c83f37da7b01181358e42dabf655ddf4043407"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-borrow",
+    "version": "1.0.0",
+    "name": "blend-v2-borrow",
+    "title": "Blend v2 borrow",
+    "description": "Borrow events for the Blend v2 Fixed pool. No real borrow event captured in 7-day scan; included for completeness with placeholder provenance. Two amounts live in the data vec.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "borrow" },
+        { "kind": "any", "type": "address" },
+        { "kind": "any", "type": "address" }
+      ],
+      "dataShape": "vec",
+      "trailingTopics": "forbidden"
+    },
+    "parameters": {
+      "asset": { "from": "topic", "index": 1, "type": "address", "doc": "Asset token address" },
+      "account": { "from": "topic", "index": 2, "type": "address", "doc": "Account address" }
+    },
+    "scope": { "kind": "contract", "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"] },
+    "provenance": {
+      "submittedBy": "@determined-001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md",
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/well-known/usdc.json"
+      ]
+    }
+  }
+]
