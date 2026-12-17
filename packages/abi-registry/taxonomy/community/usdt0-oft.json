@@ -1,0 +1,108 @@
+[
+  {
+    "id": "usdt0-oft-sent",
+    "version": "1.0.0",
+    "name": "bridge.transfer.sent",
+    "title": "USDT0 OFT transfer sent",
+    "description": "USDT0 Omnichain Fungible Token (OFT) outbound cross-chain transfer emitted on Stellar mainnet via LayerZero.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "oft_sent" },
+        { "kind": "any", "type": "bytes", "doc": "LayerZero message GUID (32 bytes)." },
+        { "kind": "any", "type": "u32", "doc": "Destination LayerZero endpoint ID." },
+        { "kind": "any", "type": "address", "doc": "Sender address on Stellar." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 3,
+        "type": "address",
+        "doc": "Sender address (`from`)."
+      },
+      "amount": {
+        "from": "data",
+        "path": "amount_sent_ld",
+        "type": "i128",
+        "doc": "Amount debited in local decimals (`amount_sent_ld`)."
+      },
+      "guid": { "from": "topic", "index": 1, "type": "bytes", "doc": "LayerZero message GUID." },
+      "dst_eid": {
+        "from": "topic",
+        "index": 2,
+        "type": "u32",
+        "doc": "Destination LayerZero endpoint ID."
+      },
+      "amount_received_ld": {
+        "from": "data",
+        "path": "amount_received_ld",
+        "type": "i128",
+        "doc": "Amount credited on destination in local decimals."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CBOWOLFSDM5PZXNFIVDMP5NZ7U2GSIHED6H6R446QOHF266XINKUMMF6"]
+    },
+    "provenance": {
+      "submittedBy": "@Otfrugger",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CBOWOLFSDM5PZXNFIVDMP5NZ7U2GSIHED6H6R446QOHF266XINKUMMF6.json",
+        "https://github.com/LayerZero-Labs/devtools/blob/main/packages/oft-evm/contracts/interfaces/IOFT.sol",
+        "https://stellar.expert/explorer/public/tx/f948b8665b6ad811c5c4b299e31411f2fd46b813e49e3fb742d6ea54e81a560d"
+      ]
+    }
+  },
+  {
+    "id": "usdt0-oft-received",
+    "version": "1.0.0",
+    "name": "bridge.transfer.received",
+    "title": "USDT0 OFT transfer received",
+    "description": "USDT0 Omnichain Fungible Token (OFT) inbound cross-chain transfer emitted on Stellar mainnet via LayerZero.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "oft_received" },
+        { "kind": "any", "type": "bytes", "doc": "LayerZero message GUID (32 bytes)." },
+        { "kind": "any", "type": "u32", "doc": "Source LayerZero endpoint ID." },
+        { "kind": "any", "type": "address", "doc": "Recipient address on Stellar." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 3,
+        "type": "address",
+        "doc": "Recipient address (`to`)."
+      },
+      "amount": {
+        "from": "data",
+        "path": "amount_received_ld",
+        "type": "i128",
+        "doc": "Amount credited in local decimals (`amount_received_ld`)."
+      },
+      "guid": { "from": "topic", "index": 1, "type": "bytes", "doc": "LayerZero message GUID." },
+      "src_eid": {
+        "from": "topic",
+        "index": 2,
+        "type": "u32",
+        "doc": "Source LayerZero endpoint ID."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CBOWOLFSDM5PZXNFIVDMP5NZ7U2GSIHED6H6R446QOHF266XINKUMMF6"]
+    },
+    "provenance": {
+      "submittedBy": "@Otfrugger",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CBOWOLFSDM5PZXNFIVDMP5NZ7U2GSIHED6H6R446QOHF266XINKUMMF6.json",
+        "https://github.com/LayerZero-Labs/devtools/blob/main/packages/oft-evm/contracts/interfaces/IOFT.sol",
+        "https://stellar.expert/explorer/public/tx/9d710ac6ff6228cb83a66399ce96161752aa7937d10f7e957cbac6ed5d9afaca"
+      ]
+    }
+  }
+]
