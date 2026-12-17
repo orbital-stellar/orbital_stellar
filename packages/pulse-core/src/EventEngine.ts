@@ -661,6 +661,7 @@ export class EventEngine {
       topics: rawTopics.map((t) => resolvableTopicFromXdr(String(t))),
       dataShape: EventEngine.sniffDataShape(rawData),
       ...(interfaces ? { interfaces } : {}),
+      network: this.network,
     };
     return this.taxonomyResolver.resolve(event) ?? undefined;
   }
