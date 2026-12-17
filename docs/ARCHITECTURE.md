@@ -221,7 +221,7 @@ Asset encoding is normalized to a single string: `"XLM"` for native, or
 `asset_type` + `asset_code` + `asset_issuer` triples in every operation.
 
 The full taxonomy is documented in
-[`packages/pulse-core/README.md`](../packages/pulse-core/README.md#event-taxonomy)
+[`apps/web/content/api/pulse-core.md`](../apps/web/content/api/pulse-core.md#event-taxonomy)
 and the per-event TypeScript shapes live in
 [`packages/pulse-core/src/index.ts`](../packages/pulse-core/src/index.ts).
 

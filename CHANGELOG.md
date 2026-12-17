@@ -44,7 +44,7 @@ roadmap as [Phase 4 — Workers entry gate](./ROADMAP.md#phase-4--workers-entry-
   compiler, shadow-fork simulator, and analytics dashboards remain frozen per
   the Frozen section.
 - **Gate durability:** the worker-layer gate is cross-linked to
-  [`ORBITAL_PRD.md` §C.9](./ORBITAL_PRD.md#c9) so it survives the PRD going
+  `ORBITAL_PRD.md` §C.9 (not in this repo) so it survives the PRD going
   stale; its text is replicated in Phase 4 on purpose.
 
 **Proposed maintainer sign-off:** this entry constitutes the written rationale

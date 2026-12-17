@@ -18,7 +18,7 @@
 2. [What stays MIT, forever](#what-stays-mit-forever)
 3. [What Orbital monetizes (never open-sourced)](#what-orbital-monetizes-never-open-sourced)
 4. [The architectural boundary](#the-architectural-boundary)
-5. [Contributor guidance - will my PR be accepted?](#contributor-guidance--will-my-pr-be-accepted)
+5. [Contributor guidance - will my PR be accepted?](#contributor-guidance---will-my-pr-be-accepted)
 6. [License commitment](#license-commitment)
 7. [What is not yet decided](#what-is-not-yet-decided)
 8. [Changing this policy](#changing-this-policy)
