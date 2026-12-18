@@ -100,6 +100,134 @@ describe("SEP-1 failure paths", () => {
     expect(chunksServed).toBeLessThan(16);
   });
 
+  it("wraps a non-Error transport rejection with String(value)", async () => {
+    const transport = vi.fn(async () => {
+      throw "network unreachable";
+    });
+
+    await expect(discoverAnchor("anchor.example.com", { transport })).rejects.toThrow(
+      Sep1DiscoveryError,
+    );
+    await expect(discoverAnchor("anchor.example.com", { transport })).rejects.toThrow(
+      "could not reach https://anchor.example.com/.well-known/stellar.toml (network unreachable)",
+    );
+  });
+
+  it("wraps reader.read() Error and non-Error rejections and still cancels the reader", async () => {
+    for (const thrown of [new Error("stream reset"), "raw-stream-fault"]) {
+      const cancel = vi.fn(async () => {});
+      const read = vi.fn(async () => {
+        throw thrown;
+      });
+      const fakeResponse = {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: { getReader: () => ({ read, cancel }) },
+      } as unknown as Response;
+
+      const expectedReason = thrown instanceof Error ? thrown.message : String(thrown);
+      await expect(
+        discoverAnchor("anchor.example.com", { transport: vi.fn(async () => fakeResponse) }),
+      ).rejects.toThrow(Sep1DiscoveryError);
+
+      await expect(
+        discoverAnchor("anchor.example.com", { transport: vi.fn(async () => fakeResponse) }),
+      ).rejects.toThrow(
+        `could not read https://anchor.example.com/.well-known/stellar.toml (${expectedReason})`,
+      );
+      expect(cancel).toHaveBeenCalled();
+    }
+  });
+
+  it("swallows reader.cancel() rejections on both normal completion and size-cap errors", async () => {
+    // 1. Normal completion: toml is still returned even when cancel() rejects
+    const cancelOk = vi.fn(async () => {
+      throw new Error("cancel failed");
+    });
+    let done = false;
+    const readOk = vi.fn(async () => {
+      if (done) return { done: true, value: undefined };
+      done = true;
+      return {
+        done: false,
+        value: new TextEncoder().encode(`WEB_AUTH_ENDPOINT = "https://a.example.com/auth"`),
+      };
+    });
+    const okRes = {
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: { getReader: () => ({ read: readOk, cancel: cancelOk }) },
+    } as unknown as Response;
+
+    const discovered = await discoverAnchor("anchor.example.com", {
+      transport: vi.fn(async () => okRes),
+    });
+    expect(discovered.WEB_AUTH_ENDPOINT).toBe("https://a.example.com/auth");
+    expect(cancelOk).toHaveBeenCalledTimes(1);
+
+    // 2. Size cap tripped: size error is surfaced, not the cancel error
+    const cancelOver = vi.fn(async () => {
+      throw new Error("cancel failed after cap");
+    });
+    const readOver = vi.fn(async () => ({
+      done: false,
+      value: new TextEncoder().encode("X".repeat(2048)),
+    }));
+    const overRes = {
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: { getReader: () => ({ read: readOver, cancel: cancelOver }) },
+    } as unknown as Response;
+
+    await expect(
+      discoverAnchor("anchor.example.com", {
+        transport: vi.fn(async () => overRes),
+        maxBodyBytes: 512,
+      }),
+    ).rejects.toThrow(/exceeded the 512-byte limit/);
+    expect(cancelOver).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a non-numeric content-length header and still enforces the streamed cap", async () => {
+    const oversized = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("Z".repeat(2048)));
+        controller.close();
+      },
+    });
+    const transport = vi.fn(
+      async () =>
+        new Response(oversized, {
+          status: 200,
+          headers: { "content-length": "abc" },
+        }),
+    );
+
+    await expect(
+      discoverAnchor("anchor.example.com", { transport, maxBodyBytes: 512 }),
+    ).rejects.toThrow(Sep1DiscoveryError);
+    await expect(
+      discoverAnchor("anchor.example.com", {
+        transport: vi.fn(
+          async () =>
+            new Response(
+              new ReadableStream<Uint8Array>({
+                start(controller) {
+                  controller.enqueue(new TextEncoder().encode("Z".repeat(2048)));
+                  controller.close();
+                },
+              }),
+              { status: 200, headers: { "content-length": "abc" } },
+            ),
+        ),
+        maxBodyBytes: 512,
+      }),
+    ).rejects.toThrow(/exceeded the 512-byte limit/);
+  });
+
   // A `transport` override is free to return something Response-shaped that has
   // no readable `body` - undici polyfills and hand-rolled test doubles both do.
   // `readCapped` then falls back to `response.text()`, and the cap has to hold
