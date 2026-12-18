@@ -13,8 +13,10 @@ Every claim below carries a citation. Where Orbital loses, this document says
 so - a landscape memo that concludes the author wins everywhere is not a
 landscape memo.
 
-**As of 2026-09-05.** The two upstream items in §1 move fastest; recheck them
-before any grant submission or public positioning.
+**As of 2026-12-18** (Orbital self-facts in §2, §5, and §6 rechecked; upstream
+and competitor rows keep their own last-checked dates in §6). The two upstream
+items in §1 move fastest; recheck them before any grant submission or public
+positioning.
 
 ---
 
@@ -75,10 +77,12 @@ GraphQL.
 
 **Where it beats Orbital.**
 
-- **It is running, in production, with paying users.** Orbital's contracts have
-  never been invoked on any network (see
-  [`testnet-deployment.md`](./testnet-deployment.md) and the provenance notes in
-  [`../contracts/README.md`](../contracts/README.md)).
+- **It is running, in production, with paying users.** Orbital's on-chain
+  registry (`CDJGK3KJMLQK6EVGOMIOQT35IFT2BTDVWC4ICEAXR7WBFTDGOP7FGXCV`) is
+  deployed on **testnet only** (live since 2026-09-06 with four published specs
+  in [`../contracts/deployed.testnet.json`](../contracts/deployed.testnet.json),
+  verifiable on [stellar.expert testnet][testnet-registry], checked 2026-12-18);
+  Orbital has no mainnet contract deployment or paying production users yet.
 - **Retroshades is more powerful than schema decoding** for the case it targets:
   a contract author who controls their own source can emit exactly the indexed
   shape they want, with no schema-matching step at all.
@@ -142,20 +146,27 @@ this open. Mapping many contracts' differently-named events onto shared concepts
 (`swap.executed`, `loan.liquidated`) is the registry's durable value, distinct
 from schema storage that SEP-48 now handles.
 
-Both are **incomplete**. Verification depends on the vault contract (#1068),
-which is a placeholder. The semantic resolver is #909, partly built. The
-uncontested ground is real but currently unoccupied, including by Orbital.
+Both are **incomplete in production**. The chain-derived verification engine
+(#1049) is shipped in `worker-core` and does not depend on a vault contract
+(the vault scope was dropped in #1137; see [`design/workers.md`](./design/workers.md)
+§6 and [`../ROADMAP.md`](../ROADMAP.md) Phase 4 W4), but no operator is
+registered on-chain yet. The semantic resolver (#909) is shipped on `main`
+(`README.md` "What works today"), with bundled defaults covering only the four
+SEP-41 token events ([`../packages/abi-registry/src/wellKnownTaxonomy.ts`](../packages/abi-registry/src/wellKnownTaxonomy.ts));
+cross-protocol DeFi mappings (`swap.executed`, `loan.liquidated`) are still
+being added.
 
 ---
 
 ## 6. Recheck before citing
 
-| Item | Why it moves | Where to look |
-| --- | --- | --- |
-| SEP-48 adoption rate | Determines how fast the registry's fallback market shrinks | [sep-0048.md][sep48] |
-| js-stellar-sdk event API surface | May absorb more of `pulse-core` | [js-stellar-sdk releases][sdkrel] |
-| Allium launch | Changes the funded-competitor picture | [Indexers overview][indexers] |
-| Mercury pricing/free tier | Determines whether self-hosting has a cost argument | [mercurydata.app][mercury] |
+| Item | Why it moves | Where to look | Last checked |
+| --- | --- | --- | --- |
+| SEP-48 adoption rate | Determines how fast the registry's fallback market shrinks | [sep-0048.md][sep48] | 2026-09-05 (not rechecked) |
+| js-stellar-sdk event API surface | May absorb more of `pulse-core` | [js-stellar-sdk releases][sdkrel] | 2026-09-05 (not rechecked) |
+| Allium launch | Changes the funded-competitor picture | [Indexers overview][indexers] | 2026-09-05 (not rechecked) |
+| Mercury pricing/free tier | Determines whether self-hosting has a cost argument | [mercurydata.app][mercury] | 2026-09-05 (not rechecked) |
+| Orbital testnet registry & self-facts | Deployment, verification, and semantic layer status | [testnet-deployment.md](./testnet-deployment.md) | 2026-12-18 |
 
 [sep48]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0048.md
 [pr1766]: https://github.com/stellar/stellar-protocol/pull/1766
@@ -167,3 +178,4 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 [mercury]: https://mercurydata.app/
 [retroshades]: https://docs.mercurydata.app/retroshades/introduction-to-retroshades
 [indexers]: https://developers.stellar.org/docs/data/indexers
+[testnet-registry]: https://stellar.expert/explorer/testnet/contract/CDJGK3KJMLQK6EVGOMIOQT35IFT2BTDVWC4ICEAXR7WBFTDGOP7FGXCV
