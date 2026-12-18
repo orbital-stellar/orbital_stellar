@@ -124,6 +124,38 @@ These are a weaker threat than Mercury: multi-chain indexers are generic by
 construction and do not carry Stellar-specific semantics. They compete for the
 "get the data" job and not for the "know what the data means" job.
 
+### Analytics warehouses (checked 2026-12-18)
+
+SQL and GraphQL analytics providers also carry Stellar contract events for
+historical analysis, which readers naturally compare against Orbital's open data
+(`data/taxonomy.json`, `data/labels.json`):
+
+- **Dune** — exposes raw contract events in `stellar.history_contract_events`
+  ([Dune Stellar contract events][dune-events], checked 2026-12-18) with topics
+  and data left raw (not per-contract ABI-decoded), plus a curated
+  `tokens_stellar.transfers` table with an `is_soroban` flag
+  ([Dune Stellar token transfers][dune-transfers], checked 2026-12-18). Dune's
+  cross-chain curated `dex.trades` table does not cover Stellar AMMs
+  ([Dune dex.trades overview][dune-dex], checked 2026-12-18).
+- **Flipside** — exposes raw contract events in `stellar.core.fact_contract_events`
+  ([Flipside Stellar contract events][flipside-events], checked 2026-12-18);
+  cross-protocol curated Stellar DeFi tables are unconfirmed in Flipside's public
+  table list on 2026-12-18.
+- **Bitquery** — provides Stellar GraphQL APIs covering ledgers, transactions,
+  and contract activity ([Bitquery Stellar docs][bitquery-stellar], checked
+  2026-12-18); per-contract Soroban ABI decoding and cross-protocol curated
+  semantic tables are unconfirmed on 2026-12-18.
+- **SDF Hubble** — public BigQuery `crypto_stellar` dataset fed by `stellar-etl`,
+  where Soroban contract events sit in raw JSON columns rather than per-contract
+  decoded schemas or cross-protocol semantic tables
+  ([Stellar Docs - Hubble][sdf-hubble], checked 2026-12-18).
+
+**How these differ from Orbital.** Analytics warehouses are built for batch SQL
+and historical dashboards over each provider's own proprietary table schemas.
+Orbital targets real-time typed event streaming and webhook delivery for
+application backends, backed by an open, MIT-licensed, self-hostable spec and
+taxonomy registry — rather than competing as a hosted SQL warehouse.
+
 ---
 
 ## 5. Where Orbital is actually uncontested
@@ -167,3 +199,9 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 [mercury]: https://mercurydata.app/
 [retroshades]: https://docs.mercurydata.app/retroshades/introduction-to-retroshades
 [indexers]: https://developers.stellar.org/docs/data/indexers
+[dune-events]: https://docs.dune.com/data-catalog/stellar/history_contract_events.md
+[dune-transfers]: https://docs.dune.com/data-catalog/curated/token-transfers/stellar/stellar-token-transfers
+[dune-dex]: https://docs.dune.com/data-catalog/curated/dex-trades/overview
+[flipside-events]: https://docs.flipsidecrypto.com/blockchain-data/stellar/core/fact-contract-events
+[bitquery-stellar]: https://docs.bitquery.io/docs/blockchain/Stellar/
+[sdf-hubble]: https://developers.stellar.org/docs/data/analytics/hubble
