@@ -19,6 +19,13 @@ export class S3CursorStore {
     return `${this.prefix}${streamKey}.json`;
   }
 
+  /**
+   * Reads the persisted cursor for `streamKey` from S3, returning `null` if
+   * the object does not exist (`NoSuchKey`) or contains invalid JSON.
+   *
+   * @param streamKey - Logical stream identifier used to derive the S3 object key.
+   * @throws Re-throws any S3 error other than `NoSuchKey`.
+   */
   async getCursor(streamKey: string): Promise<string | null> {
     const Key = this.keyFor(streamKey);
     try {
@@ -45,6 +52,13 @@ export class S3CursorStore {
     }
   }
 
+  /**
+   * Persists the latest `cursor` for `streamKey` as a JSON object in S3.
+   *
+   * @param streamKey - Logical stream identifier used to derive the S3 object key.
+   * @param cursor - Opaque stream cursor token to store.
+   * @throws When the underlying S3 `putObject` call fails.
+   */
   async putCursor(streamKey: string, cursor: string): Promise<void> {
     const Key = this.keyFor(streamKey);
     const Body = JSON.stringify({ cursor });

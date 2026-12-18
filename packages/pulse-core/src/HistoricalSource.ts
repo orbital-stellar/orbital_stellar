@@ -53,12 +53,25 @@ export class RpcHistoricalSource implements HistoricalSource {
     return this.earliestLedger === undefined || ledger >= this.earliestLedger;
   }
 
+  /**
+   * Delegates a historical `getEvents` query to the underlying Soroban RPC
+   * client.
+   *
+   * @param args - Arguments forwarded directly to `SorobanRpcLike.getEvents`.
+   */
   getEvents(
     ...args: Parameters<SorobanRpcLike["getEvents"]>
   ): ReturnType<SorobanRpcLike["getEvents"]> {
     return this.rpc.getEvents(...args);
   }
 
+  /**
+   * Returns the latest ledger sequence reported by the underlying historical
+   * RPC client.
+   *
+   * @param args - Arguments forwarded directly to `SorobanRpcLike.getLatestLedger`.
+   * @throws {TypeError} When the underlying RPC client does not implement `getLatestLedger`.
+   */
   async getLatestLedger(
     ...args: Parameters<NonNullable<SorobanRpcLike["getLatestLedger"]>>
   ): ReturnType<NonNullable<SorobanRpcLike["getLatestLedger"]>> {
