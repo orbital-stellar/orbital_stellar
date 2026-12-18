@@ -12,7 +12,7 @@
 - [Reporting a vulnerability](#reporting-a-vulnerability)
 - [Scope](#scope)
 - [Threat model](#threat-model)
-- [Vault audit gate (Phase 4 worker layer)](#vault-audit-gate-phase-4-worker-layer)
+- [No-custodial-contract policy (Phase 4 worker layer)](#no-custodial-contract-phase-4-worker-layer)
 - [Secret rotation runbook](#secret-rotation-runbook)
 - [Repository secret inventory](#repository-secret-inventory)
 - [Dependency policy](#dependency-policy)
@@ -25,7 +25,8 @@
 
 | Version | Supported | Notes |
 |---|---|---|
-| `v0.1.x` | ✅ | Current release line. Security fixes will continue through Phase 1. |
+| `v0.2.x` | ✅ | Current release line. Security fixes will continue through Phase 1. |
+| `v0.1.x` | ⚠️ | Critical security fixes only, until `v1.0.0` ships. |
 | `main` | ✅ | Tracks the next release. Security fixes ship here first, then backport. |
 
 Pre-release tags (`-alpha`, `-beta`, `-rc`) receive fixes only for critical vulnerabilities. Once `v1.0` ships (Phase 1), the [stability pledge in `STABILITY.md`](./STABILITY.md) will define a longer support window.
@@ -252,4 +253,4 @@ For high-severity issues we coordinate with downstream consumers (the named inte
 - [`docs/open-source-policy.md`](./docs/open-source-policy.md) - license commitments
 - [`docs/COOKBOOK.md` § 9 Route `webhook.failed` to a dead-letter queue](./docs/COOKBOOK.md#9-route-webhookfailed-to-a-dead-letter-queue)
 - [`packages/pulse-webhooks/README.md`](./packages/pulse-webhooks/README.md) - full delivery contract
-- [`docs/audits/`](./docs/audits/) - published external audit reports (none yet - see [Vault audit gate](#vault-audit-gate-phase-4-worker-layer))
+- [`docs/audits/`](./docs/audits/) - published external audit reports (none yet - see [No-custodial-contract policy (Phase 4 worker layer)](#no-custodial-contract-phase-4-worker-layer))
