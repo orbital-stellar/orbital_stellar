@@ -120,9 +120,43 @@ it - on semantics and verification, not on ingestion.
 (hosting for SubQuery logic) both reach Stellar ([Stellar Docs -
 Indexers][indexers]).
 
-These are a weaker threat than Mercury: multi-chain indexers are generic by
-construction and do not carry Stellar-specific semantics. They compete for the
-"get the data" job and not for the "know what the data means" job.
+Three additional multi-chain data vendors have added Stellar support since this
+memo was first written (links checked 2026-12-18):
+
+- **Goldsky** ([Turbo Pipelines — Stellar source][goldsky-stellar-src],
+  [Stellar chain overview][goldsky-stellar], [changelog 2026-02-27][goldsky-changelog]).
+  Hosted streaming data pipelines (Turbo) with Stellar `events`, `transfers`,
+  and `ledger_entries` datasets on mainnet and testnet, delivering to Postgres,
+  ClickHouse, S3, and Kafka sinks (hosted commercial service; exact latency
+  guarantees and Stellar-specific pricing tiers unconfirmed from primary pages).
+  - **Overlap with Orbital:** covers raw Stellar event and transfer ingestion
+    and streaming delivery.
+  - **Difference:** delivers raw chain datasets rather than a shared
+    cross-contract semantic vocabulary or an on-chain schema registry (whether
+    Goldsky decodes Soroban events by contract spec is unconfirmed).
+- **The Graph** ([Supported networks — Stellar][thegraph-stellar]). Lists
+  Stellar as a supported network via Substreams (StreamingFast Firehose),
+  providing hosted/decentralized network indexing of raw ledger data (exact
+  latency claims, Stellar-specific pricing, and self-hosting ergonomics for
+  Stellar Substreams unconfirmed from the network page).
+  - **Overlap with Orbital:** covers raw Stellar data ingestion and
+    programmable indexing pipelines.
+  - **Difference:** focuses on raw ledger/Substreams ingestion without a
+    shared Stellar cross-contract semantic taxonomy or on-chain schema registry.
+- **Alchemy** ([Alchemy Stellar launch post][alchemy-stellar]). Commercial
+  hosted Web3 developer platform with live Stellar support (RPC/data access;
+  specific Stellar event-decoding, sink, latency SLA, and pricing details
+  beyond general Alchemy plans unconfirmed from the announcement).
+  - **Overlap with Orbital:** provides hosted access to raw Stellar chain data.
+  - **Difference:** operates as a hosted infrastructure provider without a
+    shared cross-contract semantic vocabulary or an open on-chain schema
+    registry.
+
+These are a weaker threat than Mercury on Stellar-specific DX, though Goldsky,
+The Graph, and Alchemy raise the bar on raw data availability: multi-chain
+indexers are generic by construction and do not carry Stellar-specific
+semantics. They compete for the "get the data" job and not for the "know what
+the data means" job.
 
 ---
 
@@ -156,6 +190,9 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 | js-stellar-sdk event API surface | May absorb more of `pulse-core` | [js-stellar-sdk releases][sdkrel] |
 | Allium launch | Changes the funded-competitor picture | [Indexers overview][indexers] |
 | Mercury pricing/free tier | Determines whether self-hosting has a cost argument | [mercurydata.app][mercury] |
+| Goldsky Stellar Turbo datasets | Expanding Stellar streaming coverage and sink options | [Goldsky Stellar docs][goldsky-stellar-src] |
+| The Graph Stellar Substreams | Evolving Stellar Firehose/Substreams support | [The Graph Stellar docs][thegraph-stellar] |
+| Alchemy Stellar API surface | New Stellar data/webhook endpoints may widen raw-data overlap | [Alchemy Stellar post][alchemy-stellar] |
 
 [sep48]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0048.md
 [pr1766]: https://github.com/stellar/stellar-protocol/pull/1766
@@ -167,3 +204,8 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 [mercury]: https://mercurydata.app/
 [retroshades]: https://docs.mercurydata.app/retroshades/introduction-to-retroshades
 [indexers]: https://developers.stellar.org/docs/data/indexers
+[goldsky-stellar-src]: https://docs.goldsky.com/turbo-pipelines/sources/stellar
+[goldsky-stellar]: https://docs.goldsky.com/chains/stellar
+[goldsky-changelog]: https://goldsky.com/changelog/2026-02-27
+[thegraph-stellar]: https://thegraph.com/docs/en/supported-networks/stellar
+[alchemy-stellar]: https://www.alchemy.com/blog/stellar-support-is-live-on-alchemy
