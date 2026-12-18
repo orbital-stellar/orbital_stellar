@@ -1,14 +1,14 @@
 # Phase 4 — Worker entry-gate tracker (§C.9)
 
-> In-repo mirror of GitHub issue **#1037**. The four §C.9 gates are tracked here
-> so their state is visible in review rather than only inside `ORBITAL_PRD.md`,
-> and so a contributor who picks up a blocked worker issue can see in one click
-> *why* it is blocked.
+> In-repo tracker of record for the four §C.9 gates (originally mirrored from
+> GitHub issue **#1037**, which is now closed). Tracking the gates here keeps
+> their state visible in review rather than only inside `ORBITAL_PRD.md`, and
+> lets a contributor who picks up a blocked worker issue see in one click *why*
+> it is blocked.
 >
-> This file is the tracker body. The canonical issue is #1037 on the tracker;
-> this copy exists so the gate state is reviewable in a PR and gets the same
-> audit as code. Evidence below was re-verified against `main` at commit time,
-> not against the PRD (which reflects `ca0a51c` and is stale).
+> This file is the tracker of record so gate state is reviewable in a PR and
+> gets the same audit as code. Evidence below was re-verified against `main` at
+> commit time, not against the PRD (which reflects `ca0a51c` and is stale).
 
 **Closing rule.** This issue closes only when **all four** gates below are
 checked. Shipping `W0` (the worker standard) does **not** close it.
@@ -71,8 +71,8 @@ Evidence:
 - This is the **binding constraint on the entire roadmap (§D.2)**: it cannot be
   delegated, and no amount of code substitutes for it.
 - **Sub-gate status: NOT MET.** The actual `W3` sign-off — Aether Settlement
-  confirming a production settlement flow runs worker-triggered and
-  vault-custodied — is not yet recorded. Until that sign-off lands, this gate is
+  confirming a production settlement flow runs worker-triggered, with the
+  contract itself holding the funds — is not yet recorded. Until that sign-off lands, this gate is
   functionally "named, but not cleared." If the maintainer does not treat Aether
   Settlement as a firm commitment, this gate should read **"none yet"** rather
   than an aspirational counterparty.

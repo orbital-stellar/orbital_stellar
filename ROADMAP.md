@@ -47,7 +47,7 @@ section below, not on the active roadmap.
 | **Phase 1 - Production SDK** | Soroban + cursor persistence + stability pledge | `v1.0.0` | `pnpm publish -r --filter "./packages/*"` succeeds; STABILITY.md merged; Soroban e2e test green | 🟡 **In progress** - STABILITY.md merged, all seven packages on npm at `0.2.0`, three starter boilerplates shipped; `v1.0.0` tag outstanding |
 | **Phase 2 - The Decoding Standard** | SEP draft, `orbital codegen`, semantic layer, hosted registry | `v1.x` | SEP draft submitted; `orbital codegen` published and used in all three starter boilerplates; ≥25 contracts with registered verified schemas; hosted registry serving reads in production | 🟡 **In progress** - testnet registry live, `orbital codegen` on npm and used in all three starters, 39 verified mainnet schemas (gate: ≥25) met; SEP submission and hosted registry outstanding |
 | **Phase 3 - Anchor Events** | SEP-24/31 lifecycle events, `@orbital-stellar/anchor-sdk` | `v2.0.0` | `@orbital-stellar/anchor-sdk` on npm; SEP-24 + SEP-31 lifecycle events normalized into the standard taxonomy; ≥1 named anchor consuming it in production | 🟡 **In progress** - `@orbital-stellar/anchor-sdk@0.2.0` on npm with `anchor.*` lifecycle normalization; named production anchor outstanding |
-| **Phase 4 - Workers entry gate** | Worker layer — trigger-without-custody standard + runtime | `v3.x` | W0–W4 each reach their gate; §C.2 no-custody constraint enforced on every stage; build order hard constraint (W4 lands last) | 🟢 **W0–W3 built** — [`@orbital-stellar/worker-core@0.2.0`](https://www.npmjs.com/package/@orbital-stellar/worker-core) on npm; **W4 dropped** ([#1137](https://github.com/orbital-stellar/orbital_stellar/issues/1137)) |
+| **Phase 4 - Workers entry gate** | Worker layer — trigger-without-custody standard + runtime | `v3.x` | W0–W4 each reach their gate; §C.2 no-custody constraint enforced on every stage; build order hard constraint (W4 lands last) | 🟡 **W0–W2 built, W3 in flight** — [`@orbital-stellar/worker-core@0.2.0`](https://www.npmjs.com/package/@orbital-stellar/worker-core) on npm; `W3` counterparty sign-off outstanding ([Gate 3](./docs/worker-entry-gate.md#gate-3--named-counterparty-binding-constraint-d2)); **W4 dropped** ([#1137](https://github.com/orbital-stellar/orbital_stellar/issues/1137)) |
 
 The former "Trust & Agent Layer" and "Protocol Permanence" phases are not
 gone - they are preserved verbatim in the
@@ -304,15 +304,17 @@ rationale the [Frozen](#frozen--out-of-scope-until-the-core-thesis-is-proven)
 procedure requires. The counterparty that motivated it is named in the
 [`CHANGELOG.md`](./CHANGELOG.md) unfreeze entry (gate `W3`).
 
-**Status:** `W0`–`W3` met their gates — [`@orbital-stellar/worker-core@0.2.0`](https://www.npmjs.com/package/@orbital-stellar/worker-core)
-is on npm. `W4` was dropped ([#1137](https://github.com/orbital-stellar/orbital_stellar/issues/1137)):
+**Status:** `W0`–`W2` met their gates — [`@orbital-stellar/worker-core@0.2.0`](https://www.npmjs.com/package/@orbital-stellar/worker-core)
+is on npm. `W3` is **in flight** (counterparty sign-off is still outstanding;
+see [Gate 3 in `docs/worker-entry-gate.md`](./docs/worker-entry-gate.md#gate-3--named-counterparty-binding-constraint-d2)).
+`W4` was dropped ([#1137](https://github.com/orbital-stellar/orbital_stellar/issues/1137)):
 the worker layer is not a trading product, so the vault / copy-trade /
 latency-tier scope had no reason to exist.
 
-**Release gate (overall):** every one of the four shipped stages `W0`–`W3`
-reached its individual gate below, the §C.2 trigger-≠-custodian constraint was
-enforced as a review gate on every stage, and the build order was honored as a
-hard constraint. No stage shipped partial.
+**Release gate (overall):** every one of the four stages `W0`–`W3`
+reaches its individual gate below, the §C.2 trigger-≠-custodian constraint is
+enforced as a review gate on every stage, and the build order is honored as a
+hard constraint. No stage ships partial.
 
 ### The §C.2 constraint (quoted verbatim, not paraphrased)
 
@@ -352,14 +354,16 @@ the release process, not a scheduling preference.
   *Gate:* operators other than Orbital can register and run workers, with
   subscriptions and notifications in place. Still no authority over funds —
   the record is billing and notification only.
-- **[x] `W3` — counterparty integration gate.**
+- **[-] `W3` — counterparty integration gate.**
   *Gate:* the named counterparty (see the [`CHANGELOG.md`](./CHANGELOG.md)
   unfreeze entry — name to be supplied by maintainer) signs off that the
   worker layer's trigger-without-custody primitive satisfies their
   settlement-desk automation need; at least one production settlement flow runs
   worker-triggered, with the contract itself holding the funds. This gate is what motivated the
   unfreeze — see the [`CHANGELOG.md`](./CHANGELOG.md) unfreeze entry. Until
-  `W3` is met, the worker layer stays staging-only.
+  `W3` is met (tracked in
+  [Gate 3 of `docs/worker-entry-gate.md`](./docs/worker-entry-gate.md#gate-3--named-counterparty-binding-constraint-d2)),
+  the worker layer stays staging-only.
 - **`W4` — backstop (operated service, lands last).** **Dropped** ([#1137](https://github.com/orbital-stellar/orbital_stellar/issues/1137)):
   the worker layer is not a trading product — copy-trading would have required
   moving subscriber funds, i.e. custody the layer must never hold — so the
