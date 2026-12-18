@@ -100,7 +100,11 @@ together inside a single Next.js route handler - about 50 lines of glue.
 | **Reference composition** | A Next.js Node-runtime route handler that subscribes to an address and streams events as SSE; plus a `webhook-sample` route that returns an HMAC-signed payload for the demo. | `apps/web/app/api/events/[address]/route.ts`, `apps/web/app/api/webhook-sample/route.ts` | ✅ |
 | **Soroban subscriber** | Subscribes to Stellar RPC for contract events, decodes via the ABI Registry, normalizes into the same `NormalizedEvent` union. | `packages/pulse-core/src/SorobanSubscriber.ts`, `SorobanRpcClient.ts` | ✅ |
 | **Cursor persistence** | Pluggable durable store (`CursorStore`) for the Horizon/Soroban cursor so a process restart resumes from where it left off. Memory, file, Postgres, Redis, and S3 adapters. | `packages/pulse-core/src/CursorStore.ts` + adapters | ✅ |
-| **Replay / retry adapters** | Pluggable durable queues (`RetryQueue`) for in-flight webhook retries. Memory, Redis, and SQS adapters. | `packages/pulse-webhooks/src/RetryQueue.ts` + adapters | ✅ |
+| **Replay / retry & DLQ adapters** | Pluggable durable queues (`RetryQueue`) for in-flight webhook retries (Memory, Redis, Postgres, SQS) and dead-letter stores (`DeadLetterStore`: Memory, Postgres). | `packages/pulse-webhooks/src/RetryQueue.ts`, `MemoryRetryQueue.ts`, `RedisRetryQueue.ts`, `PostgresRetryQueue.ts`, `SqsRetryQueue.ts`, `DeadLetterStore.ts`, `MemoryDeadLetterStore.ts`, `PostgresDeadLetterStore.ts` | ✅ |
+| **`@orbital-stellar/orbital-indexer`** | Auto-publish indexer (`AutoPublishIndexer`) that discovers specs for unregistered contracts and publishes them on-chain. | `packages/orbital-indexer/src/index.ts` | ✅ |
+| **`@orbital-stellar/anchor-sdk`** | Typed, schema-validated clients and lifecycle normalizers for SEP-1, SEP-10, SEP-12, SEP-24, and SEP-31. | `packages/anchor-sdk/src/index.ts` | ✅ |
+| **`@orbital-stellar/worker-core`** | No-custody worker runtime — triggers, schedules, subscriptions, guard rails, paymaster, verification, and operator reputation. | `packages/worker-core/src/index.ts` | ✅ |
+| **Soroban contracts (`contracts/`)** | Standalone Cargo workspace housing `registry`, `demo-emitter`, and `payroll` contracts. | `contracts/Cargo.toml` (`contracts/registry`, `contracts/demo-emitter`, `contracts/payroll`) | ✅ |
 
 ---
 
@@ -582,47 +586,75 @@ Still ahead (tracked in [`ROADMAP.md`](../ROADMAP.md) Wave 1.4–1.5):
 orbital_stellar/
 ├── packages/                      # Published SDKs (MIT, npm)
 │   ├── pulse-core/
-│   │   ├── src/                   # 27 files - engine, normalizers, routing,
-│   │   │   │                      # Soroban subscriber/RPC client, 5 cursor-store
+│   │   ├── src/                   # Engine, normalizers, routing, Soroban
+│   │   │   │                      # subscriber/RPC client, 5 cursor-store
 │   │   │   │                      # adapters, backoff, address/amount helpers
-│   │   │   ├── EventEngine.ts     # ~2300 lines - engine + normalizers + routing
+│   │   │   ├── EventEngine.ts     # Engine + normalizers + routing
 │   │   │   ├── SorobanSubscriber.ts   # Soroban RPC polling + reconnect
 │   │   │   ├── SorobanRpcClient.ts    # Stellar RPC getEvents client
 │   │   │   ├── CursorStore.ts + {Memory,File,Postgres,Redis,S3}CursorStore.ts
 │   │   │   ├── Watcher.ts         # EventEmitter wrapper with stop-handler hooks
 │   │   │   ├── errors.ts          # EngineAlreadyStartedError
 │   │   │   └── index.ts           # Public types + barrel exports
-│   │   ├── test/                  # Vitest suites (500+ passing across 50 files)
+│   │   ├── test/                  # Vitest suites
 │   │   └── bench/                 # tsx benchmark harnesses (throughput, Soroban)
 │   ├── pulse-webhooks/
 │   │   ├── src/
 │   │   │   ├── index.ts           # WebhookDelivery + verifyWebhook (Node)
 │   │   │   ├── edge.ts            # verifyWebhookEdge (Web Crypto)
 │   │   │   ├── signing.ts         # Shared HMAC signing helper
-│   │   │   ├── RetryQueue.ts + {Memory,Redis,Sqs}RetryQueue.ts
-│   │   │   ├── cli.ts, bin/orbital    # `orbital dlq` CLI (list/dump/replay)
+│   │   │   ├── RetryQueue.ts + {Memory,Redis,Postgres,Sqs}RetryQueue.ts
+│   │   │   ├── DeadLetterStore.ts + {Memory,Postgres}DeadLetterStore.ts
+│   │   │   ├── cli.ts             # `orbital-dlq` CLI (list/dump/replay)
 │   │   │   └── types.ts           # WebhookConfig
-│   │   └── test/                  # Vitest suites (180+ passing)
+│   │   └── test/                  # Vitest suites
 │   ├── pulse-notify/
-│   │   └── src/index.ts + hooks   # useStellarEvent, useContractEvent,
-│   │                               # useStellarPayment, useStellarActivity,
-│   │                               # useStellarAddresses, useStellarHistory
-│   └── abi-registry/
-│       └── src/                   # AbiRegistryClient, LocalAbiRegistryClient,
-│                                   # scval/JS conversion, schema validation
+│   │   └── src/index.ts           # React hooks: useStellarEvent, useContractEvent,
+│   │                              # useStellarPayment, useStellarActivity,
+│   │                              # useStellarAddresses, useStellarHistory
+│   ├── abi-registry/
+│   │   ├── src/                   # Registry clients, discovery/, codegen (generate.ts, cli/),
+│   │   │                          # signed attestations, taxonomy + label resolvers, scval/JS
+│   │   └── specs/                 # Bundled & community-verified mainnet specs
+│   ├── orbital-indexer/
+│   │   └── src/index.ts           # AutoPublishIndexer for on-chain spec publishing
+│   ├── anchor-sdk/
+│   │   └── src/index.ts           # SEP-1, SEP-10, SEP-12, SEP-24, SEP-31 clients + normalizers
+│   └── worker-core/
+│       └── src/index.ts           # No-custody worker runtime, triggers, verification, CLI
+├── contracts/                     # Standalone Soroban Cargo workspace
+│   ├── Cargo.toml
+│   ├── registry/                  # On-chain ABI registry contract
+│   ├── demo-emitter/              # Testnet Ping emitter for /demo/contracts
+│   ├── payroll/                   # Reference no-custody worker contract
+│   └── deploy/                    # Testnet & mainnet deployment scripts
+├── examples/                      # Starter boilerplates
+│   ├── next-starter/
+│   ├── express-starter/
+│   └── anchor-starter/
 ├── apps/
 │   └── web/                       # Marketing site + reference composition
 │       ├── app/
 │       │   ├── api/
+│       │   │   ├── contracts/     # Contract introspection & demo endpoints
+│       │   │   ├── demo/          # Demo helper endpoints
+│       │   │   ├── docs/          # Docs search/index endpoints
 │       │   │   ├── events/[address]/route.ts   # Reference SSE handler
-│       │   │   └── webhook-sample/route.ts     # HMAC-signed sample
+│       │   │   ├── registry/      # Registry explorer endpoints
+│       │   │   ├── registry-data/ # Bundled/community registry data routes
+│       │   │   ├── v1/registry/   # Hosted read API (spec, taxonomy, labels, health, openapi.json)
+│       │   │   ├── webhook-sample/route.ts     # HMAC-signed sample
+│       │   │   └── workers/       # Worker scorecard API routes
 │       │   ├── docs/              # File-based MD docs with TOC
 │       │   └── page.tsx           # Marketing landing
 │       ├── components/            # LiveDemo, WebhookDemo, Nav, Hero, …
 │       ├── content/               # Markdown sources for /docs
 │       └── lib/
 │           ├── engine.ts          # globalThis EventEngine singleton
-│           ├── network.ts         # NEXT_PUBLIC_NETWORK validation
+│           ├── registry.ts        # Registry client wiring
+│           ├── hostedRegistryApi.ts # Hosted v1 registry API helpers
+│           ├── workers.ts         # Worker scorecard data helpers
+│           ├── fireDemoEvent.ts   # Demo-emitter invocation helper
 │           └── demo-limits.ts     # Per-IP + per-session caps
 ├── docs/                          # Strategic + reference docs (this dir)
 ├── .github/workflows/             # CI, CodeQL, security, integration, release
