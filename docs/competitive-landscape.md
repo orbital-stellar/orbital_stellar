@@ -126,16 +126,59 @@ construction and do not carry Stellar-specific semantics. They compete for the
 
 ---
 
-## 5. Where Orbital is actually uncontested
+## 5. Monitoring and security alerting
+
+Indexers are only half of Orbital's neighborhood. A second set of tools watches
+Stellar for on-chain events and fires alerts, webhooks, or automated responses
+when rules match.
+
+- **OpenZeppelin Monitor** ([docs][oz-monitor], [repo][oz-monitor-repo]).
+  Open-source, self-hostable monitoring for Stellar/Soroban (alongside EVM
+  chains). It polls or streams contract activity, evaluates filter conditions on
+  transactions and events, and dispatches notifications to Slack, Telegram,
+  Discord, email, webhooks, or custom scripts.
+  - **Where it overlaps with Orbital.** Like `pulse-core`, it is open-source and
+    self-hostable, and it covers the "watch a Stellar contract and notify me
+    when something happens" workflow without a vendor lock-in argument.
+  - **Where it differs.** OpenZeppelin Monitor evaluates rules over raw contract
+    calls and events; it does not maintain an on-chain cross-contract semantic
+    registry (mapping differently-named events across protocols onto shared
+    concepts) and does not perform chain-derived verification of whether an
+    automated worker fulfilled a commitment.
+- **Hypernative** ([hypernative.io][hypernative]). Commercial real-time threat
+  detection and automated incident-response platform with Stellar coverage.
+  Targets security teams that want managed, 24/7 exploit detection and automated
+  circuit-breaking rather than a self-hosted event pipeline.
+- **Blockaid** ([blockaid.io][blockaid]). Commercial security platform focused
+  on transaction simulation, malicious-dApp/address detection, and wallet-level
+  protection on Stellar. Operates primarily pre-transaction and at the security
+  perimeter rather than as a post-hoc event/semantic layer.
+- **Sorobanhooks** ([Stellar Community Fund][scf]). A Soroban webhook and
+  event-alerting service (scope and production adoption claims are self-reported
+  in SCF submissions and should be verified directly before citing). Targets
+  hosted webhook delivery for contract events.
+
+**Honest read.** For "alert my team on Slack or a webhook when a specific
+Soroban contract emits an event, and I want open-source self-hosting",
+OpenZeppelin Monitor is already a credible answer today. For managed 24/7
+exploit detection or wallet-level threat blocking, Hypernative and Blockaid
+cover ground Orbital does not attempt. Orbital's differentiation in this
+neighborhood is the same as against indexers: cross-contract semantics and
+chain-derived verification, not raw event alerting.
+
+---
+
+## 6. Where Orbital is actually uncontested
 
 Two things in this repository have no counterpart in any system above.
 
-**Chain-derived verification.** Every system here reports *what happened*. None
-independently checks whether an automated actor did what it promised, by
-re-deriving the answer from the chain rather than from the actor's own logs.
-That is the worker layer's verification engine (#1049), and it is only possible
-because the event-decoding layer exists underneath it. It is the one component
-that cannot be copied without also building everything below it.
+**Chain-derived verification.** Every system here reports *what happened* or
+fires an alert when a rule matches. None independently checks whether an
+automated actor did what it promised, by re-deriving the answer from the chain
+rather than from the actor's own logs. That is the worker layer's verification
+engine (#1049), and it is only possible because the event-decoding layer exists
+underneath it. It is the one component that cannot be copied without also
+building everything below it.
 
 **A semantic layer across contracts.** SEP-48 §G4, by SDF's own framing, leaves
 this open. Mapping many contracts' differently-named events onto shared concepts
@@ -148,7 +191,7 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 
 ---
 
-## 6. Recheck before citing
+## 7. Recheck before citing
 
 | Item | Why it moves | Where to look |
 | --- | --- | --- |
@@ -156,6 +199,7 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 | js-stellar-sdk event API surface | May absorb more of `pulse-core` | [js-stellar-sdk releases][sdkrel] |
 | Allium launch | Changes the funded-competitor picture | [Indexers overview][indexers] |
 | Mercury pricing/free tier | Determines whether self-hosting has a cost argument | [mercurydata.app][mercury] |
+| OpenZeppelin Monitor Stellar feature set | Closest open-source, self-hostable overlap with `pulse-core` and alerting | [OpenZeppelin Monitor][oz-monitor] |
 
 [sep48]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0048.md
 [pr1766]: https://github.com/stellar/stellar-protocol/pull/1766
@@ -167,3 +211,8 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 [mercury]: https://mercurydata.app/
 [retroshades]: https://docs.mercurydata.app/retroshades/introduction-to-retroshades
 [indexers]: https://developers.stellar.org/docs/data/indexers
+[oz-monitor]: https://docs.openzeppelin.com/monitor
+[oz-monitor-repo]: https://github.com/OpenZeppelin/openzeppelin-monitor
+[hypernative]: https://www.hypernative.io/
+[blockaid]: https://www.blockaid.io/
+[scf]: https://communityfund.stellar.org/
