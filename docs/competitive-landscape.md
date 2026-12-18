@@ -126,16 +126,50 @@ construction and do not carry Stellar-specific semantics. They compete for the
 
 ---
 
+## 4b. Automation and keepers (checked 2026-12-18)
+
+Projects in the Stellar ecosystem that trigger or relay contract calls sit next
+to Orbital's worker layer:
+
+- **Skeeper** — proposed keeper platform for automated Soroban contract
+  execution ([SCF Skeeper project][skeeper], checked 2026-12-18). No mainnet
+  evidence found on 2026-12-18; custody model and independent chain-derived
+  execution verification are unconfirmed in public docs.
+- **SoroTask (SoroLabs)** — scheduled-task marketplace with an off-chain keeper
+  bot that triggers registered Soroban tasks
+  ([SoroLabs/SoroTask][sorotask], checked 2026-12-18). No mainnet evidence found
+  on 2026-12-18; keepers trigger contract calls without holding user private
+  keys, and no independent chain-derived verdict/reputation layer is documented.
+- **AutoAction** — time- or event-based automated Stellar transactions
+  ([SCF AutoAction project][autoaction], checked 2026-12-18). No mainnet
+  evidence found on 2026-12-18; custody/signing model and chain-derived
+  execution verification are unconfirmed in public docs.
+- **Nectar Network** — proposed decentralized task registry with competing
+  keepers (SCF submission; no mainnet evidence found on 2026-12-18, and no
+  independent chain-derived reputation verifier documented). Note:
+  [`docs/worker-entry-gate.md`](./worker-entry-gate.md) Gate 4 depends on Nectar
+  Network's status; this memo records the landscape without deciding that gate.
+- **OpenZeppelin Relayer** — hosted/self-hostable transaction relaying service
+  with Stellar support ([OpenZeppelin Stellar Relayer announcement][oz-relayer],
+  checked 2026-12-18). Live on Stellar for gasless/managed transaction
+  submission; it holds relayer signing keys for submission and is a relayer
+  rather than a keeper, though often paired with one. It does not perform
+  chain-derived verification of whether an external keeper fulfilled a
+  user-defined trigger policy.
+
+---
+
 ## 5. Where Orbital is actually uncontested
 
 Two things in this repository have no counterpart in any system above.
 
-**Chain-derived verification.** Every system here reports *what happened*. None
-independently checks whether an automated actor did what it promised, by
-re-deriving the answer from the chain rather than from the actor's own logs.
-That is the worker layer's verification engine (#1049), and it is only possible
-because the event-decoding layer exists underneath it. It is the one component
-that cannot be copied without also building everything below it.
+**Chain-derived verification.** Every indexer above reports *what happened*, and
+none of the automation or relayer projects in §4b independently checks whether
+an automated actor did what it promised by re-deriving the answer from the chain
+rather than from the actor's own logs. That is the worker layer's verification
+engine (#1049), and it is only possible because the event-decoding layer exists
+underneath it. It is the one component that cannot be copied without also
+building everything below it.
 
 **A semantic layer across contracts.** SEP-48 §G4, by SDF's own framing, leaves
 this open. Mapping many contracts' differently-named events onto shared concepts
@@ -167,3 +201,7 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 [mercury]: https://mercurydata.app/
 [retroshades]: https://docs.mercurydata.app/retroshades/introduction-to-retroshades
 [indexers]: https://developers.stellar.org/docs/data/indexers
+[skeeper]: https://communityfund.stellar.org/project/skeeper-a-keeper-platform
+[sorotask]: https://github.com/SoroLabs/SoroTask
+[autoaction]: https://communityfund.stellar.org/project/autoaction
+[oz-relayer]: https://www.openzeppelin.com/news/expanding-stellar-support-with-relayer-service
