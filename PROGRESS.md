@@ -1,6 +1,6 @@
 # Orbital: Progress & Status Report
 
-**Last Updated:** 2026-12-01
+**Last Updated:** 2026-12-18
 **Project Status:** Core SDK family - Shipped ✅
 
 ---
@@ -29,8 +29,9 @@ orbital_stellar/
 │   └── worker-core/       # Worker definition model: triggers, schedules, guard rails (no custody)
 ├── apps/
 │   └── web/               # Marketing + docs site + sandboxed demo API routes (Vercel)
-├── docs/
-│   └── proposal.md        # SCF Infrastructure Grant proposal
+├── contracts/             # Soroban Rust contracts (on-chain ABI registry, demo emitter)
+├── examples/              # Starter boilerplates (Next.js, Express, Anchor)
+├── docs/                  # Architecture, cookbook, competitive landscape, semantic layer, design docs, and SCF proposal
 ├── README.md              # Project overview
 ├── ROADMAP.md             # Multi-year vision
 ├── CHANGELOG.md           # Release notes (rolls up per-package changelogs)
@@ -47,7 +48,7 @@ orbital_stellar/
 
 Subscribes to Horizon SSE and Stellar RPC (Soroban), normalizes raw operations and contract events into a typed `NormalizedEvent` taxonomy, and routes them to per-address `Watcher` instances. Handles reconnection, backoff, rate-limit responses, and cursor persistence (memory, file, Postgres, Redis, S3 adapters) automatically.
 
-**Status:** Production-ready - full classic operation taxonomy plus Soroban contract event subscription and cursor persistence.
+**Status:** Shipped (`0.2.0`) - full classic operation taxonomy plus Soroban contract event subscription and cursor persistence. See [`STABILITY.md`](./STABILITY.md) for what is guaranteed before `v1.0.0`.
 
 See [`packages/pulse-core/README.md`](./packages/pulse-core/README.md) for the API and [`packages/pulse-core/CHANGELOG.md`](./packages/pulse-core/CHANGELOG.md) for the per-feature commit trail.
 
@@ -55,7 +56,7 @@ See [`packages/pulse-core/README.md`](./packages/pulse-core/README.md) for the A
 
 Attaches to a `Watcher` and POSTs every event to one or more endpoints with HMAC-SHA256 signing, exponential backoff retry, configurable timeout, SSRF hardening, and durable retry queues (memory, Redis, SQS adapters) that survive process restarts. `verifyWebhook` (Node) and `verifyWebhookEdge` (Web Crypto) are exported for the receiver side.
 
-**Status:** Production-ready.
+**Status:** Shipped (`0.2.0`).
 
 See [`packages/pulse-webhooks/README.md`](./packages/pulse-webhooks/README.md).
 
@@ -63,7 +64,7 @@ See [`packages/pulse-webhooks/README.md`](./packages/pulse-webhooks/README.md).
 
 Browser-side React hooks (`useStellarEvent`, `useContractEvent`, `useStellarPayment`, `useStellarActivity`, `useStellarAddresses`, `useStellarHistory`) that open an SSE connection to your Orbital-powered backend and re-render on each event. Generic type narrowing supported on `useStellarEvent<T>`.
 
-**Status:** Production-ready.
+**Status:** Shipped (`0.2.0`).
 
 See [`packages/pulse-notify/README.md`](./packages/pulse-notify/README.md).
 
@@ -71,7 +72,7 @@ See [`packages/pulse-notify/README.md`](./packages/pulse-notify/README.md).
 
 Canonical client for fetching Soroban contract ABI specs (`AbiRegistryClient` over HTTP, `LocalAbiRegistryClient` for offline/self-hosted use), plus schema validation and `scval`/JS conversion helpers. Wired into `pulse-core`'s `EventEngine` to enrich `contract.emitted` events with typed `decodedData`.
 
-**Status:** Production-ready.
+**Status:** Shipped (`0.2.0`).
 
 Also ships the signed interface attestation envelope (v1: SEP-53 signing with domain separation, RFC 8785 canonical JSON, expiry and supersession enforcement, trust-tier resolution) with language-neutral conformance vectors and Go and Rust reference verifiers.
 
@@ -167,7 +168,7 @@ Edge-runtime verify       useStellarPayment / useStellarActivity    for contract
 - ✅ CodeQL static analysis on every PR
 - ✅ Dependabot for dependency CVE tracking
 - ✅ Cursor persistence (resumable streams) - `CursorStore` memory/file/Postgres/Redis/S3 adapters
-- ✅ Durable retry queues - `RetryQueue` memory/Redis/SQS adapters
+- ✅ Durable retry queues - `RetryQueue` memory/Redis/Postgres/SQS adapters and `DeadLetterStore` memory/Postgres adapters
 - ✅ Soroban event subscription via Stellar RPC
 - ✅ ABI registry client for typed Soroban event decoding
 
@@ -201,12 +202,11 @@ Production hosting - multi-region orchestration, persistent registries, leader e
 
 | Metric | Status |
 |---|---|
-| Build Status | ✅ Passing |
-| Test Coverage | ✅ Core paths covered; integration tests gated by `INTEGRATION_TESTS=true` |
-| Security Scanning | ✅ CodeQL + Dependabot active |
-| Documentation | ✅ Complete for the shipped SDK family |
-| License | ✅ MIT |
-| Workspace | ✅ pnpm 10 monorepo, Node 20 + 22 in CI |
+| CI (`ci.yml`) | [![CI](https://img.shields.io/github/actions/workflow/status/orbital-stellar/orbital_stellar/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/orbital-stellar/orbital_stellar/actions/workflows/ci.yml) |
+| Security (`security.yml`) | [![Security](https://img.shields.io/github/actions/workflow/status/orbital-stellar/orbital_stellar/security.yml?branch=main&style=flat-square&label=security)](https://github.com/orbital-stellar/orbital_stellar/actions/workflows/security.yml) |
+| Integration (`integration.yml`) | [![Integration](https://img.shields.io/github/actions/workflow/status/orbital-stellar/orbital_stellar/integration.yml?branch=main&style=flat-square&label=integration)](https://github.com/orbital-stellar/orbital_stellar/actions/workflows/integration.yml) |
+| License | MIT |
+| Workspace | pnpm 10 monorepo, Node 20 + 22 in CI |
 
 ---
 
