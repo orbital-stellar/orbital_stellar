@@ -219,6 +219,7 @@ export class OnChainAbiRegistryClient {
     return this.resolveRecord(contractId, records[records.length - 1]!);
   }
 
+  /** Clears the in-memory records and resolved spec caches. */
   clearCache(): void {
     this.recordsCache.clear();
     this.specCache.clear();
