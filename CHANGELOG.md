@@ -16,12 +16,12 @@ Per-package changelogs live in each package directory (`orbital-indexer` and
 ## [Unfrozen] — 2026-08-30 — Worker layer (Part C)
 
 **Unfreeze of the worker layer.** Per the procedure in
-[`ROADMAP.md`'s Frozen section](./ROADMAP.md#frozen--out-of-scope-until-the-core-thesis-is-proven)
+[`ROADMAP.md`'s Frozen section](./ROADMAP.md#frozen---out-of-scope-until-the-core-thesis-is-proven)
 (unfreezing a row requires the Phase 2 gate met, the Phase 3 gate met, and a
 maintainer-signed rationale recorded here — this is the written rationale, and
 this is the only issue in the majors 18–22 range that is intentionally not
 blocked), the **worker layer (Part C)** is unfrozen and moved onto the active
-roadmap as [Phase 4 — Workers entry gate](./ROADMAP.md#phase-4--workers-entry-gate).
+roadmap as [Phase 4 — Workers entry gate](./ROADMAP.md#phase-4---workers-entry-gate-v3x-2026-h2--2027).
 
 - **What is unfrozen:** the worker layer — an open standard plus a runtime that
   lets off-chain workers *trigger* on-chain settlement and other Orbital events

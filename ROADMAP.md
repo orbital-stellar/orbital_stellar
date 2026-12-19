@@ -34,7 +34,7 @@ It is a compounding loop:
 
 Everything on this roadmap exists to serve that loop. Everything else -
 payments, identity, agent infrastructure, intent compilers - is out of scope
-and lives in the [Frozen](#frozen--out-of-scope-until-the-core-thesis-is-proven)
+and lives in the [Frozen](#frozen---out-of-scope-until-the-core-thesis-is-proven)
 section below, not on the active roadmap.
 
 ---
@@ -51,7 +51,7 @@ section below, not on the active roadmap.
 
 The former "Trust & Agent Layer" and "Protocol Permanence" phases are not
 gone - they are preserved verbatim in the
-[Frozen](#frozen--out-of-scope-until-the-core-thesis-is-proven) section below.
+[Frozen](#frozen---out-of-scope-until-the-core-thesis-is-proven) section below.
 
 ---
 
@@ -300,7 +300,7 @@ off-chain workers *trigger* on-chain settlement and other Orbital events
 **without ever taking custody** of the funds they move. This phase was
 unfrozen in writing by issue #1036 / the 2026-08-30
 [`CHANGELOG.md`](./CHANGELOG.md) unfreeze entry, which is the maintainer-signed
-rationale the [Frozen](#frozen--out-of-scope-until-the-core-thesis-is-proven)
+rationale the [Frozen](#frozen---out-of-scope-until-the-core-thesis-is-proven)
 procedure requires. The counterparty that motivated it is named in the
 [`CHANGELOG.md`](./CHANGELOG.md) unfreeze entry (gate `W3`).
 
@@ -384,7 +384,7 @@ implementations accepted against any row below while Phases 1–3 are open.
 **Carve-out (explicit, in writing):** the **worker layer (Part C)** is **not**
 implicitly frozen by this blanket rule. It was unfrozen by issue #1036 / the
 dated 2026-08-30 [`CHANGELOG.md`](./CHANGELOG.md) entry and now lives in
-[Phase 4 — Workers entry gate](#phase-4--workers-entry-gate) above, not here.
+[Phase 4 — Workers entry gate](#phase-4---workers-entry-gate-v3x-2026-h2--2027) above, not here.
 Workers are removed from the implicit freeze; the rows below remain frozen.
 
 | Frozen item | Why frozen |
@@ -402,7 +402,7 @@ The worker-layer carve-out above is the maintainer-signed rationale required by
 this procedure, recorded in the dated 2026-08-30 `CHANGELOG.md` unfreeze entry.
 Workers were never an enumerated frozen row — they were only caught by the
 blanket scope rule — so the unfreeze is the explicit, written lift of that
-implicit freeze, tracked in [Phase 4](#phase-4--workers-entry-gate), not a new
+implicit freeze, tracked in [Phase 4](#phase-4---workers-entry-gate-v3x-2026-h2--2027), not a new
 procedure.
 
 ---
@@ -419,4 +419,4 @@ procedure.
 
 If you have a feature request or want to propose a change to the roadmap, open a [GitHub Discussion in the Ideas category](https://github.com/orbital-stellar/orbital_stellar/discussions/categories/ideas). Roadmap items that attract significant community interest move up in priority.
 
-Roadmap changes that **add scope** (new waves, new packages, new phase items) follow the normal PR flow. Roadmap changes that **remove or postpone shipped scope** require a maintainer sign-off and a note in [`CHANGELOG.md`](./CHANGELOG.md) under `### Changed`. Proposals targeting a [Frozen](#frozen--out-of-scope-until-the-core-thesis-is-proven) item will be closed with a pointer to this document.
+Roadmap changes that **add scope** (new waves, new packages, new phase items) follow the normal PR flow. Roadmap changes that **remove or postpone shipped scope** require a maintainer sign-off and a note in [`CHANGELOG.md`](./CHANGELOG.md) under `### Changed`. Proposals targeting a [Frozen](#frozen---out-of-scope-until-the-core-thesis-is-proven) item will be closed with a pointer to this document.

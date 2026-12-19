@@ -84,7 +84,7 @@ The hosted verification / publishing service remains a separate Cloud product. T
 
 The worker layer (Part C) was unfrozen in writing by issue #1036 / the dated
 2026-08-30 [`CHANGELOG.md`](../CHANGELOG.md) entry and is tracked in
-[ROADMAP.md's Phase 4](../ROADMAP.md#phase-4--workers-entry-gate). It is split
+[ROADMAP.md's Phase 4](../ROADMAP.md#phase-4---workers-entry-gate-v3x-2026-h2--2027). It is split
 down the same open-code / operated-service line as the rest of Orbital:
 
 **MIT (open, in this repository):**
@@ -111,17 +111,17 @@ down the same open-code / operated-service line as the rest of Orbital:
   only the hosted verification service is closed, exactly like the Hosted ABI
   Registry model above).
 
-Per [`ROADMAP.md` Phase 4](../ROADMAP.md#phase-4--workers-entry-gate), the build
+Per [`ROADMAP.md` Phase 4](../ROADMAP.md#phase-4---workers-entry-gate-v3x-2026-h2--2027), the build
 order is a hard constraint: the backstop (`W4`) lands last, only after the
 no-custody property is demonstrated across `W0`–`W3`.
 
 ### Frozen - not scheduled while Phases 1–3 are open
 
-These were previously listed as future MIT packages. They remain MIT-eligible in principle (the rule of thumb below still applies if they are ever unfrozen), but they are not on the active roadmap - see [ROADMAP.md's Frozen section](../ROADMAP.md#frozen--out-of-scope-until-the-core-thesis-is-proven) for the rationale and the unfreeze procedure.
+These were previously listed as future MIT packages. They remain MIT-eligible in principle (the rule of thumb below still applies if they are ever unfrozen), but they are not on the active roadmap - see [ROADMAP.md's Frozen section](../ROADMAP.md#frozen---out-of-scope-until-the-core-thesis-is-proven) for the rationale and the unfreeze procedure.
 
 **Carve-out:** the **worker layer (Part C)** is **not** in this Frozen list. It
 was unfrozen in writing (issue #1036 / the 2026-08-30 [`CHANGELOG.md`](../CHANGELOG.md)
-entry) and is now tracked in [ROADMAP.md's Phase 4](../ROADMAP.md#phase-4--workers-entry-gate).
+entry) and is now tracked in [ROADMAP.md's Phase 4](../ROADMAP.md#phase-4---workers-entry-gate-v3x-2026-h2--2027).
 Payments SDK, auth/identity, x402, agent-sdk, intent compiler, shadow-fork
 simulator, and analytics dashboards stay frozen.
 
@@ -231,11 +231,11 @@ A short decision aid before you open a PR.
 
 **Carve-out:** the **worker layer (Part C)** is *not* frozen — it was unfrozen
 in writing (issue #1036 / the 2026-08-30 [`CHANGELOG.md`](../CHANGELOG.md)
-entry) and lives in [ROADMAP.md's Phase 4](../ROADMAP.md#phase-4--workers-entry-gate).
+entry) and lives in [ROADMAP.md's Phase 4](../ROADMAP.md#phase-4---workers-entry-gate-v3x-2026-h2--2027).
 PRs against the worker layer are reviewed per that phase's gates, not closed as
 frozen.
 
-These are frozen per [ROADMAP.md](../ROADMAP.md#frozen--out-of-scope-until-the-core-thesis-is-proven), not merely deprioritized - PRs against them will be closed with a pointer to that section rather than reviewed.
+These are frozen per [ROADMAP.md](../ROADMAP.md#frozen---out-of-scope-until-the-core-thesis-is-proven), not merely deprioritized - PRs against them will be closed with a pointer to that section rather than reviewed.
 
 If you are not sure where a PR falls, open an issue with the `policy-question` label before investing time. We will tell you in 48 hours.
 
@@ -280,8 +280,8 @@ The repository publishes an integrity manifest at `data/integrity.json` (mirrore
 
 **How the manifest stays honest.** The open data is machine-generated from a single source (`scripts/generate-open-data.mjs`) into both `data/` and `apps/web/public/data/` in the same step. CI regenerates it on every relevant change and **fails if the committed output differs** from the generator's output (`validate-data.yml`), so the published hashes always describe what the repository actually contains — drift is prevented, not merely discouraged.
 
-| Will the intent compiler ship as runnable-locally OSS at maturity? | Frozen - not scheduled. See [ROADMAP.md's Frozen section](../ROADMAP.md#frozen--out-of-scope-until-the-core-thesis-is-proven). Revisit only if unfrozen per that section's procedure. |
-| Will the reactor-contract certification service be Orbital-operated or community-governed? | Frozen - not scheduled. See [ROADMAP.md's Frozen section](../ROADMAP.md#frozen--out-of-scope-until-the-core-thesis-is-proven). |
+| Will the intent compiler ship as runnable-locally OSS at maturity? | Frozen - not scheduled. See [ROADMAP.md's Frozen section](../ROADMAP.md#frozen---out-of-scope-until-the-core-thesis-is-proven). Revisit only if unfrozen per that section's procedure. |
+| Will the reactor-contract certification service be Orbital-operated or community-governed? | Frozen - not scheduled. See [ROADMAP.md's Frozen section](../ROADMAP.md#frozen---out-of-scope-until-the-core-thesis-is-proven). |
 
 When these resolve, the row will be moved to §2 or §3 as appropriate.
 

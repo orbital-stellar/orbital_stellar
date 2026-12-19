@@ -215,7 +215,7 @@ Reproduced from [`ROADMAP.md`](../ROADMAP.md) for context only - these are not P
 - **Phase 2 - The Decoding Standard (2026 H2)** - a SEP draft for a standardized Soroban event schema and registry verification spec; `orbital codegen` (CLI that emits TypeScript types, event guards, and hooks from the registry schema); a semantic layer (human-readable event taxonomy + entity labels, published as open data); a hosted registry read API.
 - **Phase 3 - Anchor Events (2027 H1)** - `@orbital-stellar/anchor-sdk` normalizing SEP-24 and SEP-31 lifecycle events into the standard taxonomy.
 
-Everything previously slated for the old Phase 2–4 wish list - `@orbital-stellar/payments`, `@orbital-stellar/auth`, an identity layer, `@orbital-stellar/x402`, `@orbital-stellar/agent-sdk`, an intent compiler, a shadow-fork simulator, reactor contracts, `@orbital-stellar/analytics`, and "10+ SEPs" as a target - is now frozen per [ROADMAP.md's Frozen section](../ROADMAP.md#frozen--out-of-scope-until-the-core-thesis-is-proven); none of it is part of this or any near-term funding ask.
+Everything previously slated for the old Phase 2–4 wish list - `@orbital-stellar/payments`, `@orbital-stellar/auth`, an identity layer, `@orbital-stellar/x402`, `@orbital-stellar/agent-sdk`, an intent compiler, a shadow-fork simulator, reactor contracts, `@orbital-stellar/analytics`, and "10+ SEPs" as a target - is now frozen per [ROADMAP.md's Frozen section](../ROADMAP.md#frozen---out-of-scope-until-the-core-thesis-is-proven); none of it is part of this or any near-term funding ask.
 
 Each future phase will be a separate proposal if grant support is sought.
 
