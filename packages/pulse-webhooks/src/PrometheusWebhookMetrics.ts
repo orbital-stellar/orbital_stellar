@@ -55,6 +55,10 @@ export class PrometheusWebhookMetrics implements WebhookMetrics {
     return this.registry;
   }
 
+  /**
+   * Increments `orbital_webhook_attempts_total` and observes `durationMs / 1000` in
+   * `orbital_webhook_duration_seconds` labeled by `url` and `status`.
+   */
   recordAttempt(
     url: string,
     _attempt: number,
@@ -65,6 +69,7 @@ export class PrometheusWebhookMetrics implements WebhookMetrics {
     this.durationSeconds.labels(url, status).observe(durationMs / 1000);
   }
 
+  /** Increments `orbital_webhook_terminal_outcomes_total` labeled by `url` and `outcome`. */
   recordTerminal(url: string, outcome: WebhookTerminalOutcome): void {
     this.terminalOutcomesTotal.labels(url, outcome).inc();
   }
