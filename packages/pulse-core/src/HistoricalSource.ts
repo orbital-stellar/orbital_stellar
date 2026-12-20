@@ -80,7 +80,9 @@ export class RpcHistoricalSource implements HistoricalSource {
 export class OutOfRetentionError extends Error {
   /** The oldest ledger the primary RPC reported as retained, if its error message could be parsed. `undefined` if not - see `docs/design/long-range-replay.md` §6 on this parsing's inherent fragility. */
   readonly retentionBoundaryLedger: number | undefined;
+  /** Ledger sequence requested by the caller that fell older than the primary RPC's retention window. */
   readonly requestedLedger: number;
+  /** Whether a {@link HistoricalSource} fallback was configured (`true` if it also could not serve the ledger; `false` if none was configured). */
   readonly historicalSourceConfigured: boolean;
 
   constructor(
