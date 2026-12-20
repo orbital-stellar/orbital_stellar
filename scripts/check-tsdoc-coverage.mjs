@@ -48,6 +48,26 @@ const packages = [
   },
 ];
 
+function hasEnclosingExportDeclarationJsDoc(symbol) {
+  const decl = symbol.declarations?.[0];
+  if (!decl) return false;
+
+  let node = decl;
+  while (node && !ts.isExportDeclaration(node)) {
+    node = node.parent;
+  }
+  if (!node) return false;
+
+  const sourceFile = node.getSourceFile();
+  const fullText = sourceFile.getFullText();
+  const ranges = ts.getLeadingCommentRanges(fullText, node.getFullStart()) ?? [];
+  return ranges.some((range) => {
+    if (range.kind !== ts.SyntaxKind.MultiLineCommentTrivia) return false;
+    const raw = fullText.slice(range.pos, range.end);
+    return raw.startsWith("/**") && !raw.startsWith("/***") && raw.slice(3, -2).trim().length > 0;
+  });
+}
+
 function findMissingDocs(tsconfigPath, entryFiles) {
   const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
   const parsed = ts.parseJsonConfigFileContent(
@@ -71,7 +91,8 @@ function findMissingDocs(tsconfigPath, entryFiles) {
           : exportSymbol;
       const hasDocs =
         exportSymbol.getDocumentationComment(checker).length > 0 ||
-        resolved.getDocumentationComment(checker).length > 0;
+        resolved.getDocumentationComment(checker).length > 0 ||
+        hasEnclosingExportDeclarationJsDoc(exportSymbol);
       if (!hasDocs) {
         missing.push(`${path.relative(repoRoot, entryFile)}: ${exportSymbol.getName()}`);
       }
