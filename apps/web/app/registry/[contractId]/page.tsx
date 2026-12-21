@@ -1,4 +1,9 @@
 import {
+  communitySpecUrl,
+  communitySpecVerdictUrl,
+  getCommunitySpec,
+} from "@/lib/communitySpecs";
+import {
   getOnChainContractDetail,
   getVerdictStore,
   stellarExpertAccountUrl,
@@ -51,6 +56,9 @@ export default async function ContractDetailPage({
   if (!detail.found) {
     // "Not registered" and "could not read the chain" are different facts -
     // conflating them is exactly the misreporting #913 calls out.
+    const communitySpec =
+      detail.reason === "not_registered" ? getCommunitySpec(contractId) : null;
+
     return (
       <section style={{ padding: "120px 32px" }}>
         <div style={{ maxWidth: "var(--max-width)", margin: "0 auto" }}>
@@ -66,15 +74,72 @@ export default async function ContractDetailPage({
           >
             {detail.reason === "not_registered" ? "Contract Not Found" : "Registry Unavailable"}
           </h1>
-          <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", color: "var(--muted2)" }}>
-            {detail.reason === "not_registered" ? (
-              <>
-                No spec registered on chain for <code>{contractId}</code>.
-              </>
+          {detail.reason === "not_registered" ? (
+            communitySpec ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                <p
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "15px",
+                    color: "var(--muted2)",
+                    lineHeight: 1.6,
+                    margin: 0,
+                  }}
+                >
+                  Contract <code>{contractId}</code> is not on Orbital&apos;s testnet registry yet,
+                  but has a verified community schema for{" "}
+                  <strong style={{ color: "#fff" }}>{communitySpec.name}</strong> on{" "}
+                  <strong style={{ color: "#fff" }}>{communitySpec.network}</strong>.
+                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "12px",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "13px",
+                  }}
+                >
+                  <a
+                    href={communitySpecUrl(contractId)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      padding: "8px 14px",
+                      background: "var(--surface)",
+                      border: "1px solid var(--border)",
+                      color: "#fff",
+                      textDecoration: "underline",
+                    }}
+                  >
+                    View schema (.json)
+                  </a>
+                  <a
+                    href={communitySpecVerdictUrl(contractId)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      padding: "8px 14px",
+                      background: "var(--surface)",
+                      border: "1px solid var(--border)",
+                      color: "#4ade80",
+                      textDecoration: "underline",
+                    }}
+                  >
+                    View verification verdict (.verdict.json)
+                  </a>
+                </div>
+              </div>
             ) : (
-              <>Could not read the registry contract: {detail.error}</>
-            )}
-          </p>
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", color: "var(--muted2)" }}>
+                No spec registered on Orbital&apos;s testnet registry for <code>{contractId}</code>.
+              </p>
+            )
+          ) : (
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", color: "var(--muted2)" }}>
+              Could not read the registry contract: {detail.error}
+            </p>
+          )}
         </div>
       </section>
     );
