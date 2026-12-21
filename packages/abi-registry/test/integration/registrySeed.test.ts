@@ -27,15 +27,32 @@ const shouldRun = process.env.INTEGRATION_TESTS === "true";
 const RPC_URL = process.env.SOROBAN_RPC_URL ?? ORBITAL_REGISTRY_TESTNET_RPC_URL;
 const NETWORK_PASSPHRASE =
   process.env.SOROBAN_NETWORK_PASSPHRASE ?? ORBITAL_REGISTRY_TESTNET_NETWORK_PASSPHRASE;
-// Orbital's deployed registry contract + canonical publisher - same env var
-// names integration.yml already plumbs through as repo secrets, falling back
-// to the package's own committed constants (contracts/deployed.testnet.json,
-// packages/abi-registry/src/registryConstants.ts) since a contract ID and a
-// public key are public chain data, not secrets.
-const REGISTRY_CONTRACT_ID =
-  process.env.ORBITAL_REGISTRY_TESTNET_CONTRACT_ID || ORBITAL_REGISTRY_TESTNET_CONTRACT_ID;
-const REGISTRY_PUBLISHER =
-  process.env.ORBITAL_REGISTRY_PUBLISHER_ADDRESS || ORBITAL_REGISTRY_PUBLISHER_ADDRESS;
+// Always the committed registry (contracts/deployed.testnet.json, mirrored in
+// packages/abi-registry/src/registryConstants.ts), never an env override.
+// integration.yml sets ORBITAL_REGISTRY_TESTNET_CONTRACT_ID and
+// ORBITAL_REGISTRY_PUBLISHER_ADDRESS from repo secrets, and when those point
+// at a registry that doesn't hold the seed, every case failed with "no v1.0.0
+// record" (#1467). This test checks the seed that was published, so it reads
+// where it was published. A differing env var is named, never printed.
+const REGISTRY_CONTRACT_ID = ORBITAL_REGISTRY_TESTNET_CONTRACT_ID;
+const REGISTRY_PUBLISHER = ORBITAL_REGISTRY_PUBLISHER_ADDRESS;
+
+const committed: Array<[name: string, value: string]> = [
+  ["ORBITAL_REGISTRY_TESTNET_CONTRACT_ID", REGISTRY_CONTRACT_ID],
+  ["ORBITAL_REGISTRY_PUBLISHER_ADDRESS", REGISTRY_PUBLISHER],
+];
+const overridden = committed
+  .filter(([name, value]) => {
+    const fromEnv = process.env[name];
+    return fromEnv !== undefined && fromEnv !== "" && fromEnv !== value;
+  })
+  .map(([name]) => name);
+
+if (shouldRun && overridden.length > 0) {
+  console.warn(
+    `registrySeed: ignoring ${overridden.join(" and ")}: set to a value other than the committed constant in src/registryConstants.ts`,
+  );
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WELL_KNOWN_DIR = resolve(__dirname, "../../specs/well-known");
@@ -50,7 +67,8 @@ const POINTER_BASE_URL =
 
 const maybeDescribe = shouldRun ? describe : describe.skip;
 
-maybeDescribe("registry seed (issue #890) - live chain resolution", () => {
+// 30 s per case: the first RPC call is cold and has taken over 5 s.
+maybeDescribe("registry seed (issue #890) - live chain resolution", { timeout: 30_000 }, () => {
   const client = new OnChainAbiRegistryClient({
     contractId: REGISTRY_CONTRACT_ID,
     rpcUrl: RPC_URL,

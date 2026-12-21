@@ -20,7 +20,10 @@ export class Sep24Error extends Error {
 
 /** Thrown when the anchor needs more customer information before proceeding. */
 export class Sep24CustomerInfoNeededError extends Error {
-  constructor(public readonly fields: string[]) {
+  constructor(
+    /** Missing SEP-9 customer field names extracted from the anchor's `fields` response property (array items or object keys) on a `customer_info_needed` error. */
+    public readonly fields: string[],
+  ) {
     super(`[anchor-sdk] SEP-24 customer info needed: ${fields.join(", ")}`);
     this.name = "Sep24CustomerInfoNeededError";
   }

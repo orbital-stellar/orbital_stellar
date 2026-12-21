@@ -1,0 +1,40 @@
+[
+  {
+    "id": "aquarius-router-swap",
+    "version": "1.0.0",
+    "name": "swap.route.executed",
+    "title": "Aquarius router swap",
+    "description": "Router-level swap event emitted by the Aquarius AMM router on Stellar mainnet. Uses `swap.route.executed` (distinct from pool-level `swap.executed`) to avoid double counting. Topic 1 is a token-path vec (untyped `{ kind: \"any\" }` matcher). Data is a positional Vec[pool, token_in, token_out, in_amount, out_amount] and remains unprojected.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "swap" },
+        {
+          "kind": "any",
+          "doc": "Token path vector (2 or 3 addresses); scvVec resolves with type undefined."
+        },
+        { "kind": "any", "type": "address", "doc": "Caller / trader address." }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Caller / trader address."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK"]
+    },
+    "provenance": {
+      "submittedBy": "@ibochielizabeth-spec",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/AquaToken/soroban-amm/blob/main/liquidity_pool_router/src/events.rs",
+        "https://stellar.expert/explorer/public/tx/4250970c0e4f03ca309892c06e31931c495d7e1c45f24c55b5058b93c397b86d"
+      ]
+    }
+  }
+]

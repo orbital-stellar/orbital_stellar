@@ -44,6 +44,10 @@ export class OtelWebhookMetrics implements WebhookMetrics {
     });
   }
 
+  /**
+   * Increments `orbital.webhook.attempts` and records `durationMs` on `orbital.webhook.duration`
+   * with `url` and `status` attributes.
+   */
   recordAttempt(
     url: string,
     _attempt: number,
@@ -54,6 +58,7 @@ export class OtelWebhookMetrics implements WebhookMetrics {
     this.durationMs.record(durationMs, { url, status });
   }
 
+  /** Increments `orbital.webhook.terminal_outcomes` with `url` and `outcome` attributes. */
   recordTerminal(url: string, outcome: WebhookTerminalOutcome): void {
     this.terminalOutcomesTotal.add(1, { url, outcome });
   }

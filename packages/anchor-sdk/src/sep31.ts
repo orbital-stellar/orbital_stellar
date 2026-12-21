@@ -41,7 +41,10 @@ export type Sep31Info = z.infer<typeof Sep31InfoSchema>;
 
 /** Thrown when a SEP-31 transaction is missing fields the anchor requires. */
 export class MissingFieldsError extends Error {
-  constructor(public missingFields: string[]) {
+  constructor(
+    /** Required transaction field names copied from the anchor's `fields` array in an HTTP 400 `transaction_info_needed` response. */
+    public missingFields: string[],
+  ) {
     super(`Missing required fields: ${missingFields.join(", ")}`);
     this.name = "MissingFieldsError";
   }
@@ -50,7 +53,9 @@ export class MissingFieldsError extends Error {
 /** Thrown when the anchor needs SEP-12 customer information for the sender or receiver. */
 export class CustomerInfoNeededError extends Error {
   constructor(
+    /** Party for which KYC is required (`"sender"` or `"receiver"`), read from the anchor's `type` field in an HTTP 400 `customer_info_needed` response (defaulting to `"sender"`). */
     public customerType: "sender" | "receiver",
+    /** Required SEP-12 customer field names copied from the anchor's `fields` array in an HTTP 400 `customer_info_needed` response. */
     public neededFields: string[],
   ) {
     super(`Customer info needed for ${customerType}: ${neededFields.join(", ")}`);

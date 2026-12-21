@@ -22,6 +22,7 @@ export class CountingWebhookMetrics implements WebhookMetrics {
   >();
   private readonly terminalOutcomes = new Map<string, WebhookTerminalOutcome>();
 
+  /** Records a delivery attempt for `url` with its 1-based attempt number, duration, and status. */
   recordAttempt(
     url: string,
     attempt: number,
@@ -33,10 +34,12 @@ export class CountingWebhookMetrics implements WebhookMetrics {
     this.attemptsByUrl.set(url, existing);
   }
 
+  /** Records the final {@link WebhookTerminalOutcome} for `url`. */
   recordTerminal(url: string, outcome: WebhookTerminalOutcome): void {
     this.terminalOutcomes.set(url, outcome);
   }
 
+  /** Returns a shallow copy of recorded attempts for `url`, or `[]` if `url` was never seen. */
   getAttempts(url: string): Array<{
     attempt: number;
     durationMs: number;
@@ -45,6 +48,7 @@ export class CountingWebhookMetrics implements WebhookMetrics {
     return [...(this.attemptsByUrl.get(url) ?? [])];
   }
 
+  /** Returns the recorded terminal outcome for `url`, or `undefined` if `url` was never seen. */
   getTerminalOutcome(url: string): WebhookTerminalOutcome | undefined {
     return this.terminalOutcomes.get(url);
   }

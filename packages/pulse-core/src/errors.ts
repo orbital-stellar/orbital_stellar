@@ -8,13 +8,17 @@ function toNumber(value: unknown): number | undefined {
 
 /** Error raised when a Horizon SSE stream fails unexpectedly. */
 export class HorizonStreamError extends Error {
+  /** Top-level HTTP status copied from `error.status ?? error.statusCode` (mirrors `statusCode`; check `response?.status` when the underlying error nests its response). */
   readonly status?: number;
+  /** Top-level HTTP status alias copied from `error.statusCode ?? error.status` for callers expecting Node/HTTP-style `statusCode` instead of `status`. */
   readonly statusCode?: number;
+  /** Nested HTTP response metadata copied from `error.response` (e.g. Axios-style errors), carrying its own `status`/`statusCode` fallback pair and `headers`. */
   readonly response?: {
     status?: number;
     statusCode?: number;
     headers?: unknown;
   };
+  /** Top-level response headers copied from `error.headers` when present; check `response?.headers` when the underlying error wraps an HTTP response. */
   readonly headers?: unknown;
 
   constructor(error: unknown) {
@@ -109,10 +113,15 @@ export type SorobanRpcErrorOptions = {
 
 /** Failure returned or wrapped from a Soroban RPC request. */
 export class SorobanRpcError extends Error {
+  /** Machine-readable failure category assigned by `SorobanRpcClient`; branch on this instead of parsing `message`. */
   readonly code: SorobanRpcErrorCode;
+  /** Backoff hint indicating whether retrying the request may succeed; retry loops should re-attempt only when `true`. */
   readonly retryable: boolean;
+  /** HTTP status code returned by the Soroban RPC server when a response was received; `undefined` on network or pre-response failures. */
   readonly status?: number;
+  /** Delay in milliseconds parsed from the server's `Retry-After` header on HTTP 429 responses; prefer this over exponential backoff when set. */
   readonly retryAfterMs?: number;
+  /** Underlying error or rejection value wrapped by this `SorobanRpcError`, preserved for diagnostics and logging. */
   override readonly cause?: unknown;
 
   constructor(message: string, options: SorobanRpcErrorOptions) {

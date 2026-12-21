@@ -1,0 +1,135 @@
+[
+  {
+    "id": "aquarius-pool-trade",
+    "version": "1.0.0",
+    "name": "swap.executed",
+    "title": "Aquarius pool trade",
+    "description": "Swap event emitted by Aquarius constant-product and stableswap pools on Stellar mainnet. Data is a positional Vec[in_amount, out_amount, fee] and remains unprojected.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "trade" },
+        { "kind": "any", "type": "address", "doc": "Input token address (`token_in`)." },
+        { "kind": "any", "type": "address", "doc": "Output token address (`token_out`)." },
+        { "kind": "any", "type": "address", "doc": "Caller / trader address (`caller`)." }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "token_in": { "from": "topic", "index": 1, "type": "address", "doc": "Input token address." },
+      "token_out": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Output token address."
+      },
+      "account": {
+        "from": "topic",
+        "index": 3,
+        "type": "address",
+        "doc": "Caller / trader address."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": [
+        "CCY2PXGMKNQHO7WNYXEWX76L2C5BH3JUW3RCATGUYKY7QQTRILBZIFWV",
+        "CCLZQDL5LY2DBPNNFBRKPSROGFGTT7Y7AI2SM6QUI3SUTTKA672X4PDF"
+      ]
+    },
+    "provenance": {
+      "submittedBy": "@Mamavee001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/AquaToken/soroban-amm/blob/main/liquidity_pool_events/src/lib.rs",
+        "https://stellar.expert/explorer/public/tx/1274863757ce3b13d0a0b5b9b13d8cf1ddcb2c1cfd58c020c08cb80ded53f662",
+        "https://stellar.expert/explorer/public/tx/064be2d5f1c867f20332388fabd090b6f13e364dd3233531156585b75e1cfb56"
+      ]
+    }
+  },
+  {
+    "id": "aquarius-pool-deposit-liquidity",
+    "version": "1.0.0",
+    "name": "lp.deposited",
+    "title": "Aquarius pool deposit liquidity",
+    "description": "Liquidity deposit event emitted by Aquarius pools on Stellar mainnet. Data is a positional Vec[amount_0, amount_1, share_amount] and remains unprojected.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "deposit_liquidity" },
+        { "kind": "any", "type": "address", "doc": "Pool token 0 address." },
+        { "kind": "any", "type": "address", "doc": "Pool token 1 address." }
+      ],
+      "dataShape": "vec"
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": [
+        "CCY2PXGMKNQHO7WNYXEWX76L2C5BH3JUW3RCATGUYKY7QQTRILBZIFWV",
+        "CCLZQDL5LY2DBPNNFBRKPSROGFGTT7Y7AI2SM6QUI3SUTTKA672X4PDF"
+      ]
+    },
+    "provenance": {
+      "submittedBy": "@Mamavee001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/AquaToken/soroban-amm/blob/main/liquidity_pool_events/src/lib.rs",
+        "https://stellar.expert/explorer/public/tx/a97cffe0ae0d193bc9676789715b222c49b2f45812ed64f0dd34036578a4ef6c"
+      ]
+    }
+  },
+  {
+    "id": "aquarius-pool-withdraw-liquidity",
+    "version": "1.0.0",
+    "name": "lp.withdrawn",
+    "title": "Aquarius pool withdraw liquidity",
+    "description": "Liquidity withdrawal event emitted by Aquarius pools on Stellar mainnet. Data is a positional Vec[amount_0, amount_1, share_amount] and remains unprojected.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "withdraw_liquidity" },
+        { "kind": "any", "type": "address", "doc": "Pool token 0 address." },
+        { "kind": "any", "type": "address", "doc": "Pool token 1 address." }
+      ],
+      "dataShape": "vec"
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": [
+        "CCY2PXGMKNQHO7WNYXEWX76L2C5BH3JUW3RCATGUYKY7QQTRILBZIFWV",
+        "CCLZQDL5LY2DBPNNFBRKPSROGFGTT7Y7AI2SM6QUI3SUTTKA672X4PDF"
+      ]
+    },
+    "provenance": {
+      "submittedBy": "@Mamavee001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/AquaToken/soroban-amm/blob/main/liquidity_pool_events/src/lib.rs",
+        "https://stellar.expert/explorer/public/tx/dcf051484779e0fdc877fa749be5ca8bffe3157b50de94c448e61d7cee748e2a"
+      ]
+    }
+  },
+  {
+    "id": "aquarius-pool-update-reserves",
+    "version": "1.0.0",
+    "name": "lp.reserves.updated",
+    "title": "Aquarius pool update reserves",
+    "description": "Reserve update event emitted by Aquarius pools on Stellar mainnet. Data is a positional Vec[reserve_0, reserve_1] and remains unprojected.",
+    "match": {
+      "topics": [{ "kind": "symbol", "symbol": "update_reserves" }],
+      "dataShape": "vec"
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": [
+        "CCY2PXGMKNQHO7WNYXEWX76L2C5BH3JUW3RCATGUYKY7QQTRILBZIFWV",
+        "CCLZQDL5LY2DBPNNFBRKPSROGFGTT7Y7AI2SM6QUI3SUTTKA672X4PDF"
+      ]
+    },
+    "provenance": {
+      "submittedBy": "@Mamavee001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/AquaToken/soroban-amm/blob/main/liquidity_pool_events/src/lib.rs",
+        "https://stellar.expert/explorer/public/tx/dcf051484779e0fdc877fa749be5ca8bffe3157b50de94c448e61d7cee748e2a"
+      ]
+    }
+  }
+]

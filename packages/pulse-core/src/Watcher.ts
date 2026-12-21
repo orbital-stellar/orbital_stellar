@@ -86,6 +86,7 @@ export type WatcherOptions = {
  * });
  */
 export class Watcher extends EventEmitter {
+  /** The Stellar account or contract address this watcher is subscribed to. */
   readonly address: string;
   private _stopped: boolean = false;
   private readonly strictStoppedListeners: boolean;

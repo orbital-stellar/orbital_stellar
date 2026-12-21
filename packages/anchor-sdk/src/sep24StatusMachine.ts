@@ -3,7 +3,9 @@ import type { Sep24Status } from "@orbital-stellar/pulse-core";
 /** Thrown when a SEP-24 transaction is moved to a status it cannot reach. */
 export class InvalidSep24TransitionError extends Error {
   constructor(
+    /** Current {@link Sep24Status} held by the status machine when the rejected transition was attempted. */
     public readonly from: Sep24Status,
+    /** Target {@link Sep24Status} requested by the caller that is not allowed from `from`. */
     public readonly to: Sep24Status,
   ) {
     super(`[anchor-sdk] invalid SEP-24 status transition: ${from} -> ${to}`);

@@ -1,0 +1,88 @@
+[
+  {
+    "id": "soroswap-router-swap",
+    "version": "1.0.0",
+    "name": "swap.route.executed",
+    "title": "Soroswap router swap",
+    "description": "End-to-end swap event emitted by the Soroswap router on Stellar mainnet. Uses `swap.route.executed` (distinct from pair-level `swap.executed`) to avoid double counting. `amounts` is a vec and stays unprojected.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"SoroswapRouter\"`." },
+        { "kind": "symbol", "symbol": "swap" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "recipient": {
+        "from": "data",
+        "path": "to",
+        "type": "address",
+        "doc": "Final recipient address (`to`)."
+      },
+      "path": {
+        "from": "data",
+        "path": "path",
+        "type": "val",
+        "doc": "Token address path vector (`path`)."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH"]
+    },
+    "provenance": {
+      "submittedBy": "@ibochielizabeth-spec",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/soroswap/core/blob/main/contracts/router/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/3de9b53a907eeebe0ac760dbfb30b435e43af9db74dc68fa2f6ad4625a73726d"
+      ]
+    }
+  },
+  {
+    "id": "soroswap-factory-new-pair",
+    "version": "1.0.0",
+    "name": "lp.pool.created",
+    "title": "Soroswap factory new pair",
+    "description": "New liquidity pair creation event emitted by the Soroswap factory on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"SoroswapFactory\"`." },
+        { "kind": "symbol", "symbol": "new_pair" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "pool": {
+        "from": "data",
+        "path": "pair",
+        "type": "address",
+        "doc": "Deployed pair contract address (`pair`)."
+      },
+      "token_0": {
+        "from": "data",
+        "path": "token_0",
+        "type": "address",
+        "doc": "Sorted token_0 address."
+      },
+      "token_1": {
+        "from": "data",
+        "path": "token_1",
+        "type": "address",
+        "doc": "Sorted token_1 address."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2"]
+    },
+    "provenance": {
+      "submittedBy": "@ibochielizabeth-spec",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/soroswap/core/blob/main/contracts/factory/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/3706e6bea89101afe7e4af88c77067231cd4cddc00cbedab251e02666925ab86"
+      ]
+    }
+  }
+]
