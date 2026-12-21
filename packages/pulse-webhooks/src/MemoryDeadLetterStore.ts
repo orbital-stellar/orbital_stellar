@@ -59,10 +59,20 @@ export class MemoryDeadLetterStore implements DeadLetterStore {
     this.replayHandler = options.replay;
   }
 
+  /**
+   * Sets the handler {@link replay} calls, replacing any handler passed to the
+   * constructor as `replay`.
+   */
   setReplayHandler(handler: ReplayHandler): void {
     this.replayHandler = handler;
   }
 
+  /**
+   * Stores a terminal failure and resolves to its new id. The entry's
+   * `timestamp` is `failure.failedAt` when given, otherwise `Date.now()`, and
+   * the oldest entry is evicted once there are more than `maxEntries`. This is
+   * the method {@link configureDeadLetterStore} calls.
+   */
   async record(failure: DeadLetterFailure): Promise<string> {
     const timestamp = failure.failedAt ?? Date.now();
     const id = `dlq_${++counter}_${timestamp}_${Math.random().toString(36).slice(2)}`;
@@ -79,6 +89,11 @@ export class MemoryDeadLetterStore implements DeadLetterStore {
     return id;
   }
 
+  /**
+   * Returns stored entries oldest first. `url` must match exactly, `since` and
+   * `until` are epoch ms and both inclusive, and `limit` keeps the oldest
+   * matches.
+   */
   async list(filter: DeadLetterFilter = {}): Promise<DeadLetterEntry[]> {
     let results = [...this.entries.values()];
 
@@ -92,6 +107,17 @@ export class MemoryDeadLetterStore implements DeadLetterStore {
     return results;
   }
 
+  /**
+   * Passes the stored entry to the replay handler and, once the handler
+   * resolves, sets its `replayedAt` to `Date.now()`. If the handler rejects,
+   * the rejection propagates and `replayedAt` is left as it was. The entry stays
+   * in the store either way.
+   *
+   * @throws Error `Unknown dead-letter failure: <id>` when no entry has this id.
+   * This is checked first, so it is thrown even when no handler is set.
+   * @throws Error `Dead-letter replay handler is not configured` when the id is
+   * known but no handler was passed to the constructor or {@link setReplayHandler}.
+   */
   async replay(failureId: string): Promise<void> {
     const entry = this.entries.get(failureId);
     if (!entry) {
@@ -105,6 +131,14 @@ export class MemoryDeadLetterStore implements DeadLetterStore {
     entry.replayedAt = Date.now();
   }
 
+  /**
+   * Percentage (0-100, rounded to two decimals) of delivery attempts to `url`
+   * in the last `windowMs` milliseconds that failed: failures over failures
+   * plus successes, as counted by {@link recordFailure} and
+   * {@link recordSuccess}, or 0 for an unknown URL or an empty window. Each
+   * recorded attempt prunes timestamps older than an hour, so a window longer
+   * than an hour gives at most the last hour's rate.
+   */
   async failureRate(url: string, windowMs: number): Promise<number> {
     const metrics = this.metrics.get(url);
     if (!metrics) return 0;
@@ -118,7 +152,14 @@ export class MemoryDeadLetterStore implements DeadLetterStore {
     return Math.round((recentFailures.length / totalEvents) * 10000) / 100;
   }
 
-  /** @deprecated Use {@link record} instead. */
+  /**
+   * Synchronous form of {@link record}: stores a failure stamped with
+   * `Date.now()` and returns its id directly instead of a Promise. Unlike
+   * `record` it takes no `failedAt`. {@link configureDeadLetterStore} does not
+   * call it.
+   *
+   * @deprecated Use {@link record} instead.
+   */
   add(url: string, event: NormalizedEvent, error: string, attempts: number): string {
     const id = `dlq_${++counter}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
     this.entries.set(id, {
@@ -134,19 +175,26 @@ export class MemoryDeadLetterStore implements DeadLetterStore {
     return id;
   }
 
+  /** Returns the stored entry with this id, or `undefined`. */
   get(id: string): DeadLetterEntry | undefined {
     return this.entries.get(id);
   }
 
+  /** Deletes the entry with this id. Returns `true` if it existed. */
   remove(id: string): boolean {
     return this.entries.delete(id);
   }
 
+  /**
+   * Deletes every stored entry and also resets per-URL health tracking, so
+   * {@link failureRate} and {@link getHealth} start from nothing.
+   */
   clear(): void {
     this.entries.clear();
     this.metrics.clear();
   }
 
+  /** Number of stored entries. Health tracking is not counted. */
   size(): number {
     return this.entries.size;
   }
