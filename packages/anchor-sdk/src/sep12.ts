@@ -44,6 +44,14 @@ export type Sep12CustomerInfo = z.infer<typeof Sep12CustomerInfoSchema>;
 export class Sep12Client {
   constructor(private anchorUrl: string) {}
 
+  /**
+   * Fetches a customer's KYC status and required fields via SEP-12 `GET /customer`.
+   *
+   * @param params - Query parameters forwarded to `GET /customer` (for example `id`, `account`, `memo`, or `type`).
+   * @param token - SEP-10 session JWT sent as `Authorization: Bearer <token>`.
+   * @returns Parsed {@link Sep12CustomerInfo} record returned by the anchor.
+   * @throws {Error} When the anchor returns a non-2xx HTTP response, or a Zod error if the body does not match {@link Sep12CustomerInfoSchema}.
+   */
   async getCustomer(params: Record<string, string>, token: string): Promise<Sep12CustomerInfo> {
     const url = new URL(`${this.anchorUrl}/customer`);
     for (const [key, value] of Object.entries(params)) {
@@ -65,6 +73,14 @@ export class Sep12Client {
     return Sep12CustomerInfoSchema.parse(data);
   }
 
+  /**
+   * Creates or updates a customer's KYC fields via SEP-12 `PUT /customer`.
+   *
+   * @param data - Multipart `FormData` payload containing the customer's SEP-9 fields and optional `id`/`type`.
+   * @param token - SEP-10 session JWT sent as `Authorization: Bearer <token>`.
+   * @returns Object containing the anchor-assigned customer `id`.
+   * @throws {Error} When the anchor returns a non-2xx HTTP response, or a Zod error if the response body lacks a string `id`.
+   */
   async putCustomer(data: FormData, token: string): Promise<{ id: string }> {
     const url = new URL(`${this.anchorUrl}/customer`);
     const response = await fetch(url.toString(), {

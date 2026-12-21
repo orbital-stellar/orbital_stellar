@@ -26,7 +26,7 @@ deploys the **registry** and **payroll** contracts and writes
 `contracts/deployed.mainnet.json`. `demo-emitter` is a testnet fixture and is
 excluded; override with `CONTRACTS=...` only if you mean it. The `vault` crate
 is a placeholder, not a deployable contract, and is gated by the audit policy
-in [`SECURITY.md`](../SECURITY.md#vault-audit-gate-phase-4-worker-layer).
+in [`SECURITY.md`](../SECURITY.md#no-custodial-contract-phase-4-worker-layer).
 
 ## Key custody
 

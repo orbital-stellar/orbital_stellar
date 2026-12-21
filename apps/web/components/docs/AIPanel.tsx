@@ -98,6 +98,8 @@ export default function AIPanel({ open, onClose }: Props) {
             <span className="text-sm font-semibold text-white">Search the docs</span>
           </div>
           <button
+            type="button"
+            aria-label="Close search panel"
             onClick={onClose}
             className="p-1.5 rounded-md text-white/40 hover:text-white/70 hover:bg-white/[0.06] transition-colors"
           >
@@ -119,6 +121,7 @@ export default function AIPanel({ open, onClose }: Props) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search guides and API reference"
               placeholder="Search guides and API reference..."
               className="flex-1 bg-transparent text-sm text-white placeholder-white/25 outline-none"
             />

@@ -78,6 +78,11 @@ export class PostgresDeadLetterStore implements PostgresDeadLetterStoreApi {
     this.tableSql = quoteIdentifierPath(tableName);
   }
 
+  /**
+   * Inserts a terminally failed webhook delivery into the dead-letter table
+   * (defaulting `failedAt` to `new Date()`) and returns the persisted
+   * {@link DeadLetterRecord} with its assigned `id`.
+   */
   async save(record: DeadLetterInput): Promise<DeadLetterRecord> {
     const failedAt = record.failedAt ?? new Date();
     const result = await this.pg.query<DeadLetterRow>(
@@ -96,10 +101,21 @@ export class PostgresDeadLetterStore implements PostgresDeadLetterStoreApi {
     return mapRow(requireRow(result));
   }
 
+  /**
+   * Alias for {@link save}; delegates directly to `save(record)` for
+   * compatibility with callers expecting a `put` store method.
+   */
   async put(record: DeadLetterInput): Promise<DeadLetterRecord> {
     return this.save(record);
   }
 
+  /**
+   * Queries stored dead-letter records ordered by `failed_at ASC, id ASC`.
+   * Supports optional filtering by exact `url`, `failedAtFrom` (`failed_at >=`),
+   * `failedAtTo` (`failed_at <=`), `replayed` (`true` for `replayed_at IS NOT NULL`,
+   * `false` for `replayed_at IS NULL`), plus pagination via `limit` (default 100,
+   * clamped to 1–1000) and `offset` (default 0).
+   */
   async list(filter: DeadLetterFilter = {}): Promise<DeadLetterRecord[]> {
     const values: unknown[] = [];
     const where: string[] = [];
@@ -141,6 +157,10 @@ export class PostgresDeadLetterStore implements PostgresDeadLetterStoreApi {
     return result.rows.map(mapRow);
   }
 
+  /**
+   * Fetches a single dead-letter record by its `id`, returning `null` if no
+   * matching row exists.
+   */
   async get(id: string): Promise<DeadLetterRecord | null> {
     const result = await this.pg.query<DeadLetterRow>(
       `SELECT id, url, error, attempts, event, failed_at, replayed_at
@@ -152,6 +172,11 @@ export class PostgresDeadLetterStore implements PostgresDeadLetterStoreApi {
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }
 
+  /**
+   * Sets `replayed_at` (defaulting to `new Date()`) on the dead-letter record
+   * matching `id` and returns the updated {@link DeadLetterRecord}, or `null`
+   * if no row matched.
+   */
   async markReplayed(
     id: string,
     replayedAt: Date | string = new Date(),
@@ -167,6 +192,10 @@ export class PostgresDeadLetterStore implements PostgresDeadLetterStoreApi {
     return result.rows[0] ? mapRow(result.rows[0]) : null;
   }
 
+  /**
+   * Deletes the dead-letter record matching `id` and returns `true` if a row
+   * was removed, or `false` if no matching row existed.
+   */
   async delete(id: string): Promise<boolean> {
     const result = await this.pg.query(
       `DELETE FROM ${this.tableSql}

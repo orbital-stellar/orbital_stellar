@@ -53,12 +53,25 @@ export class RpcHistoricalSource implements HistoricalSource {
     return this.earliestLedger === undefined || ledger >= this.earliestLedger;
   }
 
+  /**
+   * Delegates a historical `getEvents` query to the underlying Soroban RPC
+   * client.
+   *
+   * @param args - Arguments forwarded directly to `SorobanRpcLike.getEvents`.
+   */
   getEvents(
     ...args: Parameters<SorobanRpcLike["getEvents"]>
   ): ReturnType<SorobanRpcLike["getEvents"]> {
     return this.rpc.getEvents(...args);
   }
 
+  /**
+   * Returns the latest ledger sequence reported by the underlying historical
+   * RPC client.
+   *
+   * @param args - Arguments forwarded directly to `SorobanRpcLike.getLatestLedger`.
+   * @throws {TypeError} When the underlying RPC client does not implement `getLatestLedger`.
+   */
   async getLatestLedger(
     ...args: Parameters<NonNullable<SorobanRpcLike["getLatestLedger"]>>
   ): ReturnType<NonNullable<SorobanRpcLike["getLatestLedger"]>> {
@@ -80,7 +93,9 @@ export class RpcHistoricalSource implements HistoricalSource {
 export class OutOfRetentionError extends Error {
   /** The oldest ledger the primary RPC reported as retained, if its error message could be parsed. `undefined` if not - see `docs/design/long-range-replay.md` §6 on this parsing's inherent fragility. */
   readonly retentionBoundaryLedger: number | undefined;
+  /** Ledger sequence requested by the caller that fell older than the primary RPC's retention window. */
   readonly requestedLedger: number;
+  /** Whether a {@link HistoricalSource} fallback was configured (`true` if it also could not serve the ledger; `false` if none was configured). */
   readonly historicalSourceConfigured: boolean;
 
   constructor(

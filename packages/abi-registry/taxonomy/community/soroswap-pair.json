@@ -1,0 +1,228 @@
+[
+  {
+    "id": "soroswap-pair-swap",
+    "version": "1.0.0",
+    "name": "swap.executed",
+    "title": "Soroswap pair swap",
+    "description": "Swap event emitted by the Soroswap XLM/USDC pair on Stellar mainnet. Topic 0 is an scvString (`\"SoroswapPair\"`) which resolvableTopicFromXdr turns into `{ kind: \"value\", type: \"string\" }` without its text, so contract scope is what keeps this matcher honest.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"SoroswapPair\"`." },
+        { "kind": "symbol", "symbol": "swap" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "amount_0_in": {
+        "from": "data",
+        "path": "amount_0_in",
+        "type": "i128",
+        "doc": "Amount of token_0 sent into the pair."
+      },
+      "amount_0_out": {
+        "from": "data",
+        "path": "amount_0_out",
+        "type": "i128",
+        "doc": "Amount of token_0 sent out of the pair."
+      },
+      "amount_1_in": {
+        "from": "data",
+        "path": "amount_1_in",
+        "type": "i128",
+        "doc": "Amount of token_1 sent into the pair."
+      },
+      "amount_1_out": {
+        "from": "data",
+        "path": "amount_1_out",
+        "type": "i128",
+        "doc": "Amount of token_1 sent out of the pair."
+      },
+      "to": {
+        "from": "data",
+        "path": "to",
+        "type": "address",
+        "doc": "Recipient address of the swap output."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAM7DY53G63XA4AJRS24Z6VFYAFSSF76C3RZ45BE5YU3FQS5255OOABP"]
+    },
+    "provenance": {
+      "submittedBy": "@Mamavee001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/soroswap/core/blob/main/contracts/pair/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/3de9b53a907eeebe0ac760dbfb30b435e43af9db74dc68fa2f6ad4625a73726d"
+      ]
+    }
+  },
+  {
+    "id": "soroswap-pair-deposit",
+    "version": "1.0.0",
+    "name": "lp.deposited",
+    "title": "Soroswap pair deposit",
+    "description": "Liquidity deposit event emitted by the Soroswap XLM/USDC pair on Stellar mainnet. Topic 0 is an scvString (`\"SoroswapPair\"`) which resolvableTopicFromXdr turns into `{ kind: \"value\", type: \"string\" }` without its text, so contract scope is what keeps this matcher honest.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"SoroswapPair\"`." },
+        { "kind": "symbol", "symbol": "deposit" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "amount_0": {
+        "from": "data",
+        "path": "amount_0",
+        "type": "i128",
+        "doc": "Deposited amount of token_0."
+      },
+      "amount_1": {
+        "from": "data",
+        "path": "amount_1",
+        "type": "i128",
+        "doc": "Deposited amount of token_1."
+      },
+      "liquidity": {
+        "from": "data",
+        "path": "liquidity",
+        "type": "i128",
+        "doc": "LP share tokens minted."
+      },
+      "new_reserve_0": {
+        "from": "data",
+        "path": "new_reserve_0",
+        "type": "i128",
+        "doc": "Updated reserve of token_0."
+      },
+      "new_reserve_1": {
+        "from": "data",
+        "path": "new_reserve_1",
+        "type": "i128",
+        "doc": "Updated reserve of token_1."
+      },
+      "to": {
+        "from": "data",
+        "path": "to",
+        "type": "address",
+        "doc": "Recipient of the minted LP tokens."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAM7DY53G63XA4AJRS24Z6VFYAFSSF76C3RZ45BE5YU3FQS5255OOABP"]
+    },
+    "provenance": {
+      "submittedBy": "@Mamavee001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/soroswap/core/blob/main/contracts/pair/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/2da612d400687a922146fda5038eddb6e3823904437f9337a35e8b4efcbdbfe7"
+      ]
+    }
+  },
+  {
+    "id": "soroswap-pair-withdraw",
+    "version": "1.0.0",
+    "name": "lp.withdrawn",
+    "title": "Soroswap pair withdraw",
+    "description": "Liquidity withdrawal event emitted by the Soroswap XLM/USDC pair on Stellar mainnet. Topic 0 is an scvString (`\"SoroswapPair\"`) which resolvableTopicFromXdr turns into `{ kind: \"value\", type: \"string\" }` without its text, so contract scope is what keeps this matcher honest.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"SoroswapPair\"`." },
+        { "kind": "symbol", "symbol": "withdraw" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "amount_0": {
+        "from": "data",
+        "path": "amount_0",
+        "type": "i128",
+        "doc": "Withdrawn amount of token_0."
+      },
+      "amount_1": {
+        "from": "data",
+        "path": "amount_1",
+        "type": "i128",
+        "doc": "Withdrawn amount of token_1."
+      },
+      "liquidity": {
+        "from": "data",
+        "path": "liquidity",
+        "type": "i128",
+        "doc": "LP share tokens burned."
+      },
+      "new_reserve_0": {
+        "from": "data",
+        "path": "new_reserve_0",
+        "type": "i128",
+        "doc": "Updated reserve of token_0."
+      },
+      "new_reserve_1": {
+        "from": "data",
+        "path": "new_reserve_1",
+        "type": "i128",
+        "doc": "Updated reserve of token_1."
+      },
+      "to": {
+        "from": "data",
+        "path": "to",
+        "type": "address",
+        "doc": "Recipient of the withdrawn tokens."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAM7DY53G63XA4AJRS24Z6VFYAFSSF76C3RZ45BE5YU3FQS5255OOABP"]
+    },
+    "provenance": {
+      "submittedBy": "@Mamavee001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/soroswap/core/blob/main/contracts/pair/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/aff99447204043f69bb0e9329be6c0b242cf2350c80123b718faf92435f887c4"
+      ]
+    }
+  },
+  {
+    "id": "soroswap-pair-sync",
+    "version": "1.0.0",
+    "name": "lp.reserves.updated",
+    "title": "Soroswap pair sync",
+    "description": "Reserve synchronization event emitted by the Soroswap XLM/USDC pair on Stellar mainnet. Topic 0 is an scvString (`\"SoroswapPair\"`) which resolvableTopicFromXdr turns into `{ kind: \"value\", type: \"string\" }` without its text, so contract scope is what keeps this matcher honest.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"SoroswapPair\"`." },
+        { "kind": "symbol", "symbol": "sync" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "new_reserve_0": {
+        "from": "data",
+        "path": "new_reserve_0",
+        "type": "i128",
+        "doc": "Updated reserve of token_0."
+      },
+      "new_reserve_1": {
+        "from": "data",
+        "path": "new_reserve_1",
+        "type": "i128",
+        "doc": "Updated reserve of token_1."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAM7DY53G63XA4AJRS24Z6VFYAFSSF76C3RZ45BE5YU3FQS5255OOABP"]
+    },
+    "provenance": {
+      "submittedBy": "@Mamavee001",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/soroswap/core/blob/main/contracts/pair/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/3de9b53a907eeebe0ac760dbfb30b435e43af9db74dc68fa2f6ad4625a73726d"
+      ]
+    }
+  }
+]

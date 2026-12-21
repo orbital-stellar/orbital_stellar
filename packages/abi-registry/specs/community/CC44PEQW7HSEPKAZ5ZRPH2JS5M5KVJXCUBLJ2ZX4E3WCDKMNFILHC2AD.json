@@ -1,0 +1,871 @@
+{
+  "contractId": "CC44PEQW7HSEPKAZ5ZRPH2JS5M5KVJXCUBLJ2ZX4E3WCDKMNFILHC2AD",
+  "description": "XOXNO Lending governance timelock contract on Stellar mainnet. Owns the lending controller and price aggregator so protocol configuration changes are queued and executed through a timelock.",
+  "events": [
+    {
+      "data": [
+        { "name": "controller", "type": "address" },
+        { "name": "wasm_hash", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "name": "DeployControllerEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"governance\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        {
+          "doc": "Fixed prefix topic, always \"deploy_controller\".",
+          "name": "prefix_topic_1",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "price_aggregator", "type": "address" },
+        { "name": "wasm_hash", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "name": "DeployPriceAggregatorEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"governance\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        {
+          "doc": "Fixed prefix topic, always \"deploy_price_aggregator\".",
+          "name": "prefix_topic_1",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [{ "name": "caller", "type": "address" }],
+      "name": "RoleGranted",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"role_granted\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "role", "type": "symbol" },
+        { "name": "account", "type": "address" }
+      ]
+    },
+    {
+      "data": [{ "name": "caller", "type": "address" }],
+      "name": "RoleRevoked",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"role_revoked\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "role", "type": "symbol" },
+        { "name": "account", "type": "address" }
+      ]
+    },
+    {
+      "data": [{ "name": "previous_admin", "type": "address" }],
+      "name": "AdminTransferCompleted",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"admin_transfer_completed\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "new_admin", "type": "address" }
+      ]
+    },
+    {
+      "data": [
+        { "name": "new_admin", "type": "address" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "name": "AdminTransferInitiated",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"admin_transfer_initiated\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "current_admin", "type": "address" }
+      ]
+    },
+    {
+      "data": [
+        { "name": "old_owner", "type": "address" },
+        { "name": "new_owner", "type": "address" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "name": "OwnershipTransfer",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"ownership_transfer\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [{ "name": "new_owner", "type": "address" }],
+      "name": "OwnershipTransferCompleted",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"ownership_transfer_completed\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "old_delay", "type": "u32" },
+        { "name": "new_delay", "type": "u32" }
+      ],
+      "name": "MinDelayChanged",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"min_delay_changed\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "function", "type": "symbol" },
+        { "name": "args", "type": { "item": "val", "type": "vec" } },
+        { "name": "predecessor", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "salt", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "name": "OperationExecuted",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"operation_executed\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "id", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "target", "type": "address" }
+      ]
+    },
+    {
+      "data": [],
+      "name": "OperationCancelled",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"operation_cancelled\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "id", "type": { "size": 32, "type": "bytes_n" } }
+      ]
+    },
+    {
+      "data": [
+        { "name": "function", "type": "symbol" },
+        { "name": "args", "type": { "item": "val", "type": "vec" } },
+        { "name": "predecessor", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "salt", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "delay", "type": "u32" }
+      ],
+      "name": "OperationScheduled",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"operation_scheduled\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "id", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "target", "type": "address" }
+      ]
+    }
+  ],
+  "functions": [
+    { "name": "pause", "params": [{ "name": "caller", "type": "address" }], "returns": "void" },
+    {
+      "name": "cancel",
+      "params": [
+        { "name": "canceller", "type": "address" },
+        { "name": "operation_id", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "execute",
+      "params": [
+        { "name": "executor", "type": { "inner": "address", "type": "option" } },
+        { "name": "target", "type": "address" },
+        { "name": "function", "type": "symbol" },
+        { "name": "args", "type": { "item": "val", "type": "vec" } },
+        { "name": "predecessor", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "salt", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "returns": "val"
+    },
+    {
+      "name": "propose",
+      "params": [
+        { "name": "proposer", "type": "address" },
+        { "name": "op", "type": { "name": "AdminOperation", "type": "named" } },
+        { "name": "salt", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "returns": { "size": 32, "type": "bytes_n" }
+    },
+    {
+      "name": "has_role",
+      "params": [
+        { "name": "account", "type": "address" },
+        { "name": "role", "type": "symbol" }
+      ],
+      "returns": "bool"
+    },
+    { "name": "add_spoke", "params": [{ "name": "caller", "type": "address" }], "returns": "u32" },
+    { "name": "controller", "params": [], "returns": "address" },
+    { "name": "create_hub", "params": [{ "name": "caller", "type": "address" }], "returns": "u32" },
+    {
+      "name": "execute_self",
+      "params": [
+        { "name": "executor", "type": { "inner": "address", "type": "option" } },
+        { "name": "op", "type": { "name": "AdminOperation", "type": "named" } },
+        { "name": "salt", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "returns": "void"
+    },
+    { "name": "get_min_delay", "params": [], "returns": "u32" },
+    {
+      "name": "hash_operation",
+      "params": [
+        { "name": "target", "type": "address" },
+        { "name": "function", "type": "symbol" },
+        { "name": "args", "type": { "item": "val", "type": "vec" } },
+        { "name": "predecessor", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "salt", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "returns": { "size": 32, "type": "bytes_n" }
+    },
+    {
+      "name": "set_sanity_band",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "key", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "min_wad", "type": "i128" },
+        { "name": "max_wad", "type": "i128" }
+      ],
+      "returns": "void"
+    },
+    { "name": "accept_ownership", "params": [], "returns": "void" },
+    { "name": "price_aggregator", "params": [], "returns": "address" },
+    {
+      "name": "deploy_controller",
+      "params": [{ "name": "wasm_hash", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": "address"
+    },
+    {
+      "name": "get_operation_state",
+      "params": [{ "name": "operation_id", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": { "name": "OperationState", "type": "named" }
+    },
+    {
+      "name": "get_operation_ledger",
+      "params": [{ "name": "operation_id", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": "u32"
+    },
+    {
+      "name": "resolve_asset_oracle",
+      "params": [
+        { "name": "key", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "oracle", "type": { "name": "AssetOracle", "type": "named" } }
+      ],
+      "returns": { "name": "AssetOracle", "type": "named" }
+    },
+    {
+      "name": "revoke_role_immediate",
+      "params": [
+        { "name": "account", "type": "address" },
+        { "name": "role", "type": "symbol" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "set_spoke_asset_flags",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "spoke_id", "type": "u32" },
+        { "name": "hub_asset", "type": { "name": "HubAssetKey", "type": "named" } },
+        { "name": "paused", "type": "bool" },
+        { "name": "frozen", "type": "bool" },
+        { "name": "no_seize", "type": "bool" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "deploy_price_aggregator",
+      "params": [{ "name": "wasm_hash", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": "address"
+    },
+    {
+      "name": "execute_canceller_reset",
+      "params": [
+        { "name": "executor", "type": { "inner": "address", "type": "option" } },
+        { "name": "new_cancellers", "type": { "item": "address", "type": "vec" } },
+        { "name": "salt", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "propose_canceller_reset",
+      "params": [
+        { "name": "new_cancellers", "type": { "item": "address", "type": "vec" } },
+        { "name": "salt", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "returns": { "size": 32, "type": "bytes_n" }
+    },
+    {
+      "name": "resolve_oracle_tolerance",
+      "params": [{ "name": "tolerance", "type": "u32" }],
+      "returns": { "name": "OracleTolerance", "type": "named" }
+    },
+    {
+      "name": "__constructor",
+      "params": [
+        { "name": "admin", "type": "address" },
+        { "name": "min_delay", "type": "u32" }
+      ],
+      "returns": "void"
+    }
+  ],
+  "name": "XOXNO Lending Governance Timelock",
+  "network": "mainnet",
+  "types": {
+    "AdminOperation": {
+      "cases": [
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "SetSwapAggregator" },
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "SetPriceAggregator" },
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "SetAccumulator" },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "PositionLimits", "type": "named" } }],
+          "name": "SetPositionLimits"
+        },
+        { "fields": [{ "name": "_0", "type": "i128" }], "name": "SetMinBorrowCollateralUsd" },
+        { "fields": [], "name": "CreateHub" },
+        { "fields": [], "name": "AddSpoke" },
+        { "fields": [{ "name": "_0", "type": "u32" }], "name": "RemoveSpoke" },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "SpokeAssetArgs", "type": "named" } }],
+          "name": "AddAssetToSpoke"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "SpokeAssetArgs", "type": "named" } }],
+          "name": "EditAssetInSpoke"
+        },
+        {
+          "fields": [
+            { "name": "_0", "type": { "name": "RemoveAssetFromSpokeArgs", "type": "named" } }
+          ],
+          "name": "RemoveAssetFromSpoke"
+        },
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "ApproveBlendPool" },
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "RevokeBlendPool" },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "CreatePoolArgs", "type": "named" } }],
+          "name": "CreateLiquidityPool"
+        },
+        {
+          "fields": [
+            { "name": "_0", "type": { "name": "UpgradePoolParamsArgs", "type": "named" } }
+          ],
+          "name": "UpgradeLiquidityPoolParams"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "size": 32, "type": "bytes_n" } }],
+          "name": "DeployPool"
+        },
+        {
+          "fields": [
+            { "name": "_0", "type": { "name": "DeployPositionNftArgs", "type": "named" } }
+          ],
+          "name": "DeployPositionNft"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "size": 32, "type": "bytes_n" } }],
+          "name": "UpgradePool"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "size": 32, "type": "bytes_n" } }],
+          "name": "UpgradePositionNft"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "size": 32, "type": "bytes_n" } }],
+          "name": "UpgradePriceAggregator"
+        },
+        {
+          "fields": [
+            { "name": "_0", "type": "address" },
+            { "name": "_1", "type": "bool" }
+          ],
+          "name": "SetPositionManager"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "size": 32, "type": "bytes_n" } }],
+          "name": "UpgradeController"
+        },
+        { "fields": [{ "name": "_0", "type": "u32" }], "name": "MigrateController" },
+        {
+          "fields": [
+            { "name": "_0", "type": { "name": "TransferOwnershipArgs", "type": "named" } }
+          ],
+          "name": "TransferCtrlOwnership"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "EditToleranceArgs", "type": "named" } }],
+          "name": "EditOracleTolerance"
+        },
+        {
+          "fields": [
+            { "name": "_0", "type": { "name": "SpokeLiquidationCurveArgs", "type": "named" } }
+          ],
+          "name": "SetSpokeLiquidationCurve"
+        },
+        { "fields": [{ "name": "_0", "type": "u64" }], "name": "ForceSocializeBadDebt" },
+        { "fields": [], "name": "Unpause" },
+        {
+          "fields": [{ "name": "_0", "type": { "size": 32, "type": "bytes_n" } }],
+          "name": "UpgradeGov"
+        },
+        { "fields": [{ "name": "_0", "type": "u32" }], "name": "UpdateGovDelay" },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "RoleArgs", "type": "named" } }],
+          "name": "GrantGovRole"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "RoleArgs", "type": "named" } }],
+          "name": "RevokeGovRole"
+        },
+        {
+          "fields": [
+            { "name": "_0", "type": { "name": "TransferOwnershipArgs", "type": "named" } }
+          ],
+          "name": "TransferGovOwnership"
+        },
+        {
+          "fields": [
+            { "name": "_0", "type": { "name": "ConfigureAssetOracleArgs", "type": "named" } }
+          ],
+          "name": "ConfigureAssetOracle"
+        },
+        {
+          "fields": [
+            { "name": "_0", "type": { "name": "RelaxSpokeAssetFlagsArgs", "type": "named" } }
+          ],
+          "name": "RelaxSpokeAssetFlags"
+        }
+      ],
+      "kind": "union",
+      "name": "AdminOperation"
+    },
+    "AquariusLpSource": {
+      "fields": [
+        { "name": "key_a", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "key_b", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "min_pool_value_wad", "type": "i128" },
+        { "name": "pool", "type": "address" },
+        { "name": "reserve_a_decimals", "type": "u32" },
+        { "name": "reserve_b_decimals", "type": "u32" },
+        { "name": "token_a", "type": "address" },
+        { "name": "token_b", "type": "address" }
+      ],
+      "kind": "struct",
+      "name": "AquariusLpSource"
+    },
+    "AssetOracle": {
+      "fields": [
+        { "name": "asset_decimals", "type": "u32" },
+        { "name": "independence", "type": { "name": "IndependencePolicy", "type": "named" } },
+        { "name": "max_price_stale_seconds", "type": "u64" },
+        { "name": "max_sanity_price_wad", "type": "i128" },
+        { "name": "min_sanity_price_wad", "type": "i128" },
+        {
+          "name": "sources",
+          "type": { "item": { "name": "PriceSource", "type": "named" }, "type": "vec" }
+        },
+        { "name": "tolerance", "type": { "name": "OracleTolerance", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "AssetOracle"
+    },
+    "ConfigureAssetOracleArgs": {
+      "fields": [
+        { "name": "key", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "oracle", "type": { "name": "AssetOracle", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "ConfigureAssetOracleArgs"
+    },
+    "CreatePoolArgs": {
+      "fields": [
+        { "name": "asset", "type": "address" },
+        { "name": "hub_id", "type": "u32" },
+        { "name": "params", "type": { "name": "MarketParamsRaw", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "CreatePoolArgs"
+    },
+    "DeployPositionNftArgs": {
+      "fields": [
+        { "name": "name", "type": "string" },
+        { "name": "symbol", "type": "string" },
+        { "name": "uri", "type": "string" },
+        { "name": "wasm_hash", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "kind": "struct",
+      "name": "DeployPositionNftArgs"
+    },
+    "EditToleranceArgs": {
+      "fields": [
+        { "name": "key", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "tolerance", "type": "u32" }
+      ],
+      "kind": "struct",
+      "name": "EditToleranceArgs"
+    },
+    "FeedNature": {
+      "cases": [
+        { "fields": [], "name": "Market" },
+        { "fields": [], "name": "Fundamental" }
+      ],
+      "kind": "union",
+      "name": "FeedNature"
+    },
+    "FeedSource": {
+      "fields": [
+        { "name": "decimals", "type": "u32" },
+        { "name": "max_stale_seconds", "type": "u64" },
+        { "name": "provider", "type": { "name": "ProviderRef", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "FeedSource"
+    },
+    "HubAssetKey": {
+      "fields": [
+        { "name": "asset", "type": "address" },
+        { "name": "hub_id", "type": "u32" }
+      ],
+      "kind": "struct",
+      "name": "HubAssetKey"
+    },
+    "IndependencePolicy": {
+      "cases": [
+        { "fields": [], "name": "RequireDisjoint" },
+        {
+          "fields": [{ "name": "_0", "type": { "item": "address", "type": "vec" } }],
+          "name": "AllowShared"
+        }
+      ],
+      "kind": "union",
+      "name": "IndependencePolicy"
+    },
+    "InterestRateModel": {
+      "fields": [
+        { "name": "base_borrow_rate", "type": "i128" },
+        { "name": "flashloan_fee", "type": "u32" },
+        { "name": "is_flashloanable", "type": "bool" },
+        { "name": "max_borrow_rate", "type": "i128" },
+        { "name": "max_utilization", "type": "i128" },
+        { "name": "mid_utilization", "type": "i128" },
+        { "name": "optimal_utilization", "type": "i128" },
+        { "name": "reserve_factor", "type": "u32" },
+        { "name": "slope1", "type": "i128" },
+        { "name": "slope2", "type": "i128" },
+        { "name": "slope3", "type": "i128" }
+      ],
+      "kind": "struct",
+      "name": "InterestRateModel"
+    },
+    "MarketParamsRaw": {
+      "fields": [
+        { "name": "asset_decimals", "type": "u32" },
+        { "name": "asset_id", "type": "address" },
+        { "name": "base_borrow_rate", "type": "i128" },
+        { "name": "flashloan_fee", "type": "u32" },
+        { "name": "is_flashloanable", "type": "bool" },
+        { "name": "max_borrow_rate", "type": "i128" },
+        { "name": "max_utilization", "type": "i128" },
+        { "name": "mid_utilization", "type": "i128" },
+        { "name": "optimal_utilization", "type": "i128" },
+        { "name": "reserve_factor", "type": "u32" },
+        { "name": "slope1", "type": "i128" },
+        { "name": "slope2", "type": "i128" },
+        { "name": "slope3", "type": "i128" }
+      ],
+      "kind": "struct",
+      "name": "MarketParamsRaw"
+    },
+    "MultiFeedRef": {
+      "fields": [
+        { "name": "contract", "type": "address" },
+        { "name": "feed_id", "type": "string" },
+        { "name": "nature", "type": { "name": "FeedNature", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "MultiFeedRef"
+    },
+    "OperationState": {
+      "cases": [
+        { "fields": [], "name": "Unset" },
+        { "fields": [], "name": "Waiting" },
+        { "fields": [], "name": "Ready" },
+        { "fields": [], "name": "Done" }
+      ],
+      "kind": "union",
+      "name": "OperationState"
+    },
+    "OracleAssetRef": {
+      "cases": [
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "Stellar" },
+        { "fields": [{ "name": "_0", "type": "symbol" }], "name": "Symbol" },
+        { "fields": [{ "name": "_0", "type": "string" }], "name": "String" }
+      ],
+      "kind": "union",
+      "name": "OracleAssetRef"
+    },
+    "OracleReadMode": {
+      "cases": [
+        { "fields": [], "name": "Spot" },
+        { "fields": [{ "name": "_0", "type": "u32" }], "name": "Twap" }
+      ],
+      "kind": "union",
+      "name": "OracleReadMode"
+    },
+    "OracleTolerance": {
+      "fields": [
+        { "name": "lower_ratio_bps", "type": "u32" },
+        { "name": "upper_ratio_bps", "type": "u32" }
+      ],
+      "kind": "struct",
+      "name": "OracleTolerance"
+    },
+    "PositionLimits": {
+      "fields": [
+        { "name": "max_borrow_positions", "type": "u32" },
+        { "name": "max_supply_positions", "type": "u32" }
+      ],
+      "kind": "struct",
+      "name": "PositionLimits"
+    },
+    "PriceKey": {
+      "cases": [
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "Token" },
+        { "fields": [{ "name": "_0", "type": "symbol" }], "name": "Ref" }
+      ],
+      "kind": "union",
+      "name": "PriceKey"
+    },
+    "PriceSource": {
+      "cases": [
+        {
+          "fields": [{ "name": "_0", "type": { "name": "FeedSource", "type": "named" } }],
+          "name": "Feed"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "ScaledSource", "type": "named" } }],
+          "name": "Scaled"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "AquariusLpSource", "type": "named" } }],
+          "name": "AquariusLp"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "AquariusLpSource", "type": "named" } }],
+          "name": "AquariusStableLp"
+        }
+      ],
+      "kind": "union",
+      "name": "PriceSource"
+    },
+    "ProviderRef": {
+      "cases": [
+        {
+          "fields": [{ "name": "_0", "type": { "name": "ReflectorFeedRef", "type": "named" } }],
+          "name": "Reflector"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "MultiFeedRef", "type": "named" } }],
+          "name": "RedStone"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "MultiFeedRef", "type": "named" } }],
+          "name": "Xoxno"
+        }
+      ],
+      "kind": "union",
+      "name": "ProviderRef"
+    },
+    "ReflectorFeedRef": {
+      "fields": [
+        { "name": "asset", "type": { "name": "OracleAssetRef", "type": "named" } },
+        { "name": "contract", "type": "address" },
+        { "name": "read_mode", "type": { "name": "OracleReadMode", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "ReflectorFeedRef"
+    },
+    "RelaxSpokeAssetFlagsArgs": {
+      "fields": [
+        { "name": "expected_epoch", "type": "u64" },
+        { "name": "frozen", "type": "bool" },
+        { "name": "hub_asset", "type": { "name": "HubAssetKey", "type": "named" } },
+        { "name": "no_seize", "type": "bool" },
+        { "name": "paused", "type": "bool" },
+        { "name": "spoke_id", "type": "u32" }
+      ],
+      "kind": "struct",
+      "name": "RelaxSpokeAssetFlagsArgs"
+    },
+    "RemoveAssetFromSpokeArgs": {
+      "fields": [
+        { "name": "hub_asset", "type": { "name": "HubAssetKey", "type": "named" } },
+        { "name": "spoke_id", "type": "u32" }
+      ],
+      "kind": "struct",
+      "name": "RemoveAssetFromSpokeArgs"
+    },
+    "RoleArgs": {
+      "fields": [
+        { "name": "account", "type": "address" },
+        { "name": "role", "type": "symbol" }
+      ],
+      "kind": "struct",
+      "name": "RoleArgs"
+    },
+    "ScaledSource": {
+      "fields": [
+        { "name": "factor", "type": { "name": "FeedSource", "type": "named" } },
+        { "name": "max_factor_wad", "type": "i128" },
+        { "name": "min_factor_wad", "type": "i128" },
+        { "name": "quote", "type": { "name": "PriceKey", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "ScaledSource"
+    },
+    "SpokeAssetArgs": {
+      "fields": [
+        { "name": "asset", "type": "address" },
+        { "name": "bonus", "type": "u32" },
+        { "name": "borrow_cap", "type": "i128" },
+        { "name": "can_borrow", "type": "bool" },
+        { "name": "can_collateral", "type": "bool" },
+        { "name": "frozen", "type": "bool" },
+        { "name": "hub_id", "type": "u32" },
+        { "name": "liquidation_fees", "type": "u32" },
+        { "name": "ltv", "type": "u32" },
+        { "name": "no_seize", "type": "bool" },
+        { "name": "paused", "type": "bool" },
+        { "name": "spoke_id", "type": "u32" },
+        { "name": "supply_cap", "type": "i128" },
+        { "name": "threshold", "type": "u32" }
+      ],
+      "kind": "struct",
+      "name": "SpokeAssetArgs"
+    },
+    "SpokeLiquidationCurveArgs": {
+      "fields": [
+        { "name": "hf_for_max_bonus_wad", "type": "i128" },
+        { "name": "liquidation_bonus_factor_bps", "type": "u32" },
+        { "name": "spoke_id", "type": "u32" },
+        { "name": "target_hf_wad", "type": "i128" }
+      ],
+      "kind": "struct",
+      "name": "SpokeLiquidationCurveArgs"
+    },
+    "TransferOwnershipArgs": {
+      "fields": [
+        { "name": "live_until_ledger", "type": "u32" },
+        { "name": "new_owner", "type": "address" }
+      ],
+      "kind": "struct",
+      "name": "TransferOwnershipArgs"
+    },
+    "UpgradePoolParamsArgs": {
+      "fields": [
+        { "name": "hub_asset", "type": { "name": "HubAssetKey", "type": "named" } },
+        { "name": "params", "type": { "name": "InterestRateModel", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "UpgradePoolParamsArgs"
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAAAAAAAAAAAAAFcGF1c2UAAAAAAAABAAAAAAAAAAZjYWxsZXIAAAAAABMAAAAA",
+    "AAAAAAAAAAAAAAAGY2FuY2VsAAAAAAACAAAAAAAAAAljYW5jZWxsZXIAAAAAAAATAAAAAAAAAAxvcGVyYXRpb25faWQAAAPuAAAAIAAAAAA=",
+    "AAAAAAAAAAAAAAAHZXhlY3V0ZQAAAAAGAAAAAAAAAAhleGVjdXRvcgAAA+gAAAATAAAAAAAAAAZ0YXJnZXQAAAAAABMAAAAAAAAACGZ1bmN0aW9uAAAAEQAAAAAAAAAEYXJncwAAA+oAAAAAAAAAAAAAAAtwcmVkZWNlc3NvcgAAAAPuAAAAIAAAAAAAAAAEc2FsdAAAA+4AAAAgAAAAAQAAAAA=",
+    "AAAAAAAAAAAAAAAHcHJvcG9zZQAAAAADAAAAAAAAAAhwcm9wb3NlcgAAABMAAAAAAAAAAm9wAAAAAAfQAAAADkFkbWluT3BlcmF0aW9uAAAAAAAAAAAABHNhbHQAAAPuAAAAIAAAAAEAAAPuAAAAIA==",
+    "AAAAAAAAAAAAAAAIaGFzX3JvbGUAAAACAAAAAAAAAAdhY2NvdW50AAAAABMAAAAAAAAABHJvbGUAAAARAAAAAQAAAAE=",
+    "AAAAAAAAAAAAAAAJYWRkX3Nwb2tlAAAAAAAAAQAAAAAAAAAGY2FsbGVyAAAAAAATAAAAAQAAAAQ=",
+    "AAAAAAAAAAAAAAAKY29udHJvbGxlcgAAAAAAAAAAAAEAAAAT",
+    "AAAAAAAAAAAAAAAKY3JlYXRlX2h1YgAAAAAAAQAAAAAAAAAGY2FsbGVyAAAAAAATAAAAAQAAAAQ=",
+    "AAAAAAAAAAAAAAAMZXhlY3V0ZV9zZWxmAAAAAwAAAAAAAAAIZXhlY3V0b3IAAAPoAAAAEwAAAAAAAAACb3AAAAAAB9AAAAAOQWRtaW5PcGVyYXRpb24AAAAAAAAAAAAEc2FsdAAAA+4AAAAgAAAAAA==",
+    "AAAAAAAAAAAAAAANZ2V0X21pbl9kZWxheQAAAAAAAAAAAAABAAAABA==",
+    "AAAAAAAAAAAAAAAOaGFzaF9vcGVyYXRpb24AAAAAAAUAAAAAAAAABnRhcmdldAAAAAAAEwAAAAAAAAAIZnVuY3Rpb24AAAARAAAAAAAAAARhcmdzAAAD6gAAAAAAAAAAAAAAC3ByZWRlY2Vzc29yAAAAA+4AAAAgAAAAAAAAAARzYWx0AAAD7gAAACAAAAABAAAD7gAAACA=",
+    "AAAAAAAAAAAAAAAPc2V0X3Nhbml0eV9iYW5kAAAAAAQAAAAAAAAABmNhbGxlcgAAAAAAEwAAAAAAAAADa2V5AAAAB9AAAAAIUHJpY2VLZXkAAAAAAAAAB21pbl93YWQAAAAACwAAAAAAAAAHbWF4X3dhZAAAAAALAAAAAA==",
+    "AAAAAAAAAAAAAAAQYWNjZXB0X293bmVyc2hpcAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAQcHJpY2VfYWdncmVnYXRvcgAAAAAAAAABAAAAEw==",
+    "AAAAAAAAAAAAAAARZGVwbG95X2NvbnRyb2xsZXIAAAAAAAABAAAAAAAAAAl3YXNtX2hhc2gAAAAAAAPuAAAAIAAAAAEAAAAT",
+    "AAAAAAAAAAAAAAATZ2V0X29wZXJhdGlvbl9zdGF0ZQAAAAABAAAAAAAAAAxvcGVyYXRpb25faWQAAAPuAAAAIAAAAAEAAAfQAAAADk9wZXJhdGlvblN0YXRlAAA=",
+    "AAAAAAAAAAAAAAAUZ2V0X29wZXJhdGlvbl9sZWRnZXIAAAABAAAAAAAAAAxvcGVyYXRpb25faWQAAAPuAAAAIAAAAAEAAAAE",
+    "AAAAAAAAAAAAAAAUcmVzb2x2ZV9hc3NldF9vcmFjbGUAAAACAAAAAAAAAANrZXkAAAAH0AAAAAhQcmljZUtleQAAAAAAAAAGb3JhY2xlAAAAAAfQAAAAC0Fzc2V0T3JhY2xlAAAAAAEAAAfQAAAAC0Fzc2V0T3JhY2xlAA==",
+    "AAAAAAAAAAAAAAAVcmV2b2tlX3JvbGVfaW1tZWRpYXRlAAAAAAAAAgAAAAAAAAAHYWNjb3VudAAAAAATAAAAAAAAAARyb2xlAAAAEQAAAAA=",
+    "AAAAAAAAAAAAAAAVc2V0X3Nwb2tlX2Fzc2V0X2ZsYWdzAAAAAAAABgAAAAAAAAAGY2FsbGVyAAAAAAATAAAAAAAAAAhzcG9rZV9pZAAAAAQAAAAAAAAACWh1Yl9hc3NldAAAAAAAB9AAAAALSHViQXNzZXRLZXkAAAAAAAAAAAZwYXVzZWQAAAAAAAEAAAAAAAAABmZyb3plbgAAAAAAAQAAAAAAAAAIbm9fc2VpemUAAAABAAAAAA==",
+    "AAAAAAAAAAAAAAAXZGVwbG95X3ByaWNlX2FnZ3JlZ2F0b3IAAAAAAQAAAAAAAAAJd2FzbV9oYXNoAAAAAAAD7gAAACAAAAABAAAAEw==",
+    "AAAAAAAAAAAAAAAXZXhlY3V0ZV9jYW5jZWxsZXJfcmVzZXQAAAAAAwAAAAAAAAAIZXhlY3V0b3IAAAPoAAAAEwAAAAAAAAAObmV3X2NhbmNlbGxlcnMAAAAAA+oAAAATAAAAAAAAAARzYWx0AAAD7gAAACAAAAAA",
+    "AAAAAAAAAAAAAAAXcHJvcG9zZV9jYW5jZWxsZXJfcmVzZXQAAAAAAgAAAAAAAAAObmV3X2NhbmNlbGxlcnMAAAAAA+oAAAATAAAAAAAAAARzYWx0AAAD7gAAACAAAAABAAAD7gAAACA=",
+    "AAAAAAAAAAAAAAAYcmVzb2x2ZV9vcmFjbGVfdG9sZXJhbmNlAAAAAQAAAAAAAAAJdG9sZXJhbmNlAAAAAAAABAAAAAEAAAfQAAAAD09yYWNsZVRvbGVyYW5jZQA=",
+    "AAAAAAAAAAAAAAANX19jb25zdHJ1Y3RvcgAAAAAAAAIAAAAAAAAABWFkbWluAAAAAAAAEwAAAAAAAAAJbWluX2RlbGF5AAAAAAAABAAAAAA=",
+    "AAAABQAAAAAAAAAAAAAAFURlcGxveUNvbnRyb2xsZXJFdmVudAAAAAAAAAIAAAAKZ292ZXJuYW5jZQAAAAAAEWRlcGxveV9jb250cm9sbGVyAAAAAAAAAgAAAAAAAAAKY29udHJvbGxlcgAAAAAAEwAAAAAAAAAAAAAACXdhc21faGFzaAAAAAAAA+4AAAAgAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAGkRlcGxveVByaWNlQWdncmVnYXRvckV2ZW50AAAAAAACAAAACmdvdmVybmFuY2UAAAAAABdkZXBsb3lfcHJpY2VfYWdncmVnYXRvcgAAAAACAAAAAAAAABBwcmljZV9hZ2dyZWdhdG9yAAAAEwAAAAAAAAAAAAAACXdhc21faGFzaAAAAAAAA+4AAAAgAAAAAAAAAAI=",
+    "AAAAAQAAAAAAAAAAAAAADlBvc2l0aW9uTGltaXRzAAAAAAACAAAAAAAAABRtYXhfYm9ycm93X3Bvc2l0aW9ucwAAAAQAAAAAAAAAFG1heF9zdXBwbHlfcG9zaXRpb25zAAAABA==",
+    "AAAAAQAAAAAAAAAAAAAADlNwb2tlQXNzZXRBcmdzAAAAAAAOAAAAAAAAAAVhc3NldAAAAAAAABMAAAAAAAAABWJvbnVzAAAAAAAABAAAAAAAAAAKYm9ycm93X2NhcAAAAAAACwAAAAAAAAAKY2FuX2JvcnJvdwAAAAAAAQAAAAAAAAAOY2FuX2NvbGxhdGVyYWwAAAAAAAEAAAAAAAAABmZyb3plbgAAAAAAAQAAAAAAAAAGaHViX2lkAAAAAAAEAAAAAAAAABBsaXF1aWRhdGlvbl9mZWVzAAAABAAAAAAAAAADbHR2AAAAAAQAAAAAAAAACG5vX3NlaXplAAAAAQAAAAAAAAAGcGF1c2VkAAAAAAABAAAAAAAAAAhzcG9rZV9pZAAAAAQAAAAAAAAACnN1cHBseV9jYXAAAAAAAAsAAAAAAAAACXRocmVzaG9sZAAAAAAAAAQ=",
+    "AAAAAgAAAAAAAAAAAAAACFByaWNlS2V5AAAAAgAAAAEAAAAAAAAABVRva2VuAAAAAAAAAQAAABMAAAABAAAAAAAAAANSZWYAAAAAAQAAABE=",
+    "AAAAAgAAAAAAAAAAAAAACkZlZWROYXR1cmUAAAAAAAIAAAAAAAAAAAAAAAZNYXJrZXQAAAAAAAAAAAAAAAAAC0Z1bmRhbWVudGFsAA==",
+    "AAAAAQAAAAAAAAAAAAAACkZlZWRTb3VyY2UAAAAAAAMAAAAAAAAACGRlY2ltYWxzAAAABAAAAAAAAAARbWF4X3N0YWxlX3NlY29uZHMAAAAAAAAGAAAAAAAAAAhwcm92aWRlcgAAB9AAAAALUHJvdmlkZXJSZWYA",
+    "AAAAAQAAAAAAAAAAAAAAC0Fzc2V0T3JhY2xlAAAAAAcAAAAAAAAADmFzc2V0X2RlY2ltYWxzAAAAAAAEAAAAAAAAAAxpbmRlcGVuZGVuY2UAAAfQAAAAEkluZGVwZW5kZW5jZVBvbGljeQAAAAAAAAAAABdtYXhfcHJpY2Vfc3RhbGVfc2Vjb25kcwAAAAAGAAAAAAAAABRtYXhfc2FuaXR5X3ByaWNlX3dhZAAAAAsAAAAAAAAAFG1pbl9zYW5pdHlfcHJpY2Vfd2FkAAAACwAAAAAAAAAHc291cmNlcwAAAAPqAAAH0AAAAAtQcmljZVNvdXJjZQAAAAAAAAAACXRvbGVyYW5jZQAAAAAAB9AAAAAPT3JhY2xlVG9sZXJhbmNlAA==",
+    "AAAAAgAAAAAAAAAAAAAAC1ByaWNlU291cmNlAAAAAAQAAAABAAAAAAAAAARGZWVkAAAAAQAAB9AAAAAKRmVlZFNvdXJjZQAAAAAAAQAAAAAAAAAGU2NhbGVkAAAAAAABAAAH0AAAAAxTY2FsZWRTb3VyY2UAAAABAAAAAAAAAApBcXVhcml1c0xwAAAAAAABAAAH0AAAABBBcXVhcml1c0xwU291cmNlAAAAAQAAAAAAAAAQQXF1YXJpdXNTdGFibGVMcAAAAAEAAAfQAAAAEEFxdWFyaXVzTHBTb3VyY2U=",
+    "AAAAAgAAAAAAAAAAAAAAC1Byb3ZpZGVyUmVmAAAAAAMAAAABAAAAAAAAAAlSZWZsZWN0b3IAAAAAAAABAAAH0AAAABBSZWZsZWN0b3JGZWVkUmVmAAAAAQAAAAAAAAAIUmVkU3RvbmUAAAABAAAH0AAAAAxNdWx0aUZlZWRSZWYAAAABAAAAAAAAAAVYb3hubwAAAAAAAAEAAAfQAAAADE11bHRpRmVlZFJlZg==",
+    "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AAAD7gAAACAAAAABAAAAAAAAABZVcGdyYWRlUHJpY2VBZ2dyZWdhdG9yAAAAAAABAAAD7gAAACAAAAABAAAAAAAAABJTZXRQb3NpdGlvbk1hbmFnZXIAAAAAAAIAAAATAAAAAQAAAAEAAAAAAAAAEVVwZ3JhZGVDb250cm9sbGVyAAAAAAAAAQAAA+4AAAAgAAAAAQAAAAAAAAARTWlncmF0ZUNvbnRyb2xsZXIAAAAAAAABAAAABAAAAAEAAAAAAAAAFVRyYW5zZmVyQ3RybE93bmVyc2hpcAAAAAAAAAEAAAfQAAAAFVRyYW5zZmVyT3duZXJzaGlwQXJncwAAAAAAAAEAAAAAAAAAE0VkaXRPcmFjbGVUb2xlcmFuY2UAAAAAAQAAB9AAAAARRWRpdFRvbGVyYW5jZUFyZ3MAAAAAAAABAAAAAAAAABhTZXRTcG9rZUxpcXVpZGF0aW9uQ3VydmUAAAABAAAH0AAAABlTcG9rZUxpcXVpZGF0aW9uQ3VydmVBcmdzAAAAAAAAAQAAAAAAAAAVRm9yY2VTb2NpYWxpemVCYWREZWJ0AAAAAAAAAQAAAAYAAAAAAAAAAAAAAAdVbnBhdXNlAAAAAAEAAAAAAAAAClVwZ3JhZGVHb3YAAAAAAAEAAAPuAAAAIAAAAAEAAAAAAAAADlVwZGF0ZUdvdkRlbGF5AAAAAAABAAAABAAAAAEAAAAAAAAADEdyYW50R292Um9sZQAAAAEAAAfQAAAACFJvbGVBcmdzAAAAAQAAAAAAAAANUmV2b2tlR292Um9sZQAAAAAAAAEAAAfQAAAACFJvbGVBcmdzAAAAAQAAAAAAAAAUVHJhbnNmZXJHb3ZPd25lcnNoaXAAAAABAAAH0AAAABVUcmFuc2Zlck93bmVyc2hpcEFyZ3MAAAAAAAABAAAAAAAAABRDb25maWd1cmVBc3NldE9yYWNsZQAAAAEAAAfQAAAAGENvbmZpZ3VyZUFzc2V0T3JhY2xlQXJncwAAAAEAAAAAAAAAFFJlbGF4U3Bva2VBc3NldEZsYWdzAAAAAQAAB9AAAAAYUmVsYXhTcG9rZUFzc2V0RmxhZ3NBcmdz",
+    "AAAAAQAAAAAAAAAAAAAADkNyZWF0ZVBvb2xBcmdzAAAAAAADAAAAAAAAAAVhc3NldAAAAAAAABMAAAAAAAAABmh1Yl9pZAAAAAAABAAAAAAAAAAGcGFyYW1zAAAAAAfQAAAAD01hcmtldFBhcmFtc1JhdwA=",
+    "AAAAAQAAAAAAAAAAAAAAEUVkaXRUb2xlcmFuY2VBcmdzAAAAAAAAAgAAAAAAAAADa2V5AAAAB9AAAAAIUHJpY2VLZXkAAAAAAAAACXRvbGVyYW5jZQAAAAAAAAQ=",
+    "AAAAAQAAAAAAAAAAAAAAFURlcGxveVBvc2l0aW9uTmZ0QXJncwAAAAAAAAQAAAAAAAAABG5hbWUAAAAQAAAAAAAAAAZzeW1ib2wAAAAAABAAAAAAAAAAA3VyaQAAAAAQAAAAAAAAAAl3YXNtX2hhc2gAAAAAAAPuAAAAIA==",
+    "AAAAAQAAAAAAAAAAAAAAFVRyYW5zZmVyT3duZXJzaGlwQXJncwAAAAAAAAIAAAAAAAAAEWxpdmVfdW50aWxfbGVkZ2VyAAAAAAAABAAAAAAAAAAJbmV3X293bmVyAAAAAAAAEw==",
+    "AAAAAQAAAAAAAAAAAAAAFVVwZ3JhZGVQb29sUGFyYW1zQXJncwAAAAAAAAIAAAAAAAAACWh1Yl9hc3NldAAAAAAAB9AAAAALSHViQXNzZXRLZXkAAAAAAAAAAAZwYXJhbXMAAAAAB9AAAAARSW50ZXJlc3RSYXRlTW9kZWwAAAA=",
+    "AAAAAQAAAAAAAAAAAAAAGENvbmZpZ3VyZUFzc2V0T3JhY2xlQXJncwAAAAIAAAAAAAAAA2tleQAAAAfQAAAACFByaWNlS2V5AAAAAAAAAAZvcmFjbGUAAAAAB9AAAAALQXNzZXRPcmFjbGUA",
+    "AAAAAQAAAAAAAAAAAAAAGFJlbGF4U3Bva2VBc3NldEZsYWdzQXJncwAAAAYAAAAAAAAADmV4cGVjdGVkX2Vwb2NoAAAAAAAGAAAAAAAAAAZmcm96ZW4AAAAAAAEAAAAAAAAACWh1Yl9hc3NldAAAAAAAB9AAAAALSHViQXNzZXRLZXkAAAAAAAAAAAhub19zZWl6ZQAAAAEAAAAAAAAABnBhdXNlZAAAAAAAAQAAAAAAAAAIc3Bva2VfaWQAAAAE",
+    "AAAAAQAAAAAAAAAAAAAAGFJlbW92ZUFzc2V0RnJvbVNwb2tlQXJncwAAAAIAAAAAAAAACWh1Yl9hc3NldAAAAAAAB9AAAAALSHViQXNzZXRLZXkAAAAAAAAAAAhzcG9rZV9pZAAAAAQ=",
+    "AAAAAQAAAAAAAAAAAAAAGVNwb2tlTGlxdWlkYXRpb25DdXJ2ZUFyZ3MAAAAAAAAEAAAAAAAAABRoZl9mb3JfbWF4X2JvbnVzX3dhZAAAAAsAAAAAAAAAHGxpcXVpZGF0aW9uX2JvbnVzX2ZhY3Rvcl9icHMAAAAEAAAAAAAAAAhzcG9rZV9pZAAAAAQAAAAAAAAADXRhcmdldF9oZl93YWQAAAAAAAAL",
+    "AAAABQAAAAAAAAAAAAAAC1JvbGVHcmFudGVkAAAAAAEAAAAMcm9sZV9ncmFudGVkAAAAAwAAAAAAAAAEcm9sZQAAABEAAAABAAAAAAAAAAdhY2NvdW50AAAAABMAAAABAAAAAAAAAAZjYWxsZXIAAAAAABMAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAC1JvbGVSZXZva2VkAAAAAAEAAAAMcm9sZV9yZXZva2VkAAAAAwAAAAAAAAAEcm9sZQAAABEAAAABAAAAAAAAAAdhY2NvdW50AAAAABMAAAABAAAAAAAAAAZjYWxsZXIAAAAAABMAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAFkFkbWluVHJhbnNmZXJDb21wbGV0ZWQAAAAAAAEAAAAYYWRtaW5fdHJhbnNmZXJfY29tcGxldGVkAAAAAgAAAAAAAAAJbmV3X2FkbWluAAAAAAAAEwAAAAEAAAAAAAAADnByZXZpb3VzX2FkbWluAAAAAAATAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAFkFkbWluVHJhbnNmZXJJbml0aWF0ZWQAAAAAAAEAAAAYYWRtaW5fdHJhbnNmZXJfaW5pdGlhdGVkAAAAAwAAAAAAAAANY3VycmVudF9hZG1pbgAAAAAAABMAAAABAAAAAAAAAAluZXdfYWRtaW4AAAAAAAATAAAAAAAAAAAAAAARbGl2ZV91bnRpbF9sZWRnZXIAAAAAAAAEAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAEU93bmVyc2hpcFRyYW5zZmVyAAAAAAAAAQAAABJvd25lcnNoaXBfdHJhbnNmZXIAAAAAAAMAAAAAAAAACW9sZF9vd25lcgAAAAAAABMAAAAAAAAAAAAAAAluZXdfb3duZXIAAAAAAAATAAAAAAAAAAAAAAARbGl2ZV91bnRpbF9sZWRnZXIAAAAAAAAEAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAGk93bmVyc2hpcFRyYW5zZmVyQ29tcGxldGVkAAAAAAABAAAAHG93bmVyc2hpcF90cmFuc2Zlcl9jb21wbGV0ZWQAAAABAAAAAAAAAAluZXdfb3duZXIAAAAAAAATAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAD01pbkRlbGF5Q2hhbmdlZAAAAAABAAAAEW1pbl9kZWxheV9jaGFuZ2VkAAAAAAAAAgAAAAAAAAAJb2xkX2RlbGF5AAAAAAAABAAAAAAAAAAAAAAACW5ld19kZWxheQAAAAAAAAQAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAEU9wZXJhdGlvbkV4ZWN1dGVkAAAAAAAAAQAAABJvcGVyYXRpb25fZXhlY3V0ZWQAAAAAAAYAAAAAAAAAAmlkAAAAAAPuAAAAIAAAAAEAAAAAAAAABnRhcmdldAAAAAAAEwAAAAEAAAAAAAAACGZ1bmN0aW9uAAAAEQAAAAAAAAAAAAAABGFyZ3MAAAPqAAAAAAAAAAAAAAAAAAAAC3ByZWRlY2Vzc29yAAAAA+4AAAAgAAAAAAAAAAAAAAAEc2FsdAAAA+4AAAAgAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAEk9wZXJhdGlvbkNhbmNlbGxlZAAAAAAAAQAAABNvcGVyYXRpb25fY2FuY2VsbGVkAAAAAAEAAAAAAAAAAmlkAAAAAAPuAAAAIAAAAAEAAAAC",
+    "AAAABQAAAAAAAAAAAAAAEk9wZXJhdGlvblNjaGVkdWxlZAAAAAAAAQAAABNvcGVyYXRpb25fc2NoZWR1bGVkAAAAAAcAAAAAAAAAAmlkAAAAAAPuAAAAIAAAAAEAAAAAAAAABnRhcmdldAAAAAAAEwAAAAEAAAAAAAAACGZ1bmN0aW9uAAAAEQAAAAAAAAAAAAAABGFyZ3MAAAPqAAAAAAAAAAAAAAAAAAAAC3ByZWRlY2Vzc29yAAAAA+4AAAAgAAAAAAAAAAAAAAAEc2FsdAAAA+4AAAAgAAAAAAAAAAAAAAAFZGVsYXkAAAAAAAAEAAAAAAAAAAI=",
+    "AAAAAgAAAAAAAAAAAAAADk9wZXJhdGlvblN0YXRlAAAAAAAEAAAAAAAAAAAAAAAFVW5zZXQAAAAAAAAAAAAAAAAAAAdXYWl0aW5nAAAAAAAAAAAAAAAABVJlYWR5AAAAAAAAAAAAAAAAAAAERG9uZQ=="
+  ]
+}

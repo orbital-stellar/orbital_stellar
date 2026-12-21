@@ -48,6 +48,19 @@ const packages = [
   },
 ];
 
+function hasExportDeclarationJSDoc(exportSymbol) {
+  for (const decl of exportSymbol.declarations ?? []) {
+    let node = decl;
+    while (node && !ts.isExportDeclaration(node)) {
+      node = node.parent;
+    }
+    if (node && ts.getJSDocCommentsAndTags(node).length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function findMissingDocs(tsconfigPath, entryFiles) {
   const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
   const parsed = ts.parseJsonConfigFileContent(
@@ -71,7 +84,8 @@ function findMissingDocs(tsconfigPath, entryFiles) {
           : exportSymbol;
       const hasDocs =
         exportSymbol.getDocumentationComment(checker).length > 0 ||
-        resolved.getDocumentationComment(checker).length > 0;
+        resolved.getDocumentationComment(checker).length > 0 ||
+        hasExportDeclarationJSDoc(exportSymbol);
       if (!hasDocs) {
         missing.push(`${path.relative(repoRoot, entryFile)}: ${exportSymbol.getName()}`);
       }

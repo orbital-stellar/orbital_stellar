@@ -1,0 +1,138 @@
+[
+  {
+    "id": "defindex-vault-withdraw",
+    "version": "1.0.0",
+    "name": "vault.withdrawn",
+    "title": "DeFindex vault withdraw",
+    "description": "Vault withdrawal event emitted by a DeFindex vault on Stellar mainnet. Topic 0 is an scvString (`\"DeFindexVault\"`); contract scope keeps this matcher honest.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"DeFindexVault\"`." },
+        { "kind": "symbol", "symbol": "withdraw" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "data",
+        "path": "withdrawer",
+        "type": "address",
+        "doc": "Withdrawer address (`withdrawer`)."
+      },
+      "shares_burned": {
+        "from": "data",
+        "path": "df_tokens_burned",
+        "type": "i128",
+        "doc": "Vault share tokens burned (`df_tokens_burned`)."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CBNKCU3HGFKHFOF7JTGXQCNKE3G3DXS5RDBQUKQMIIECYKXPIOUGB2S3"]
+    },
+    "provenance": {
+      "submittedBy": "@kiikky",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/paltalabs/defindex/blob/main/apps/contracts/vault/src/events.rs",
+        "https://stellar.expert/explorer/public/tx/e5b9345d60cd6f0dffd4ffbba539d8a03b546fa89df327089bc13dbf62b60e74"
+      ]
+    }
+  },
+  {
+    "id": "defindex-strategy-deposit",
+    "version": "1.0.0",
+    "name": "vault.strategy.deposited",
+    "title": "DeFindex Blend strategy deposit",
+    "description": "Strategy deposit event emitted by the DeFindex Blend strategy contract on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"BlendStrategy\"`." },
+        { "kind": "symbol", "symbol": "deposit" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "data",
+        "path": "from",
+        "type": "address",
+        "doc": "Depositing vault address (`from`)."
+      },
+      "amount": { "from": "data", "path": "amount", "type": "i128", "doc": "Deposited amount." }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CDB2WMKQQNVZMEBY7Q7GZ5C7E7IAFSNMZ7GGVD6WKTCEWK7XOIAVZSAP"]
+    },
+    "provenance": {
+      "submittedBy": "@kiikky",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/paltalabs/defindex/blob/main/apps/contracts/strategies/blend/src/lib.rs",
+        "https://stellar.expert/explorer/public/tx/38917934cba85913725d208943a2d8f6cfdeacf9f131689a359de51aeda45c84"
+      ]
+    }
+  },
+  {
+    "id": "defindex-strategy-withdraw",
+    "version": "1.0.0",
+    "name": "vault.strategy.withdrawn",
+    "title": "DeFindex Blend strategy withdraw",
+    "description": "Strategy withdrawal event emitted by the DeFindex Blend strategy contract on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"BlendStrategy\"`." },
+        { "kind": "symbol", "symbol": "withdraw" }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "data",
+        "path": "from",
+        "type": "address",
+        "doc": "Withdrawing vault address (`from`)."
+      },
+      "amount": { "from": "data", "path": "amount", "type": "i128", "doc": "Withdrawn amount." }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CDB2WMKQQNVZMEBY7Q7GZ5C7E7IAFSNMZ7GGVD6WKTCEWK7XOIAVZSAP"]
+    },
+    "provenance": {
+      "submittedBy": "@kiikky",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/paltalabs/defindex/blob/main/apps/contracts/strategies/blend/src/lib.rs",
+        "https://stellar.expert/explorer/public/tx/a71b413d15efff87b26c981d0553692aea940af63710b38e468b0761ae2ccf0c"
+      ]
+    }
+  },
+  {
+    "id": "defindex-factory-create",
+    "version": "1.0.0",
+    "name": "vault.created",
+    "title": "DeFindex factory create",
+    "description": "Vault creation event emitted by the DeFindex factory contract on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "any", "type": "string", "doc": "Fixed string prefix `\"DeFindexFactory\"`." },
+        { "kind": "symbol", "symbol": "create" }
+      ],
+      "dataShape": "map"
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CDKFHFJIET3A73A2YN4KV7NSV32S6YGQMUFH3DNJXLBWL4SKEGVRNFKI"]
+    },
+    "provenance": {
+      "submittedBy": "@kiikky",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/paltalabs/defindex/blob/main/apps/contracts/factory/src/events.rs",
+        "https://stellar.expert/explorer/public/tx/1c02066ed909b33eef7f3464dcb9390e2337e8af0afc14d3396884456490a0fa"
+      ]
+    }
+  }
+]

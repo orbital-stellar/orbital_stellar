@@ -1,0 +1,79 @@
+[
+  {
+    "id": "cctp-message-sent",
+    "version": "1.0.0",
+    "name": "bridge.message.sent",
+    "title": "CCTP message sent",
+    "description": "Outbound cross-chain message dispatched by Circle CCTP MessageTransmitter on Stellar mainnet.",
+    "match": {
+      "topics": [{ "kind": "symbol", "symbol": "message_sent" }],
+      "dataShape": "map"
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CACMENFFJPJMSDAJQLX4R7K3SFZIW2LJSE3R2UMLGSWHFHS353FVXAZV"]
+    },
+    "provenance": {
+      "submittedBy": "@ibochielizabeth-spec",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CACMENFFJPJMSDAJQLX4R7K3SFZIW2LJSE3R2UMLGSWHFHS353FVXAZV.json",
+        "https://github.com/circlefin/stellar-cctp/blob/main/contracts/message-transmitter-v2/src/events.rs",
+        "https://stellar.expert/explorer/public/tx/56b097c4de393aea357d6d1dbbc103fca3e39499844319728a8b7707b05e9624"
+      ]
+    }
+  },
+  {
+    "id": "cctp-message-received",
+    "version": "1.0.0",
+    "name": "bridge.message.delivered",
+    "title": "CCTP message received",
+    "description": "Inbound cross-chain message delivered by Circle CCTP MessageTransmitter on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "message_received" },
+        { "kind": "any", "type": "address", "doc": "Caller address (`caller`)." },
+        { "kind": "any", "type": "bytes", "doc": "CCTP message nonce (`bytes_n(32)`)." },
+        {
+          "kind": "any",
+          "type": "u32",
+          "doc": "Finality threshold executed (`finality_threshold_executed`)."
+        }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "remote_domain": {
+        "from": "data",
+        "path": "source_domain",
+        "type": "u32",
+        "doc": "Source CCTP domain ID (`source_domain`)."
+      },
+      "nonce": {
+        "from": "topic",
+        "index": 2,
+        "type": "bytes",
+        "doc": "CCTP message nonce (`nonce`)."
+      },
+      "caller": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Caller address (`caller`)."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CACMENFFJPJMSDAJQLX4R7K3SFZIW2LJSE3R2UMLGSWHFHS353FVXAZV"]
+    },
+    "provenance": {
+      "submittedBy": "@ibochielizabeth-spec",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CACMENFFJPJMSDAJQLX4R7K3SFZIW2LJSE3R2UMLGSWHFHS353FVXAZV.json",
+        "https://github.com/circlefin/stellar-cctp/blob/main/contracts/message-transmitter-v2/src/events.rs",
+        "https://stellar.expert/explorer/public/tx/b16a82fd7e9361cae43fbdd50194bcba70ca898372729a80d15b046d16bc2cb3"
+      ]
+    }
+  }
+]

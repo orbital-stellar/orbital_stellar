@@ -1,0 +1,30 @@
+{
+  "name": "orbital-discord-alerts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Watch Stellar addresses with Orbital, verify HMAC-signed webhooks locally, and forward formatted alerts to a Discord channel.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@orbital-stellar/pulse-core": "^0.2.0",
+    "@orbital-stellar/pulse-webhooks": "^0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.5.1",
+    "tsx": "^4.23.13",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.0"
+  }
+}

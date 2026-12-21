@@ -1,0 +1,264 @@
+[
+  {
+    "id": "slender-deposit",
+    "version": "1.0.0",
+    "name": "loan.supply.deposited",
+    "title": "Slender lending pool deposit",
+    "description": "Supply deposit into the Slender lending pool on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "deposit" },
+        { "kind": "any", "type": "address", "doc": "Depositor address (`who`)." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Depositor address (`who`)."
+      },
+      "asset": {
+        "from": "data",
+        "path": "asset",
+        "type": "address",
+        "doc": "Deposited asset address."
+      },
+      "amount": { "from": "data", "path": "amount", "type": "i128", "doc": "Deposited amount." }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2"]
+    },
+    "provenance": {
+      "submittedBy": "@Otfrugger",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+      ]
+    }
+  },
+  {
+    "id": "slender-withdraw",
+    "version": "1.0.0",
+    "name": "loan.supply.withdrawn",
+    "title": "Slender lending pool withdraw",
+    "description": "Supply withdrawal from the Slender lending pool on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "withdraw" },
+        { "kind": "any", "type": "address", "doc": "Withdrawer address (`who`)." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Withdrawer address (`who`)."
+      },
+      "to": { "from": "data", "path": "to", "type": "address", "doc": "Recipient address." },
+      "asset": {
+        "from": "data",
+        "path": "asset",
+        "type": "address",
+        "doc": "Withdrawn asset address."
+      },
+      "amount": { "from": "data", "path": "amount", "type": "i128", "doc": "Withdrawn amount." }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2"]
+    },
+    "provenance": {
+      "submittedBy": "@Otfrugger",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+      ]
+    }
+  },
+  {
+    "id": "slender-borrow",
+    "version": "1.0.0",
+    "name": "loan.borrowed",
+    "title": "Slender lending pool borrow",
+    "description": "Borrow event emitted by the Slender lending pool on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "borrow" },
+        { "kind": "any", "type": "address", "doc": "Borrower address (`who`)." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Borrower address (`who`)."
+      },
+      "asset": {
+        "from": "data",
+        "path": "asset",
+        "type": "address",
+        "doc": "Borrowed asset address."
+      },
+      "amount": { "from": "data", "path": "amount", "type": "i128", "doc": "Borrowed amount." }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2"]
+    },
+    "provenance": {
+      "submittedBy": "@Otfrugger",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+      ]
+    }
+  },
+  {
+    "id": "slender-repay",
+    "version": "1.0.0",
+    "name": "loan.repaid",
+    "title": "Slender lending pool repay",
+    "description": "Debt repayment event emitted by the Slender lending pool on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "repay" },
+        { "kind": "any", "type": "address", "doc": "Repayer address (`who`)." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Repayer address (`who`)."
+      },
+      "asset": {
+        "from": "data",
+        "path": "asset",
+        "type": "address",
+        "doc": "Repaid asset address."
+      },
+      "amount": { "from": "data", "path": "amount", "type": "i128", "doc": "Repaid amount." }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2"]
+    },
+    "provenance": {
+      "submittedBy": "@Otfrugger",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+      ]
+    }
+  },
+  {
+    "id": "slender-liquidation",
+    "version": "1.0.0",
+    "name": "loan.liquidated",
+    "title": "Slender lending pool liquidation",
+    "description": "Liquidation event emitted by the Slender lending pool on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "liquidation" },
+        { "kind": "any", "type": "address", "doc": "Liquidated borrower address (`who`)." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Liquidated borrower address (`who`)."
+      },
+      "covered_debt": {
+        "from": "data",
+        "path": "covered_debt",
+        "type": "i128",
+        "doc": "Amount of debt covered."
+      },
+      "liquidated_collateral": {
+        "from": "data",
+        "path": "liquidated_collateral",
+        "type": "i128",
+        "doc": "Amount of collateral liquidated."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2"]
+    },
+    "provenance": {
+      "submittedBy": "@Otfrugger",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+      ]
+    }
+  },
+  {
+    "id": "slender-flash-loan",
+    "version": "1.0.0",
+    "name": "loan.flash_loan.executed",
+    "title": "Slender lending pool flash loan",
+    "description": "Flash loan execution event emitted by the Slender lending pool on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "flash_loan" },
+        { "kind": "any", "type": "address", "doc": "Initiator address (`who`)." },
+        { "kind": "any", "type": "address", "doc": "Flash loan receiver contract address." },
+        { "kind": "any", "type": "address", "doc": "Flash-loaned asset address." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Initiator address (`who`)."
+      },
+      "receiver": { "from": "topic", "index": 2, "type": "address", "doc": "Receiver address." },
+      "asset": { "from": "topic", "index": 3, "type": "address", "doc": "Asset address." },
+      "amount": { "from": "data", "path": "amount", "type": "i128", "doc": "Flash-loaned amount." },
+      "premium": {
+        "from": "data",
+        "path": "premium",
+        "type": "i128",
+        "doc": "Flash-loan fee premium."
+      },
+      "borrow": {
+        "from": "data",
+        "path": "borrow",
+        "type": "bool",
+        "doc": "Whether the flash loan converted into a borrow."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2"]
+    },
+    "provenance": {
+      "submittedBy": "@Otfrugger",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+      ]
+    }
+  }
+]

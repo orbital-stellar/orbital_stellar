@@ -31,9 +31,15 @@ allowBuilds:
 # (GHSA-5jgf-p345-68v8, GHSA-f65p-4m7j-42xc, GHSA-fph4-wmhf-6fwf,
 # GHSA-jqff-g426-hqxp); reached via ajv in abi-registry. Held on 3.x - ajv
 # expects that line, and 4.x is a major it does not accept.
-# qs <6.16.0 has the array-limit bypass and the attacker-controlled isBuffer DoS;
-# reached via express. Both are moderate, so neither trips the audit gate at
+# qs <6.16.1 has the array-limit bypass, the attacker-controlled isBuffer DoS,
+# and the qs.stringify comma arrayFormat throw advisory (GHSA-6pq8-jhm2-2vcw);
+# reached via express. All are moderate, so none trips the audit gate at
 # --audit-level=high, but the fix is same-major.
+# ip-address 10.x <10.7.4 has the cross-family isInSubnet() bug
+# (GHSA-j6r3-76f7-8jcv), unbounded Address6 parse diagnostic
+# (GHSA-h3mg-xc3c-68pw), and quadratic zone-identifier match
+# (GHSA-rxp7-6hxx-x8q5); reached via express-rate-limit in
+# examples/express-starter. Scoped to @10 so the major line stays fixed.
 # path-to-regexp 0.x has the backtracking-ReDoS advisory (GHSA-9wv6-86v2-598j);
 # scoped to @0 so express 5 - which requires 8.x - is not dragged back to a
 # version whose router API it cannot use.
@@ -56,7 +62,8 @@ overrides:
   "js-yaml@3": ^3.15.2
   "js-yaml@4": ^4.3.2
   fast-uri: ^3.1.6
-  qs: ^6.16.0
+  qs: ^6.16.1
+  "ip-address@10": ^10.7.4
   nanoid: ^3.3.17
   sharp: ^0.35.5
   undici: ^7.29.1
