@@ -4,13 +4,15 @@ Published external security audit reports land here, one per report, named
 `YYYY-MM-DD-<scope>.md` (or the auditor's original PDF/format alongside a
 short `.md` index entry if the original isn't Markdown).
 
-**Nothing is published here yet.** The first audit this directory expects is
-no custodial contract exists to audit (the vault branch was cut - see
-`../design/workers.md` §6). This directory stands ready for an audit of
-whatever ships. (Formerly tracked by #1069, "22.2 Vault
-security audit and property tests") and gated per
-[`SECURITY.md`'s "Vault audit gate"](../../SECURITY.md#vault-audit-gate-phase-4-worker-layer)
-section - the vault contract itself doesn't exist yet either (issue #1068).
+**Nothing is published here yet.** No external audit of Orbital has been
+published. There is no custodial contract to audit, because the vault scope
+was dropped in #1137 (see
+[`../design/workers.md` §6](../design/workers.md#the-vault-pattern-was-cut)
+and [`SECURITY.md`'s "No custodial contract"](../../SECURITY.md#no-custodial-contract-phase-4-worker-layer)
+section). This directory will hold reports for whatever contracts ship. Today
+those are `registry`, `demo-emitter` and `payroll`, all on testnet. The vault
+audit was tracked in #1069, "22.2 Vault security audit and property tests",
+which is now closed.
 
 When a report is added here:
 
