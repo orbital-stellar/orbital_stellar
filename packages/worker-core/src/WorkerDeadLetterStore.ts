@@ -97,10 +97,15 @@ export class MemoryWorkerDeadLetterStore implements WorkerDeadLetterStore {
     this.replayHandler = options.replay;
   }
 
+  /** Sets or replaces the handler invoked by {@link replay}. */
   setReplayHandler(handler: WorkerReplayHandler): void {
     this.replayHandler = handler;
   }
 
+  /**
+   * Records a failed worker fire entry and returns its generated `wdlq_...` ID, evicting the
+   * oldest entry if `maxEntries` is exceeded.
+   */
   async record(input: WorkerDeadLetterInput): Promise<string> {
     const timestamp = input.failedAt ?? Date.now();
     const id = `wdlq_${randomUUID()}`;
@@ -114,10 +119,12 @@ export class MemoryWorkerDeadLetterStore implements WorkerDeadLetterStore {
     return id;
   }
 
+  /** Returns the dead-letter entry for `id`, or `null` if not found. */
   async get(id: string): Promise<WorkerDeadLetterEntry | null> {
     return this.entries.get(id) ?? null;
   }
 
+  /** Lists stored entries matching `filter`, ordered by ascending `timestamp`. */
   async list(filter: WorkerDeadLetterFilter = {}): Promise<WorkerDeadLetterEntry[]> {
     let results = [...this.entries.values()];
 
@@ -145,6 +152,12 @@ export class MemoryWorkerDeadLetterStore implements WorkerDeadLetterStore {
     return results;
   }
 
+  /**
+   * Invokes the configured replay handler for the entry identified by `id` and stamps `replayedAt`.
+   *
+   * Throws if `id` is unknown or if no replay handler has been configured via
+   * {@link setReplayHandler} or constructor options.
+   */
   async replay(id: string): Promise<void> {
     const entry = this.entries.get(id);
     if (!entry) throw new Error(`Unknown worker dead-letter entry: ${id}`);
@@ -153,6 +166,7 @@ export class MemoryWorkerDeadLetterStore implements WorkerDeadLetterStore {
     entry.replayedAt = Date.now();
   }
 
+  /** Deletes the entry with `id`; returns `true` if an entry was removed, `false` otherwise. */
   async delete(id: string): Promise<boolean> {
     return this.entries.delete(id);
   }
@@ -162,6 +176,7 @@ export class MemoryWorkerDeadLetterStore implements WorkerDeadLetterStore {
     return this.entries.size;
   }
 
+  /** Removes all entries from the in-memory store. */
   clear(): void {
     this.entries.clear();
   }

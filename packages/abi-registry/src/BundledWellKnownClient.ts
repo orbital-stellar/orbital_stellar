@@ -62,6 +62,7 @@ export function loadBundledWellKnownSpecs(): ReadonlyMap<string, ContractSpec> {
  * default resolution chain.
  */
 export class BundledWellKnownClient {
+  /** Returns the bundled {@link ContractSpec} for `contractId`, or `null` if not in the bundle. */
   async getSpec(contractId: string): Promise<ContractSpec | null> {
     return loadBundle().get(contractId) ?? null;
   }

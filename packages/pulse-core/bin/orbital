@@ -1,13 +1,47 @@
 #!/usr/bin/env node
 
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
+/**
+ * Runs @orbital-stellar/abi-registry's orbital-codegen with `args` and exits
+ * with its exit code. The README documents the generator as `orbital codegen`.
+ */
+function runCodegen(args) {
+  const abiRegistryRoot = dirname(
+    createRequire(import.meta.url).resolve("@orbital-stellar/abi-registry/package.json"),
+  );
+  const codegenBin = join(abiRegistryRoot, "bin", "orbital-codegen");
+  const child = spawn(process.execPath, [codegenBin, ...args], { stdio: "inherit" });
+  // Ctrl-C reaches the child too (same process group). Let it shut down and
+  // report its own exit instead of this wrapper dying first.
+  const ignore = () => {};
+  process.on("SIGINT", ignore);
+  process.on("SIGTERM", ignore);
+  return new Promise((_, reject) => {
+    child.on("error", reject);
+    child.on("exit", (code, signal) => {
+      process.off("SIGINT", ignore);
+      process.off("SIGTERM", ignore);
+      if (signal) process.kill(process.pid, signal);
+      else process.exit(code ?? 1);
+    });
+  });
+}
+
 async function main() {
-  yargs(hideBin(process.argv))
+  const args = hideBin(process.argv);
+  // orbital-codegen parses its own flags, --help included, so yargs must not
+  // see them first.
+  if (args[0] === "codegen") return runCodegen(args.slice(1));
+
+  yargs(args)
     .command("cursor", "Manage cursor backups", (yargs) => {
       yargs
         .command(
@@ -169,7 +203,14 @@ async function main() {
         }
       },
     )
-    .demandCommand(1, "Please provide a command (cursor, typegen)")
+    .command(
+      "codegen",
+      "Generates TypeScript types for the contracts in orbital.config.ts (see orbital codegen --help)",
+      () => {},
+      () => runCodegen(args.slice(args.indexOf("codegen") + 1)),
+    )
+    .demandCommand(1, "Please provide a command (codegen, cursor, typegen)")
+    .strictCommands()
     .version(pkg.version)
     .help().argv;
 }

@@ -30,6 +30,10 @@ export interface AbiRegistryReader {
 export class ChainedAbiRegistryClient implements AbiRegistryReader {
   constructor(private readonly clients: readonly AbiRegistryReader[]) {}
 
+  /**
+   * Tries each configured client in insertion order and returns the first non-null spec,
+   * or `null` if none of the clients have a spec for `contractId`.
+   */
   async getSpec(contractId: string): Promise<unknown> {
     for (const client of this.clients) {
       const result = await client.getSpec(contractId);
@@ -38,6 +42,11 @@ export class ChainedAbiRegistryClient implements AbiRegistryReader {
     return null;
   }
 
+  /**
+   * Tries each client in insertion order using `getSpecAt(contractId, ledger)` (falling back to
+   * `getSpec(contractId)` for clients that do not implement `getSpecAt`) and returns the first
+   * non-null result, or `null` if none match.
+   */
   async getSpecAt(contractId: string, ledger: number): Promise<unknown> {
     for (const client of this.clients) {
       const result = client.getSpecAt
@@ -111,6 +120,7 @@ export class ChainedAbiRegistryClient implements AbiRegistryReader {
     }
   }
 
+  /** Clears caches on every underlying client that implements `clearCache()`. */
   clearCache(): void {
     for (const client of this.clients) {
       client.clearCache?.();

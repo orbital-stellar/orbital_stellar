@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mkdtemp, rm } from "fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
 
@@ -13,14 +13,30 @@ import {
   MemoryWorkerRetryQueue,
   FileWorkerRetryQueue,
   MemoryWorkerDeadLetterStore,
+  makeRetryRecord,
+  type RetryPolicyConfig,
   type SubmissionHandle,
   type WorkerDeadLetterInput,
+  type WorkerRetryRecord,
 } from "../src/index.js";
 
 function submission(overrides: Partial<SubmissionHandle> = {}): SubmissionHandle {
   return {
     submissionId: "payroll-aug-2026",
     windowDeadlineMs: Date.now() + 60_000,
+    ...overrides,
+  };
+}
+
+function retryRecord(overrides: Partial<WorkerRetryRecord> = {}): WorkerRetryRecord {
+  return {
+    id: "s1",
+    submission: submission(),
+    attempt: 2,
+    nextRetryAt: 1_000,
+    failures: [],
+    createdAt: 0,
+    updatedAt: 0,
     ...overrides,
   };
 }
@@ -224,5 +240,225 @@ describe("Retry state survives process restart", () => {
     expect(rec?.id).toBe("s1");
     await q.ack("s1");
     expect(await q.size()).toBe(0);
+  });
+});
+
+describe("RetryPolicy config validation and defaults", () => {
+  const valid: RetryPolicyConfig = { maxAttempts: 3, initialDelayMs: 100, maxDelayMs: 1_000 };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])("rejects maxAttempts %s", (maxAttempts) => {
+    expect(() => new RetryPolicy({ ...valid, maxAttempts })).toThrow(
+      "RetryPolicy.maxAttempts must be a positive integer",
+    );
+  });
+
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects initialDelayMs %s",
+    (initialDelayMs) => {
+      expect(() => new RetryPolicy({ ...valid, initialDelayMs })).toThrow(
+        "RetryPolicy.initialDelayMs must be a non-negative number",
+      );
+    },
+  );
+
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])("rejects maxDelayMs %s", (maxDelayMs) => {
+    expect(() => new RetryPolicy({ ...valid, maxDelayMs })).toThrow(
+      "RetryPolicy.maxDelayMs must be a non-negative number",
+    );
+  });
+
+  it("accepts zero delays", () => {
+    expect(() => new RetryPolicy({ ...valid, initialDelayMs: 0, maxDelayMs: 0 })).not.toThrow();
+  });
+
+  it("applies jitter when the option is omitted", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const policy = new RetryPolicy({ ...valid, now: () => 0 });
+    // Attempt 1 -> 2 without jitter would be 100; full jitter halves it here.
+    expect(policy.delayForAttempt(1)).toBe(50);
+  });
+
+  it("reads Date.now when no clock is injected", () => {
+    vi.spyOn(Date, "now").mockReturnValue(5_000);
+    const policy = new RetryPolicy({ ...valid, jitter: false });
+    const decision = policy.decide(
+      1,
+      new Error("rpc timeout"),
+      submission({ windowDeadlineMs: 1e12 }),
+    );
+    expect(decision).toEqual({ action: "retry", attempt: 2, nextRetryAt: 5_100 });
+  });
+});
+
+describe("MemoryWorkerRetryQueue edge cases", () => {
+  it("dequeues the lower id first when nextRetryAt ties", async () => {
+    const q = new MemoryWorkerRetryQueue({ now: () => 0 });
+    await q.enqueue(retryRecord({ id: "b", nextRetryAt: 100 }));
+    await q.enqueue(retryRecord({ id: "a", nextRetryAt: 100 }));
+
+    expect((await q.dequeue(100))?.id).toBe("a");
+    expect((await q.dequeue(100))?.id).toBe("b");
+  });
+
+  it.each([
+    [0, 1],
+    [-50, 1],
+    [0.5, 1],
+    [2.9, 2],
+  ])("clamps visibilityTimeoutMs %s to %s", async (visibilityTimeoutMs, effective) => {
+    const q = new MemoryWorkerRetryQueue({ now: () => 0, visibilityTimeoutMs });
+    await q.enqueue(retryRecord({ nextRetryAt: 0 }));
+    expect(await q.dequeue(0)).not.toBeNull();
+
+    // Still in flight one millisecond before the clamped timeout, back after it.
+    expect(await q.dequeue(effective - 1)).toBeNull();
+    expect((await q.dequeue(effective))?.id).toBe("s1");
+  });
+
+  it("returns an un-acked record after the visibility timeout, due at the reclaim time", async () => {
+    let now = 1_000;
+    const q = new MemoryWorkerRetryQueue({ now: () => now, visibilityTimeoutMs: 500 });
+    await q.enqueue(retryRecord({ nextRetryAt: 1_000 }));
+
+    expect(await q.dequeue(1_000)).not.toBeNull();
+    expect(await q.size()).toBe(0);
+    expect(await q.dequeue(1_499)).toBeNull();
+
+    now = 1_700;
+    const reclaimed = await q.dequeue(1_700);
+    expect(reclaimed).toMatchObject({ id: "s1", nextRetryAt: 1_700, updatedAt: 1_700 });
+  });
+
+  it("does not return a record that was acked while in flight", async () => {
+    const q = new MemoryWorkerRetryQueue({ now: () => 0, visibilityTimeoutMs: 10 });
+    await q.enqueue(retryRecord({ nextRetryAt: 0 }));
+    await q.dequeue(0);
+    await q.ack("s1");
+
+    expect(await q.dequeue(100)).toBeNull();
+  });
+});
+
+describe("FileWorkerRetryQueue edge cases", () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), "worker-retry-"));
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const stateFile = () => path.join(dir, "retry-queue.json");
+
+  it("dequeues the lower id first when nextRetryAt ties", async () => {
+    const q = new FileWorkerRetryQueue({ dir, now: () => 0 });
+    await q.enqueue(retryRecord({ id: "b", nextRetryAt: 100 }));
+    await q.enqueue(retryRecord({ id: "a", nextRetryAt: 100 }));
+
+    expect((await q.dequeue(100))?.id).toBe("a");
+    expect((await q.dequeue(100))?.id).toBe("b");
+  });
+
+  it("replaces a record enqueued again under the same id", async () => {
+    const q = new FileWorkerRetryQueue({ dir, now: () => 0 });
+    await q.enqueue(retryRecord({ attempt: 2 }));
+    await q.enqueue(retryRecord({ attempt: 3 }));
+
+    expect(await q.size()).toBe(1);
+    const onDisk = JSON.parse(await readFile(stateFile(), "utf8")) as WorkerRetryRecord[];
+    expect(onDisk.map((r) => r.attempt)).toEqual([3]);
+  });
+
+  it("does not rewrite the file when acking an unknown id", async () => {
+    const q = new FileWorkerRetryQueue({ dir, now: () => 0 });
+    await q.enqueue(retryRecord());
+    const before = await stat(stateFile());
+
+    // persist() writes a temp file and renames it over the state file, so a
+    // rewrite would give the state file a new inode.
+    await q.ack("missing");
+
+    const after = await stat(stateFile());
+    expect(after.ino).toBe(before.ino);
+    expect(after.mtimeMs).toBe(before.mtimeMs);
+    expect(await q.size()).toBe(1);
+  });
+
+  it("removes a dequeued record from disk immediately, with no in-flight state", async () => {
+    // Unlike MemoryWorkerRetryQueue there is no visibility timeout: a crash
+    // between dequeue and ack loses the record. Pinned as today's behavior.
+    const q = new FileWorkerRetryQueue({ dir, now: () => 0 });
+    await q.enqueue(retryRecord({ nextRetryAt: 0 }));
+    expect(await q.dequeue(0)).not.toBeNull();
+
+    const reloaded = new FileWorkerRetryQueue({ dir, now: () => 0 });
+    expect(await reloaded.size()).toBe(0);
+    expect(await reloaded.dequeue(Number.MAX_SAFE_INTEGER)).toBeNull();
+  });
+
+  it("treats valid JSON that is not an array as an empty queue", async () => {
+    await writeFile(stateFile(), JSON.stringify({ id: "s1" }), "utf8");
+    const q = new FileWorkerRetryQueue({ dir, now: () => 0 });
+
+    expect(await q.size()).toBe(0);
+    expect(await q.dequeue(Number.MAX_SAFE_INTEGER)).toBeNull();
+  });
+
+  it("throws on a state file that is not valid JSON", async () => {
+    // A corrupt file is not treated as empty: every call rethrows the parse error.
+    await writeFile(stateFile(), "{not json", "utf8");
+    const q = new FileWorkerRetryQueue({ dir, now: () => 0 });
+
+    await expect(q.size()).rejects.toBeInstanceOf(SyntaxError);
+    await expect(q.enqueue(retryRecord())).rejects.toBeInstanceOf(SyntaxError);
+  });
+
+  it("rethrows a read error other than ENOENT", async () => {
+    await mkdir(stateFile());
+    const q = new FileWorkerRetryQueue({ dir, now: () => 0 });
+
+    await expect(q.size()).rejects.toMatchObject({ code: "EISDIR" });
+  });
+});
+
+describe("makeRetryRecord", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("starts a chain from the failure, stamped with Date.now by default", () => {
+    vi.spyOn(Date, "now").mockReturnValue(7_000);
+    const failure = classifySubmissionError(new Error("rpc timeout"));
+    const handle = submission();
+
+    expect(makeRetryRecord(handle, 2, 9_000, failure)).toEqual({
+      id: handle.submissionId,
+      submission: handle,
+      attempt: 2,
+      nextRetryAt: 9_000,
+      lastError: failure.message,
+      failures: [failure],
+      createdAt: 7_000,
+      updatedAt: 7_000,
+    });
+  });
+
+  it("appends the new failure after the prior ones without mutating them", () => {
+    const first = classifySubmissionError(new Error("rpc timeout"));
+    const second = classifySubmissionError(new Error("tx bad seq"));
+    const prior = [first];
+
+    const record = makeRetryRecord(submission(), 3, 9_000, second, prior, 4_000);
+
+    expect(record.failures).toEqual([first, second]);
+    expect(record.lastError).toBe(second.message);
+    expect(record).toMatchObject({ createdAt: 4_000, updatedAt: 4_000 });
+    expect(prior).toEqual([first]);
   });
 });

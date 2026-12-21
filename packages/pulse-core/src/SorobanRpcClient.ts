@@ -702,6 +702,13 @@ export class SorobanRpcClient implements LedgerCloseTimeSource {
     return { events: [], ...result };
   }
 
+  /**
+   * Queries the Soroban RPC `getLatestLedger` endpoint and returns the current
+   * ledger sequence number.
+   *
+   * @param options - Optional per-call timeout and abort signal overrides.
+   * @throws When the RPC request fails or times out.
+   */
   async getLatestLedger(options?: SorobanRpcCallOptions): Promise<number> {
     const result = await this.requestResult<SorobanLatestLedgerResult>(
       "getLatestLedger",
@@ -814,12 +821,31 @@ export class SorobanRpcClient implements LedgerCloseTimeSource {
     return result.ledgerCloseTime;
   }
 
+  /**
+   * Queries the Soroban RPC `getNetwork` endpoint and populates the static
+   * cached network info with the returned metadata (passphrase, protocol
+   * version, and friendbot URL).
+   *
+   * @param options - Optional per-call timeout and abort signal overrides.
+   * @throws When the RPC request fails or times out.
+   */
   async getNetwork(options?: SorobanRpcCallOptions): Promise<SorobanNetworkInfo> {
     const result = await this.requestResult<SorobanNetworkInfo>("getNetwork", undefined, options);
     SorobanRpcClient.setCachedNetwork(result);
     return result;
   }
 
+  /**
+   * Continuously polls Soroban RPC `getEvents` using CAP-67 unified topic
+   * filters, invoking `onEvents` for each non-empty batch with exponential
+   * backoff on transient failures until `options.signal` is aborted.
+   *
+   * @param onEvents - Callback invoked with each polled batch of RPC events.
+   * @param options - Optional cursor, pagination limit, retry/backoff settings,
+   *   and `AbortSignal` to stop polling.
+   * @returns The last observed pagination cursor when polling stops.
+   * @throws When transient failures exceed `options.maxRetries`.
+   */
   async pollUnifiedEvents(
     onEvents: (events: SorobanRpcEvent[]) => void,
     options?: PollUnifiedEventsOptions,

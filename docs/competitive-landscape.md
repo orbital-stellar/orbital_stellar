@@ -13,8 +13,10 @@ Every claim below carries a citation. Where Orbital loses, this document says
 so - a landscape memo that concludes the author wins everywhere is not a
 landscape memo.
 
-**As of 2026-09-05.** The two upstream items in §1 move fastest; recheck them
-before any grant submission or public positioning.
+**As of 2026-12-18** (Orbital self-facts in §2, §5, and §6 rechecked; upstream
+and competitor rows keep their own last-checked dates in §6). The two upstream
+items in §1 move fastest; recheck them before any grant submission or public
+positioning.
 
 ---
 
@@ -75,10 +77,12 @@ GraphQL.
 
 **Where it beats Orbital.**
 
-- **It is running, in production, with paying users.** Orbital's contracts have
-  never been invoked on any network (see
-  [`testnet-deployment.md`](./testnet-deployment.md) and the provenance notes in
-  [`../contracts/README.md`](../contracts/README.md)).
+- **It is running, in production, with paying users.** Orbital's on-chain
+  registry (`CDJGK3KJMLQK6EVGOMIOQT35IFT2BTDVWC4ICEAXR7WBFTDGOP7FGXCV`) is
+  deployed on **testnet only** (live since 2026-09-06 with four published specs
+  in [`../contracts/deployed.testnet.json`](../contracts/deployed.testnet.json),
+  verifiable on [stellar.expert testnet][testnet-registry], checked 2026-12-18);
+  Orbital has no mainnet contract deployment or paying production users yet.
 - **Retroshades is more powerful than schema decoding** for the case it targets:
   a contract author who controls their own source can emit exactly the indexed
   shape they want, with no schema-matching step at all.
@@ -104,13 +108,29 @@ contract path, not hosted convenience.
 
 ## 3. Allium (SDF-contracted)
 
-Under contract with the Stellar Development Foundation to build indexing tools,
-with a target launch of Q1 2026 ([Stellar Docs - Indexers][indexers]).
+Allium has launched its Stellar data tables (checked 2026-12-17). Its public
+documentation now lists:
 
-**Consequence for Orbital.** SDF is funding a data layer. Any Orbital
-positioning that assumes "SDF needs someone to solve indexing" is out of date.
-Positioning should assume the commodity data layer is covered and compete above
-it - on semantics and verification, not on ingestion.
+- **Raw mainnet events (`stellar.raw.events`)**, marked Production-Ready,
+  storing `topics` and `data` as raw SCVal payloads without per-contract ABI
+  decoding ([Allium Stellar raw events][allium-raw-events]).
+- **Raw testnet events (`stellar_testnet.raw.events`)** with the same raw SCVal
+  layout ([Allium Stellar testnet raw events][allium-testnet-events]).
+- **Curated DEX trades (`stellar.dex.trades`)**, a cross-protocol semantic table
+  exposing normalized `project`, `protocol`, token, and USD columns — currently
+  naming Soroswap on that page ([Allium Stellar DEX trades][allium-dex-trades]).
+
+**What Allium does not cover** (not found in Allium docs on 2026-12-17): an open,
+community-editable event taxonomy or schema registry; real-time push / webhook
+delivery to application backends; and curated lending or liquidation tables
+(e.g. Blend, Slender, XOXNO).
+
+**Consequence for Orbital.** SDF's funded warehouse data layer is now live, and
+Allium's `stellar.dex.trades` proves there is demand for cross-protocol semantic
+tables — though Allium's version is closed, warehouse-only, and narrow in
+protocol coverage. Orbital should treat raw ingestion and batch SQL analytics as
+covered, and compete on **open, self-hostable, real-time** cross-contract
+semantics and chain-derived verification.
 
 ---
 
@@ -123,6 +143,71 @@ Indexers][indexers]).
 These are a weaker threat than Mercury: multi-chain indexers are generic by
 construction and do not carry Stellar-specific semantics. They compete for the
 "get the data" job and not for the "know what the data means" job.
+
+### Analytics warehouses (checked 2026-12-18)
+
+SQL and GraphQL analytics providers also carry Stellar contract events for
+historical analysis, which readers naturally compare against Orbital's open data
+(`data/taxonomy.json`, `data/labels.json`):
+
+- **Dune** — exposes raw contract events in `stellar.history_contract_events`
+  ([Dune Stellar contract events][dune-events], checked 2026-12-18) with topics
+  and data left raw (not per-contract ABI-decoded), plus a curated
+  `tokens_stellar.transfers` table with an `is_soroban` flag
+  ([Dune Stellar token transfers][dune-transfers], checked 2026-12-18). Dune's
+  cross-chain curated `dex.trades` table does not cover Stellar AMMs
+  ([Dune dex.trades overview][dune-dex], checked 2026-12-18).
+- **Flipside** — exposes raw contract events in `stellar.core.fact_contract_events`
+  ([Flipside Stellar contract events][flipside-events], checked 2026-12-18);
+  cross-protocol curated Stellar DeFi tables are unconfirmed in Flipside's public
+  table list on 2026-12-18.
+- **Bitquery** — provides Stellar GraphQL APIs covering ledgers, transactions,
+  and contract activity ([Bitquery Stellar docs][bitquery-stellar], checked
+  2026-12-18); per-contract Soroban ABI decoding and cross-protocol curated
+  semantic tables are unconfirmed on 2026-12-18.
+- **SDF Hubble** — public BigQuery `crypto_stellar` dataset fed by `stellar-etl`,
+  where Soroban contract events sit in raw JSON columns rather than per-contract
+  decoded schemas or cross-protocol semantic tables
+  ([Stellar Docs - Hubble][sdf-hubble], checked 2026-12-18).
+
+**How these differ from Orbital.** Analytics warehouses are built for batch SQL
+and historical dashboards over each provider's own proprietary table schemas.
+Orbital targets real-time typed event streaming and webhook delivery for
+application backends, backed by an open, MIT-licensed, self-hostable spec and
+taxonomy registry — rather than competing as a hosted SQL warehouse.
+
+---
+
+## 4b. Automation and keepers (checked 2026-12-18)
+
+Projects in the Stellar ecosystem that trigger or relay contract calls sit next
+to Orbital's worker layer:
+
+- **Skeeper** — proposed keeper platform for automated Soroban contract
+  execution ([SCF Skeeper project][skeeper], checked 2026-12-18). No mainnet
+  evidence found on 2026-12-18; custody model and independent chain-derived
+  execution verification are unconfirmed in public docs.
+- **SoroTask (SoroLabs)** — scheduled-task marketplace with an off-chain keeper
+  bot that triggers registered Soroban tasks
+  ([SoroLabs/SoroTask][sorotask], checked 2026-12-18). No mainnet evidence found
+  on 2026-12-18; keepers trigger contract calls without holding user private
+  keys, and no independent chain-derived verdict/reputation layer is documented.
+- **AutoAction** — time- or event-based automated Stellar transactions
+  ([SCF AutoAction project][autoaction], checked 2026-12-18). No mainnet
+  evidence found on 2026-12-18; custody/signing model and chain-derived
+  execution verification are unconfirmed in public docs.
+- **Nectar Network** — proposed decentralized task registry with competing
+  keepers (SCF submission; no mainnet evidence found on 2026-12-18, and no
+  independent chain-derived reputation verifier documented). Note:
+  [`docs/worker-entry-gate.md`](./worker-entry-gate.md) Gate 4 depends on Nectar
+  Network's status; this memo records the landscape without deciding that gate.
+- **OpenZeppelin Relayer** — hosted/self-hostable transaction relaying service
+  with Stellar support ([OpenZeppelin Stellar Relayer announcement][oz-relayer],
+  checked 2026-12-18). Live on Stellar for gasless/managed transaction
+  submission; it holds relayer signing keys for submission and is a relayer
+  rather than a keeper, though often paired with one. It does not perform
+  chain-derived verification of whether an external keeper fulfilled a
+  user-defined trigger policy.
 
 ---
 
@@ -172,6 +257,9 @@ chain-derived verification, not raw event alerting.
 
 Two things in this repository have no counterpart in any system above.
 
+**Chain-derived verification.** Every indexer above reports *what happened*, and
+none of the automation or relayer projects in §4b independently checks whether
+an automated actor did what it promised by re-deriving the answer from the chain
 **Chain-derived verification.** Every system here reports *what happened* or
 fires an alert when a rule matches. None independently checks whether an
 automated actor did what it promised, by re-deriving the answer from the chain
@@ -180,14 +268,23 @@ engine (#1049), and it is only possible because the event-decoding layer exists
 underneath it. It is the one component that cannot be copied without also
 building everything below it.
 
-**A semantic layer across contracts.** SEP-48 §G4, by SDF's own framing, leaves
-this open. Mapping many contracts' differently-named events onto shared concepts
-(`swap.executed`, `loan.liquidated`) is the registry's durable value, distinct
-from schema storage that SEP-48 now handles.
+**An open, real-time semantic layer across contracts.** SEP-48 §G4, by SDF's own
+framing, leaves this open. Allium's `stellar.dex.trades` now occupies a narrow,
+closed, warehouse-only slice of cross-protocol semantics (Soroswap DEX trades),
+but an open, community-maintained taxonomy mapping many protocols' events
+(`swap.executed`, `loan.liquidated`, `bridge.transfer.sent`) for real-time
+application consumption remains Orbital's durable value, distinct from schema
+storage that SEP-48 now handles.
 
-Both are **incomplete**. Verification depends on the vault contract (#1068),
-which is a placeholder. The semantic resolver is #909, partly built. The
-uncontested ground is real but currently unoccupied, including by Orbital.
+Both are **incomplete in production**. The chain-derived verification engine
+(#1049) is shipped in `worker-core` and does not depend on a vault contract
+(the vault scope was dropped in #1137; see [`design/workers.md`](./design/workers.md)
+§6 and [`../ROADMAP.md`](../ROADMAP.md) Phase 4 W4), but no operator is
+registered on-chain yet. The semantic resolver (#909) is shipped on `main`
+(`README.md` "What works today"), with bundled defaults covering only the four
+SEP-41 token events ([`../packages/abi-registry/src/wellKnownTaxonomy.ts`](../packages/abi-registry/src/wellKnownTaxonomy.ts));
+cross-protocol DeFi mappings (`swap.executed`, `loan.liquidated`) are still
+being added.
 
 ---
 
@@ -197,8 +294,15 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 | --- | --- | --- |
 | SEP-48 adoption rate | Determines how fast the registry's fallback market shrinks | [sep-0048.md][sep48] |
 | js-stellar-sdk event API surface | May absorb more of `pulse-core` | [js-stellar-sdk releases][sdkrel] |
-| Allium launch | Changes the funded-competitor picture | [Indexers overview][indexers] |
+| Allium curated table coverage | Expands the closed warehouse semantic surface beyond Soroswap DEX trades | [Allium Stellar DEX trades][allium-dex-trades] |
 | Mercury pricing/free tier | Determines whether self-hosting has a cost argument | [mercurydata.app][mercury] |
+| Item | Why it moves | Where to look | Last checked |
+| --- | --- | --- | --- |
+| SEP-48 adoption rate | Determines how fast the registry's fallback market shrinks | [sep-0048.md][sep48] | 2026-09-05 (not rechecked) |
+| js-stellar-sdk event API surface | May absorb more of `pulse-core` | [js-stellar-sdk releases][sdkrel] | 2026-09-05 (not rechecked) |
+| Allium launch | Changes the funded-competitor picture | [Indexers overview][indexers] | 2026-09-05 (not rechecked) |
+| Mercury pricing/free tier | Determines whether self-hosting has a cost argument | [mercurydata.app][mercury] | 2026-09-05 (not rechecked) |
+| Orbital testnet registry & self-facts | Deployment, verification, and semantic layer status | [testnet-deployment.md](./testnet-deployment.md) | 2026-12-18 |
 | OpenZeppelin Monitor Stellar feature set | Closest open-source, self-hostable overlap with `pulse-core` and alerting | [OpenZeppelin Monitor][oz-monitor] |
 
 [sep48]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0048.md
@@ -211,6 +315,20 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 [mercury]: https://mercurydata.app/
 [retroshades]: https://docs.mercurydata.app/retroshades/introduction-to-retroshades
 [indexers]: https://developers.stellar.org/docs/data/indexers
+[allium-raw-events]: https://docs.allium.so/historical-data/supported-blockchains/other-ecosystems/stellar/raw/events
+[allium-testnet-events]: https://docs.allium.so/historical-data/supported-blockchains/other-ecosystems/stellar_testnet/raw/events
+[allium-dex-trades]: https://docs.allium.so/historical-data/supported-blockchains/other-ecosystems/stellar/dex/trades
+[dune-events]: https://docs.dune.com/data-catalog/stellar/history_contract_events.md
+[dune-transfers]: https://docs.dune.com/data-catalog/curated/token-transfers/stellar/stellar-token-transfers
+[dune-dex]: https://docs.dune.com/data-catalog/curated/dex-trades/overview
+[flipside-events]: https://docs.flipsidecrypto.com/blockchain-data/stellar/core/fact-contract-events
+[bitquery-stellar]: https://docs.bitquery.io/docs/blockchain/Stellar/
+[sdf-hubble]: https://developers.stellar.org/docs/data/analytics/hubble
+[skeeper]: https://communityfund.stellar.org/project/skeeper-a-keeper-platform
+[sorotask]: https://github.com/SoroLabs/SoroTask
+[autoaction]: https://communityfund.stellar.org/project/autoaction
+[oz-relayer]: https://www.openzeppelin.com/news/expanding-stellar-support-with-relayer-service
+[testnet-registry]: https://stellar.expert/explorer/testnet/contract/CDJGK3KJMLQK6EVGOMIOQT35IFT2BTDVWC4ICEAXR7WBFTDGOP7FGXCV
 [oz-monitor]: https://docs.openzeppelin.com/monitor
 [oz-monitor-repo]: https://github.com/OpenZeppelin/openzeppelin-monitor
 [hypernative]: https://www.hypernative.io/

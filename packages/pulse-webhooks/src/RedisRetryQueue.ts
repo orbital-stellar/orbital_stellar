@@ -167,7 +167,9 @@ return 1
  * a delayed redelivery, never a loss.
  */
 export class RedisRetryQueue implements RetryQueue {
+  /** Sorted set of queued retry records scored by `nextRetryAt` (ms). */
   readonly key: string;
+  /** Sorted set of claimed in-flight records scored by visibility-timeout deadline (ms). */
   readonly inFlightKey: string;
   /** Record ID -> queued sorted-set member. */
   readonly indexKey: string;
@@ -194,11 +196,16 @@ export class RedisRetryQueue implements RetryQueue {
     this.inFlightIndexKey = `${this.inFlightKey}:index`;
   }
 
+  /** Adds `record` to the queued sorted set and its companion index hash. */
   async enqueue(record: RetryRecord): Promise<void> {
     this.assertRecord(record);
     await this.run(ENQUEUE_SCRIPT, [record.id, record.nextRetryAt, JSON.stringify(record)]);
   }
 
+  /**
+   * Reclaims expired in-flight records, then atomically claims and returns the next due
+   * {@link RetryRecord} (or `null` if no due record is available).
+   */
   async dequeue(nowMs = this.now()): Promise<RetryRecord | null> {
     await this.reclaimExpiredInFlight(nowMs);
 
@@ -232,10 +239,15 @@ export class RedisRetryQueue implements RetryQueue {
     return null;
   }
 
+  /** Acknowledges completion of `recordId`, removing it from the in-flight set and index. */
   async ack(recordId: string): Promise<void> {
     await this.run(ACK_SCRIPT, [recordId]);
   }
 
+  /**
+   * Returns an in-flight `recordId` to the queued sorted set after `requeueDelayMs` ms (or drops
+   * unparseable entries so they do not linger in-flight).
+   */
   async nack(recordId: string, requeueDelayMs: number): Promise<void> {
     const member = await this.client.hget(this.inFlightIndexKey, recordId);
     if (!member) return;
@@ -260,6 +272,7 @@ export class RedisRetryQueue implements RetryQueue {
     ]);
   }
 
+  /** Removes and returns the queued record with the highest `nextRetryAt` score, or `null` if empty. */
   async evictNewest(): Promise<RetryRecord | null> {
     const [member] = await this.client.zrevrange(this.key, 0, 0);
     if (!member) return null;
@@ -271,6 +284,7 @@ export class RedisRetryQueue implements RetryQueue {
     return record;
   }
 
+  /** Returns the number of queued records waiting in {@link key}. */
   async size(): Promise<number> {
     return Number(await this.client.zcard(this.key));
   }

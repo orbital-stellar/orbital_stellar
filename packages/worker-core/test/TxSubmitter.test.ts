@@ -19,6 +19,7 @@ import type {
 import { TxSubmitter } from "../src/TxSubmitter.js";
 import { OperatorSigner } from "../src/OperatorSigner.js";
 import { BASE_FEE_STROOPS } from "../src/fees.js";
+import type { SubmissionOutcome } from "../src/TxSubmitter.js";
 import type { WorkerDefinition } from "../src/types.js";
 
 const CONTRACT_ID = StrKey.encodeContract(Buffer.alloc(32, 9));
@@ -104,6 +105,23 @@ function buildSubmitter(
     ...options,
   });
   return { submitter, ...fake };
+}
+
+/**
+ * The retry policy reads status, retryable and reason together, so every
+ * failure assertion checks all three (and the hash, which is set only once a
+ * send was accepted).
+ */
+function expectFailed(
+  outcome: SubmissionOutcome,
+  expected: { reason: string | RegExp; retryable: boolean; hash?: string },
+) {
+  expect(outcome.status).toBe("failed");
+  if (outcome.status !== "failed") return;
+  expect(outcome.retryable).toBe(expected.retryable);
+  if (typeof expected.reason === "string") expect(outcome.reason).toBe(expected.reason);
+  else expect(outcome.reason).toMatch(expected.reason);
+  expect(outcome.hash).toBe(expected.hash);
 }
 
 describe("TxSubmitter", () => {
@@ -264,5 +282,187 @@ describe("TxSubmitter", () => {
 
     expect(built.status).toBe("built");
     expect(submittedXdr).toHaveLength(0);
+  });
+});
+
+describe("TxSubmitter: build aborts and infrastructure failures", () => {
+  it("throws the documented error when constructed without loadAccount", async () => {
+    const { client, sendTransaction } = fakeClient({ simulate: simulationSuccess() });
+    const submitter = new TxSubmitter({
+      client,
+      signer: OperatorSigner.fromSecret(OPERATOR.secret(), { networkPassphrase: Networks.TESTNET }),
+      networkPassphrase: Networks.TESTNET,
+    });
+
+    // A missing account source is a programming error, so it throws instead of
+    // coming back as an outcome.
+    await expect(submitter.submit(worker, ARGS)).rejects.toThrow(
+      "[worker-core] TxSubmitter needs a loadAccount source for the operator's sequence number.",
+    );
+    expect(client.simulateTransaction).not.toHaveBeenCalled();
+    expect(sendTransaction).not.toHaveBeenCalled();
+  });
+
+  it("applies a given feeMultiplier and allows a fee exactly at a given maxFeeStroops", async () => {
+    const { submitter, submittedXdr } = buildSubmitter(
+      { simulate: simulationSuccess({ minResourceFee: "1000" }) },
+      { feeMultiplier: 2, maxFeeStroops: 2_100 },
+    );
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expect(outcome.status).toBe("submitted");
+    if (outcome.status !== "submitted") return;
+    // 1000 * 2, plus the base fee, lands exactly on the 2_100 cap. The cap
+    // tests below cover a given maxFeeStroops that is breached.
+    expect(outcome.fee).toEqual({
+      totalStroops: 2_000 + BASE_FEE_STROOPS,
+      resourceFeeStroops: 2_000,
+      simulatedResourceFeeStroops: 1000,
+      multiplier: 2,
+    });
+    expect(new Transaction(submittedXdr[0]!, Networks.TESTNET).fee).toBe(String(2_100));
+  });
+
+  it("uses the default multiplier and cap when neither is given", async () => {
+    // The default cap (10,000,000) is far above what the default multiplier
+    // makes of this fee, so only an omitted maxFeeStroops lets it through.
+    const { submitter } = buildSubmitter({
+      simulate: simulationSuccess({ minResourceFee: "6000000" }),
+    });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expect(outcome.status).toBe("submitted");
+    if (outcome.status !== "submitted") return;
+    expect(outcome.fee.multiplier).toBe(1.5);
+    expect(outcome.fee.totalStroops).toBe(9_000_000 + BASE_FEE_STROOPS);
+  });
+
+  it("treats a missing minResourceFee as 0", async () => {
+    const simulation = simulationSuccess();
+    delete simulation.minResourceFee;
+    const { submitter, submittedXdr } = buildSubmitter({ simulate: simulation });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expect(outcome.status).toBe("submitted");
+    if (outcome.status !== "submitted") return;
+    expect(outcome.fee.simulatedResourceFeeStroops).toBe(0);
+    expect(outcome.fee.totalStroops).toBe(BASE_FEE_STROOPS);
+    expect(new Transaction(submittedXdr[0]!, Networks.TESTNET).fee).toBe(String(BASE_FEE_STROOPS));
+  });
+
+  it("reports a capped-out fee as retryable, with resolveFee's reason, and sends nothing", async () => {
+    const { submitter, sendTransaction } = buildSubmitter(
+      { simulate: simulationSuccess({ minResourceFee: "9000" }) },
+      { maxFeeStroops: 5_000 },
+    );
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expectFailed(outcome, {
+      reason:
+        "[worker-core] fee 13600 stroops exceeds the configured cap of 5000. " +
+        "Raise maxFeeStroops deliberately, or let the submission wait for a cheaper ledger.",
+      retryable: true,
+    });
+    expect(sendTransaction).not.toHaveBeenCalled();
+  });
+
+  it("keeps retryable: false from a SorobanRpcError thrown by simulateTransaction", async () => {
+    const { submitter, sendTransaction } = buildSubmitter({
+      simulate: new SorobanRpcError("unauthorized: bad api key", {
+        code: "auth",
+        retryable: false,
+      }),
+    });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expectFailed(outcome, { reason: "unauthorized: bad api key", retryable: false });
+    expect(sendTransaction).not.toHaveBeenCalled();
+  });
+
+  it("reports a plain string thrown by sendTransaction as a retryable failure", async () => {
+    const { submitter, client } = buildSubmitter({ simulate: simulationSuccess() });
+    vi.mocked(client.sendTransaction).mockImplementationOnce(async () => {
+      throw "socket hang up";
+    });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expectFailed(outcome, { reason: "socket hang up", retryable: true });
+    expect(client.pollTransaction).not.toHaveBeenCalled();
+  });
+
+  it("reports an ERROR send with no errorResultXdr as terminal, keeping the hash", async () => {
+    const { submitter, client } = buildSubmitter({
+      simulate: simulationSuccess(),
+      send: { status: "ERROR", hash: "tx-hash" },
+    });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expectFailed(outcome, {
+      reason: "sendTransaction rejected the transaction (no result xdr)",
+      retryable: false,
+      hash: "tx-hash",
+    });
+    expect(client.pollTransaction).not.toHaveBeenCalled();
+  });
+
+  it("aborts a simulation with no transactionData as retryable, before signing", async () => {
+    const simulation = simulationSuccess();
+    delete simulation.transactionData;
+    const { submitter, sendTransaction } = buildSubmitter({ simulate: simulation });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expectFailed(outcome, {
+      reason: "simulation returned no transactionData, so the footprint is unknown",
+      retryable: true,
+    });
+    expect(sendTransaction).not.toHaveBeenCalled();
+  });
+
+  it("reports a simulation error that matches the contract-rejection pattern as contract_rejected", async () => {
+    const error = "HostError: Error(Contract, #4)";
+    const simulation = simulationSuccess({ error });
+    const { submitter, sendTransaction } = buildSubmitter({ simulate: simulation });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expect(outcome).toEqual({ status: "contract_rejected", reason: error, simulation });
+    expect(outcome).not.toHaveProperty("retryable");
+    expect(sendTransaction).not.toHaveBeenCalled();
+  });
+
+  it("reports a simulation error that does not match the pattern as a retryable failure", async () => {
+    // No "HostError" anywhere in the message: the pattern matches that word
+    // anywhere, so it is the word to leave out to reach the failed branch.
+    const error = "transaction simulation failed: invalid account sequence";
+    const { submitter, sendTransaction } = buildSubmitter({
+      simulate: simulationSuccess({ error }),
+    });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expectFailed(outcome, { reason: error, retryable: true });
+    expect(sendTransaction).not.toHaveBeenCalled();
+  });
+
+  it("pins today's result for a host budget error: contract_rejected, not retryable", async () => {
+    // Soroban prefixes every host failure with "HostError", including budget
+    // and storage errors that are not the contract saying no. CONTRACT_REJECTION
+    // matches the prefix, so these are classified as contract_rejected and
+    // never retried. Pinned here as current behavior, not endorsed.
+    const error = "HostError: Error(Budget, ExceededLimit)";
+    const simulation = simulationSuccess({ error });
+    const { submitter } = buildSubmitter({ simulate: simulation });
+
+    const outcome = await submitter.submit(worker, ARGS);
+
+    expect(outcome).toEqual({ status: "contract_rejected", reason: error, simulation });
   });
 });

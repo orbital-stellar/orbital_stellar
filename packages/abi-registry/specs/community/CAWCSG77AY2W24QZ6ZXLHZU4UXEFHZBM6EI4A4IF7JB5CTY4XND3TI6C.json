@@ -1,0 +1,182 @@
+{
+  "contractId": "CAWCSG77AY2W24QZ6ZXLHZU4UXEFHZBM6EI4A4IF7JB5CTY4XND3TI6C",
+  "description": "XOXNO Lending position NFT contract on Stellar mainnet. Each borrower account is represented as a position NFT (token id equals account id), so transferring the NFT transfers the underlying lending position.",
+  "events": [
+    {
+      "data": [{ "name": "token_id", "type": "u32" }],
+      "name": "Mint",
+      "topics": [
+        { "doc": "Fixed prefix topic, always \"mint\".", "name": "event_name", "type": "symbol" },
+        { "name": "to", "type": "address" }
+      ]
+    },
+    {
+      "data": [
+        { "name": "approved", "type": "address" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "name": "Approve",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"approve\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "approver", "type": "address" },
+        { "name": "token_id", "type": "u32" }
+      ]
+    },
+    {
+      "data": [{ "name": "token_id", "type": "u32" }],
+      "name": "Transfer",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"transfer\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "from", "type": "address" },
+        { "name": "to", "type": "address" }
+      ]
+    },
+    {
+      "data": [
+        { "name": "operator", "type": "address" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "name": "ApproveForAll",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"approve_for_all\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        { "name": "owner", "type": "address" }
+      ]
+    },
+    {
+      "data": [{ "name": "token_id", "type": "u32" }],
+      "name": "Burn",
+      "topics": [
+        { "doc": "Fixed prefix topic, always \"burn\".", "name": "event_name", "type": "symbol" },
+        { "name": "from", "type": "address" }
+      ]
+    }
+  ],
+  "functions": [
+    { "name": "burn", "params": [{ "name": "token_id", "type": "u32" }], "returns": "void" },
+    { "name": "mint", "params": [{ "name": "to", "type": "address" }], "returns": "u32" },
+    { "name": "name", "params": [], "returns": "string" },
+    { "name": "renew", "params": [{ "name": "token_id", "type": "u32" }], "returns": "void" },
+    { "name": "symbol", "params": [], "returns": "string" },
+    {
+      "name": "approve",
+      "params": [
+        { "name": "approver", "type": "address" },
+        { "name": "approved", "type": "address" },
+        { "name": "token_id", "type": "u32" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "returns": "void"
+    },
+    { "name": "balance", "params": [{ "name": "account", "type": "address" }], "returns": "u32" },
+    {
+      "name": "upgrade",
+      "params": [{ "name": "new_wasm_hash", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": "void"
+    },
+    { "name": "owner_of", "params": [{ "name": "token_id", "type": "u32" }], "returns": "address" },
+    {
+      "name": "transfer",
+      "params": [
+        { "name": "from", "type": "address" },
+        { "name": "to", "type": "address" },
+        { "name": "token_id", "type": "u32" }
+      ],
+      "returns": "void"
+    },
+    { "name": "token_uri", "params": [{ "name": "token_id", "type": "u32" }], "returns": "string" },
+    {
+      "name": "get_approved",
+      "params": [{ "name": "token_id", "type": "u32" }],
+      "returns": { "inner": "address", "type": "option" }
+    },
+    { "name": "get_token_id", "params": [{ "name": "index", "type": "u32" }], "returns": "u32" },
+    { "name": "total_supply", "params": [], "returns": "u32" },
+    {
+      "name": "__constructor",
+      "params": [
+        { "name": "controller", "type": "address" },
+        { "name": "uri", "type": "string" },
+        { "name": "name", "type": "string" },
+        { "name": "symbol", "type": "string" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "transfer_from",
+      "params": [
+        { "name": "spender", "type": "address" },
+        { "name": "from", "type": "address" },
+        { "name": "to", "type": "address" },
+        { "name": "token_id", "type": "u32" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "approve_for_all",
+      "params": [
+        { "name": "owner", "type": "address" },
+        { "name": "operator", "type": "address" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "get_owner_token_id",
+      "params": [
+        { "name": "owner", "type": "address" },
+        { "name": "index", "type": "u32" }
+      ],
+      "returns": "u32"
+    },
+    {
+      "name": "is_approved_for_all",
+      "params": [
+        { "name": "owner", "type": "address" },
+        { "name": "operator", "type": "address" }
+      ],
+      "returns": "bool"
+    }
+  ],
+  "name": "XOXNO Lending Position NFT",
+  "network": "mainnet",
+  "types": {},
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAAAAAAAAAAAAAEYnVybgAAAAEAAAAAAAAACHRva2VuX2lkAAAABAAAAAA=",
+    "AAAAAAAAAAAAAAAEbWludAAAAAEAAAAAAAAAAnRvAAAAAAATAAAAAQAAAAQ=",
+    "AAAAAAAAAAAAAAAEbmFtZQAAAAAAAAABAAAAEA==",
+    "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"
+  ]
+}

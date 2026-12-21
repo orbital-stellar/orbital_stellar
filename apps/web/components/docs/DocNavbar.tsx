@@ -90,6 +90,8 @@ export default function DocNavbar({ sections = docSections }: Props) {
             </a>
 
             <button
+              type="button"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
               onClick={() => setMobileOpen(!mobileOpen)}
               className="lg:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.1] text-white/45 hover:bg-white/[0.09] transition-colors"
             >

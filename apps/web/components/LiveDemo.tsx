@@ -229,6 +229,7 @@ export default function LiveDemo() {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleWatch()}
+              aria-label="Stellar address"
               placeholder="G..."
               style={{
                 flex: 1,

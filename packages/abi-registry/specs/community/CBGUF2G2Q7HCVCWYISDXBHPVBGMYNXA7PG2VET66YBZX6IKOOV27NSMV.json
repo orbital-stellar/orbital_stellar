@@ -1,0 +1,353 @@
+{
+  "contractId": "CBGUF2G2Q7HCVCWYISDXBHPVBGMYNXA7PG2VET66YBZX6IKOOV27NSMV",
+  "description": "XOXNO Lending price aggregator contract on Stellar mainnet. Resolves each lending market's price from primary and anchor oracle legs and flags stale or deviating prices.",
+  "events": [
+    {
+      "data": [
+        { "name": "key", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "oracle", "type": { "name": "AssetOracle", "type": "named" } }
+      ],
+      "name": "UpdateAssetOracleEvent",
+      "topics": [
+        { "doc": "Fixed prefix topic, always \"config\".", "name": "event_name", "type": "symbol" },
+        {
+          "doc": "Fixed prefix topic, always \"asset_oracle\".",
+          "name": "prefix_topic_1",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [{ "name": "new_owner", "type": "address" }],
+      "name": "OwnershipTransferCompleted",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"ownership_transfer_completed\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "oracle",
+      "params": [{ "name": "key", "type": { "name": "PriceKey", "type": "named" } }],
+      "returns": { "inner": { "name": "AssetOracle", "type": "named" }, "type": "option" }
+    },
+    {
+      "name": "prices",
+      "params": [
+        {
+          "name": "keys",
+          "type": { "item": { "name": "PriceKey", "type": "named" }, "type": "vec" }
+        }
+      ],
+      "returns": {
+        "key": { "name": "PriceKey", "type": "named" },
+        "type": "map",
+        "value": { "name": "PriceFeedRaw", "type": "named" }
+      }
+    },
+    {
+      "name": "quotes",
+      "params": [
+        {
+          "name": "keys",
+          "type": { "item": { "name": "PriceKey", "type": "named" }, "type": "vec" }
+        }
+      ],
+      "returns": {
+        "key": { "name": "PriceKey", "type": "named" },
+        "type": "map",
+        "value": { "name": "PriceStatus", "type": "named" }
+      }
+    },
+    {
+      "name": "upgrade",
+      "params": [{ "name": "new_wasm_hash", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": "void"
+    },
+    { "name": "get_owner", "params": [], "returns": { "inner": "address", "type": "option" } },
+    {
+      "name": "set_oracle",
+      "params": [
+        { "name": "key", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "oracle", "type": { "name": "AssetOracle", "type": "named" } }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "price_spread",
+      "params": [{ "name": "key", "type": { "name": "PriceKey", "type": "named" } }],
+      "returns": { "elements": ["i128", "i128"], "type": "tuple" }
+    },
+    {
+      "name": "__constructor",
+      "params": [{ "name": "owner", "type": "address" }],
+      "returns": "void"
+    },
+    {
+      "name": "set_tolerance",
+      "params": [
+        { "name": "key", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "tolerance", "type": { "name": "OracleTolerance", "type": "named" } }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "set_sanity_band",
+      "params": [
+        { "name": "key", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "min_wad", "type": "i128" },
+        { "name": "max_wad", "type": "i128" }
+      ],
+      "returns": "void"
+    }
+  ],
+  "name": "XOXNO Lending Price Aggregator",
+  "network": "mainnet",
+  "types": {
+    "AquariusLpSource": {
+      "fields": [
+        { "name": "key_a", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "key_b", "type": { "name": "PriceKey", "type": "named" } },
+        { "name": "min_pool_value_wad", "type": "i128" },
+        { "name": "pool", "type": "address" },
+        { "name": "reserve_a_decimals", "type": "u32" },
+        { "name": "reserve_b_decimals", "type": "u32" },
+        { "name": "token_a", "type": "address" },
+        { "name": "token_b", "type": "address" }
+      ],
+      "kind": "struct",
+      "name": "AquariusLpSource"
+    },
+    "AssetOracle": {
+      "fields": [
+        { "name": "asset_decimals", "type": "u32" },
+        { "name": "independence", "type": { "name": "IndependencePolicy", "type": "named" } },
+        { "name": "max_price_stale_seconds", "type": "u64" },
+        { "name": "max_sanity_price_wad", "type": "i128" },
+        { "name": "min_sanity_price_wad", "type": "i128" },
+        {
+          "name": "sources",
+          "type": { "item": { "name": "PriceSource", "type": "named" }, "type": "vec" }
+        },
+        { "name": "tolerance", "type": { "name": "OracleTolerance", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "AssetOracle"
+    },
+    "ChainlinkFeedRef": {
+      "fields": [
+        { "name": "contract", "type": "address" },
+        { "name": "data_id", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "kind": "struct",
+      "name": "ChainlinkFeedRef"
+    },
+    "CurveStableLpSource": {
+      "fields": [
+        { "name": "coins", "type": { "item": "address", "type": "vec" } },
+        { "name": "min_pool_value_wad", "type": "i128" },
+        { "name": "pool", "type": "address" },
+        { "name": "wasm_hash", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "kind": "struct",
+      "name": "CurveStableLpSource"
+    },
+    "FeedNature": {
+      "cases": [
+        { "fields": [], "name": "Market" },
+        { "fields": [], "name": "Fundamental" }
+      ],
+      "kind": "union",
+      "name": "FeedNature"
+    },
+    "FeedSource": {
+      "fields": [
+        { "name": "decimals", "type": "u32" },
+        { "name": "max_stale_seconds", "type": "u64" },
+        { "name": "provider", "type": { "name": "ProviderRef", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "FeedSource"
+    },
+    "IndependencePolicy": {
+      "cases": [
+        { "fields": [], "name": "RequireDisjoint" },
+        {
+          "fields": [{ "name": "_0", "type": { "item": "address", "type": "vec" } }],
+          "name": "AllowShared"
+        }
+      ],
+      "kind": "union",
+      "name": "IndependencePolicy"
+    },
+    "MultiFeedRef": {
+      "fields": [
+        { "name": "contract", "type": "address" },
+        { "name": "feed_id", "type": "string" },
+        { "name": "nature", "type": { "name": "FeedNature", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "MultiFeedRef"
+    },
+    "OracleAssetRef": {
+      "cases": [
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "Stellar" },
+        { "fields": [{ "name": "_0", "type": "symbol" }], "name": "Symbol" },
+        { "fields": [{ "name": "_0", "type": "string" }], "name": "String" }
+      ],
+      "kind": "union",
+      "name": "OracleAssetRef"
+    },
+    "OracleReadMode": {
+      "cases": [
+        { "fields": [], "name": "Spot" },
+        { "fields": [{ "name": "_0", "type": "u32" }], "name": "Twap" }
+      ],
+      "kind": "union",
+      "name": "OracleReadMode"
+    },
+    "OracleTolerance": {
+      "fields": [
+        { "name": "lower_ratio_bps", "type": "u32" },
+        { "name": "upper_ratio_bps", "type": "u32" }
+      ],
+      "kind": "struct",
+      "name": "OracleTolerance"
+    },
+    "PriceFeedRaw": {
+      "fields": [
+        { "name": "asset_decimals", "type": "u32" },
+        { "name": "price_wad", "type": "i128" },
+        { "name": "timestamp", "type": "u64" }
+      ],
+      "kind": "struct",
+      "name": "PriceFeedRaw"
+    },
+    "PriceKey": {
+      "cases": [
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "Token" },
+        { "fields": [{ "name": "_0", "type": "symbol" }], "name": "Ref" }
+      ],
+      "kind": "union",
+      "name": "PriceKey"
+    },
+    "PriceSource": {
+      "cases": [
+        {
+          "fields": [{ "name": "_0", "type": { "name": "FeedSource", "type": "named" } }],
+          "name": "Feed"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "ScaledSource", "type": "named" } }],
+          "name": "Scaled"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "AquariusLpSource", "type": "named" } }],
+          "name": "AquariusLp"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "AquariusLpSource", "type": "named" } }],
+          "name": "AquariusStableLp"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "CurveStableLpSource", "type": "named" } }],
+          "name": "CurveStableLp"
+        }
+      ],
+      "kind": "union",
+      "name": "PriceSource"
+    },
+    "PriceStatus": {
+      "fields": [
+        { "name": "deviation", "type": "bool" },
+        { "name": "error_code", "type": { "inner": "u32", "type": "option" } },
+        { "name": "final_wad", "type": "i128" },
+        { "name": "price_timestamp", "type": "u64" },
+        { "name": "primary_wad", "type": "i128" },
+        { "name": "secondary_wad", "type": "i128" },
+        { "name": "stale", "type": "bool" },
+        { "name": "valid", "type": "bool" }
+      ],
+      "kind": "struct",
+      "name": "PriceStatus"
+    },
+    "ProviderRef": {
+      "cases": [
+        {
+          "fields": [{ "name": "_0", "type": { "name": "ReflectorFeedRef", "type": "named" } }],
+          "name": "Reflector"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "MultiFeedRef", "type": "named" } }],
+          "name": "RedStone"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "MultiFeedRef", "type": "named" } }],
+          "name": "Xoxno"
+        },
+        {
+          "fields": [{ "name": "_0", "type": { "name": "ChainlinkFeedRef", "type": "named" } }],
+          "name": "Chainlink"
+        }
+      ],
+      "kind": "union",
+      "name": "ProviderRef"
+    },
+    "ReflectorFeedRef": {
+      "fields": [
+        { "name": "asset", "type": { "name": "OracleAssetRef", "type": "named" } },
+        { "name": "contract", "type": "address" },
+        { "name": "read_mode", "type": { "name": "OracleReadMode", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "ReflectorFeedRef"
+    },
+    "ScaledSource": {
+      "fields": [
+        { "name": "factor", "type": { "name": "FeedSource", "type": "named" } },
+        { "name": "max_factor_wad", "type": "i128" },
+        { "name": "min_factor_wad", "type": "i128" },
+        { "name": "quote", "type": { "name": "PriceKey", "type": "named" } }
+      ],
+      "kind": "struct",
+      "name": "ScaledSource"
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAAAAAAAAAAAAAGb3JhY2xlAAAAAAABAAAAAAAAAANrZXkAAAAH0AAAAAhQcmljZUtleQAAAAEAAAPoAAAH0AAAAAtBc3NldE9yYWNsZQA=",
+    "AAAAAAAAAAAAAAAGcHJpY2VzAAAAAAABAAAAAAAAAARrZXlzAAAD6gAAB9AAAAAIUHJpY2VLZXkAAAABAAAD7AAAB9AAAAAIUHJpY2VLZXkAAAfQAAAADFByaWNlRmVlZFJhdw==",
+    "AAAAAAAAAAAAAAAGcXVvdGVzAAAAAAABAAAAAAAAAARrZXlzAAAD6gAAB9AAAAAIUHJpY2VLZXkAAAABAAAD7AAAB9AAAAAIUHJpY2VLZXkAAAfQAAAAC1ByaWNlU3RhdHVzAA==",
+    "AAAAAAAAAAAAAAAHdXBncmFkZQAAAAABAAAAAAAAAA1uZXdfd2FzbV9oYXNoAAAAAAAD7gAAACAAAAAA",
+    "AAAAAAAAAAAAAAAJZ2V0X293bmVyAAAAAAAAAAAAAAEAAAPoAAAAEw==",
+    "AAAAAAAAAAAAAAAKc2V0X29yYWNsZQAAAAAAAgAAAAAAAAADa2V5AAAAB9AAAAAIUHJpY2VLZXkAAAAAAAAABm9yYWNsZQAAAAAH0AAAAAtBc3NldE9yYWNsZQAAAAAA",
+    "AAAAAAAAAAAAAAAMcHJpY2Vfc3ByZWFkAAAAAQAAAAAAAAADa2V5AAAAB9AAAAAIUHJpY2VLZXkAAAABAAAD7QAAAAIAAAALAAAACw==",
+    "AAAAAAAAAAAAAAANX19jb25zdHJ1Y3RvcgAAAAAAAAEAAAAAAAAABW93bmVyAAAAAAAAEwAAAAA=",
+    "AAAAAAAAAAAAAAANc2V0X3RvbGVyYW5jZQAAAAAAAAIAAAAAAAAAA2tleQAAAAfQAAAACFByaWNlS2V5AAAAAAAAAAl0b2xlcmFuY2UAAAAAAAfQAAAAD09yYWNsZVRvbGVyYW5jZQAAAAAA",
+    "AAAAAAAAAAAAAAAPc2V0X3Nhbml0eV9iYW5kAAAAAAMAAAAAAAAAA2tleQAAAAfQAAAACFByaWNlS2V5AAAAAAAAAAdtaW5fd2FkAAAAAAsAAAAAAAAAB21heF93YWQAAAAACwAAAAA=",
+    "AAAABQAAAAAAAAAAAAAAFlVwZGF0ZUFzc2V0T3JhY2xlRXZlbnQAAAAAAAIAAAAGY29uZmlnAAAAAAAMYXNzZXRfb3JhY2xlAAAAAgAAAAAAAAADa2V5AAAAB9AAAAAIUHJpY2VLZXkAAAAAAAAAAAAAAAZvcmFjbGUAAAAAB9AAAAALQXNzZXRPcmFjbGUAAAAAAAAAAAI=",
+    "AAAAAgAAAAAAAAAAAAAACFByaWNlS2V5AAAAAgAAAAEAAAAAAAAABVRva2VuAAAAAAAAAQAAABMAAAABAAAAAAAAAANSZWYAAAAAAQAAABE=",
+    "AAAAAgAAAAAAAAAAAAAACkZlZWROYXR1cmUAAAAAAAIAAAAAAAAAAAAAAAZNYXJrZXQAAAAAAAAAAAAAAAAAC0Z1bmRhbWVudGFsAA==",
+    "AAAAAQAAAAAAAAAAAAAACkZlZWRTb3VyY2UAAAAAAAMAAAAAAAAACGRlY2ltYWxzAAAABAAAAAAAAAARbWF4X3N0YWxlX3NlY29uZHMAAAAAAAAGAAAAAAAAAAhwcm92aWRlcgAAB9AAAAALUHJvdmlkZXJSZWYA",
+    "AAAAAQAAAAAAAAAAAAAAC0Fzc2V0T3JhY2xlAAAAAAcAAAAAAAAADmFzc2V0X2RlY2ltYWxzAAAAAAAEAAAAAAAAAAxpbmRlcGVuZGVuY2UAAAfQAAAAEkluZGVwZW5kZW5jZVBvbGljeQAAAAAAAAAAABdtYXhfcHJpY2Vfc3RhbGVfc2Vjb25kcwAAAAAGAAAAAAAAABRtYXhfc2FuaXR5X3ByaWNlX3dhZAAAAAsAAAAAAAAAFG1pbl9zYW5pdHlfcHJpY2Vfd2FkAAAACwAAAAAAAAAHc291cmNlcwAAAAPqAAAH0AAAAAtQcmljZVNvdXJjZQAAAAAAAAAACXRvbGVyYW5jZQAAAAAAB9AAAAAPT3JhY2xlVG9sZXJhbmNlAA==",
+    "AAAAAgAAAAAAAAAAAAAAC1ByaWNlU291cmNlAAAAAAUAAAABAAAAAAAAAARGZWVkAAAAAQAAB9AAAAAKRmVlZFNvdXJjZQAAAAAAAQAAAAAAAAAGU2NhbGVkAAAAAAABAAAH0AAAAAxTY2FsZWRTb3VyY2UAAAABAAAAAAAAAApBcXVhcml1c0xwAAAAAAABAAAH0AAAABBBcXVhcml1c0xwU291cmNlAAAAAQAAAAAAAAAQQXF1YXJpdXNTdGFibGVMcAAAAAEAAAfQAAAAEEFxdWFyaXVzTHBTb3VyY2UAAAABAAAAAAAAAA1DdXJ2ZVN0YWJsZUxwAAAAAAAAAQAAB9AAAAATQ3VydmVTdGFibGVMcFNvdXJjZQA=",
+    "AAAAAgAAAAAAAAAAAAAAC1Byb3ZpZGVyUmVmAAAAAAQAAAABAAAAAAAAAAlSZWZsZWN0b3IAAAAAAAABAAAH0AAAABBSZWZsZWN0b3JGZWVkUmVmAAAAAQAAAAAAAAAIUmVkU3RvbmUAAAABAAAH0AAAAAxNdWx0aUZlZWRSZWYAAAABAAAAAAAAAAVYb3hubwAAAAAAAAEAAAfQAAAADE11bHRpRmVlZFJlZgAAAAEAAAAAAAAACUNoYWlubGluawAAAAAAAAEAAAfQAAAAEENoYWlubGlua0ZlZWRSZWY=",
+    "AAAAAQAAAAAAAAAAAAAADE11bHRpRmVlZFJlZgAAAAMAAAAAAAAACGNvbnRyYWN0AAAAEwAAAAAAAAAHZmVlZF9pZAAAAAAQAAAAAAAAAAZuYXR1cmUAAAAAB9AAAAAKRmVlZE5hdHVyZQAA",
+    "AAAAAQAAAAAAAAAAAAAADFNjYWxlZFNvdXJjZQAAAAQAAAAAAAAABmZhY3RvcgAAAAAH0AAAAApGZWVkU291cmNlAAAAAAAAAAAADm1heF9mYWN0b3Jfd2FkAAAAAAALAAAAAAAAAA5taW5fZmFjdG9yX3dhZAAAAAAACwAAAAAAAAAFcXVvdGUAAAAAAAfQAAAACFByaWNlS2V5",
+    "AAAAAQAAAAAAAAAAAAAAEEFxdWFyaXVzTHBTb3VyY2UAAAAIAAAAAAAAAAVrZXlfYQAAAAAAB9AAAAAIUHJpY2VLZXkAAAAAAAAABWtleV9iAAAAAAAH0AAAAAhQcmljZUtleQAAAAAAAAASbWluX3Bvb2xfdmFsdWVfd2FkAAAAAAALAAAAAAAAAARwb29sAAAAEwAAAAAAAAAScmVzZXJ2ZV9hX2RlY2ltYWxzAAAAAAAEAAAAAAAAABJyZXNlcnZlX2JfZGVjaW1hbHMAAAAAAAQAAAAAAAAAB3Rva2VuX2EAAAAAEwAAAAAAAAAHdG9rZW5fYgAAAAAT",
+    "AAAAAQAAAAAAAAAAAAAAEENoYWlubGlua0ZlZWRSZWYAAAACAAAAAAAAAAhjb250cmFjdAAAABMAAAAAAAAAB2RhdGFfaWQAAAAD7gAAACA=",
+    "AAAAAQAAAAAAAAAAAAAAEFJlZmxlY3RvckZlZWRSZWYAAAADAAAAAAAAAAVhc3NldAAAAAAAB9AAAAAOT3JhY2xlQXNzZXRSZWYAAAAAAAAAAAAIY29udHJhY3QAAAATAAAAAAAAAAlyZWFkX21vZGUAAAAAAAfQAAAADk9yYWNsZVJlYWRNb2RlAAA=",
+    "AAAAAgAAAAAAAAAAAAAAEkluZGVwZW5kZW5jZVBvbGljeQAAAAAAAgAAAAAAAAAAAAAAD1JlcXVpcmVEaXNqb2ludAAAAAABAAAAAAAAAAtBbGxvd1NoYXJlZAAAAAABAAAD6gAAABM=",
+    "AAAAAQAAAAAAAAAAAAAAE0N1cnZlU3RhYmxlTHBTb3VyY2UAAAAABAAAAAAAAAAFY29pbnMAAAAAAAPqAAAAEwAAAAAAAAASbWluX3Bvb2xfdmFsdWVfd2FkAAAAAAALAAAAAAAAAARwb29sAAAAEwAAAAAAAAAJd2FzbV9oYXNoAAAAAAAD7gAAACA=",
+    "AAAAAQAAAAAAAAAAAAAAC1ByaWNlU3RhdHVzAAAAAAgAAAAAAAAACWRldmlhdGlvbgAAAAAAAAEAAAAAAAAACmVycm9yX2NvZGUAAAAAA+gAAAAEAAAAAAAAAAlmaW5hbF93YWQAAAAAAAALAAAAAAAAAA9wcmljZV90aW1lc3RhbXAAAAAABgAAAAAAAAALcHJpbWFyeV93YWQAAAAACwAAAAAAAAANc2Vjb25kYXJ5X3dhZAAAAAAAAAsAAAAAAAAABXN0YWxlAAAAAAAAAQAAAAAAAAAFdmFsaWQAAAAAAAAB",
+    "AAAAAQAAAAAAAAAAAAAADFByaWNlRmVlZFJhdwAAAAMAAAAAAAAADmFzc2V0X2RlY2ltYWxzAAAAAAAEAAAAAAAAAAlwcmljZV93YWQAAAAAAAALAAAAAAAAAAl0aW1lc3RhbXAAAAAAAAAG",
+    "AAAAAgAAAAAAAAAAAAAADk9yYWNsZUFzc2V0UmVmAAAAAAADAAAAAQAAAAAAAAAHU3RlbGxhcgAAAAABAAAAEwAAAAEAAAAAAAAABlN5bWJvbAAAAAAAAQAAABEAAAABAAAAAAAAAAZTdHJpbmcAAAAAAAEAAAAQ",
+    "AAAAAgAAAAAAAAAAAAAADk9yYWNsZVJlYWRNb2RlAAAAAAACAAAAAAAAAAAAAAAEU3BvdAAAAAEAAAAAAAAABFR3YXAAAAABAAAABA==",
+    "AAAAAQAAAAAAAAAAAAAAD09yYWNsZVRvbGVyYW5jZQAAAAACAAAAAAAAAA9sb3dlcl9yYXRpb19icHMAAAAABAAAAAAAAAAPdXBwZXJfcmF0aW9fYnBzAAAAAAQ=",
+    "AAAABQAAAAAAAAAAAAAAGk93bmVyc2hpcFRyYW5zZmVyQ29tcGxldGVkAAAAAAABAAAAHG93bmVyc2hpcF90cmFuc2Zlcl9jb21wbGV0ZWQAAAABAAAAAAAAAAluZXdfb3duZXIAAAAAAAATAAAAAAAAAAI="
+  ]
+}
