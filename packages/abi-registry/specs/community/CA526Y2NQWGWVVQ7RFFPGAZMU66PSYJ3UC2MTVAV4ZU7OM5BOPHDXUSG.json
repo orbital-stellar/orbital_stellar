@@ -1,0 +1,326 @@
+{
+  "version": "0.0.0",
+  "name": "RedStone MultiFeed Adapter",
+  "description": "RedStone MultiFeed adapter on Stellar mainnet. Stores every mainnet MultiFeed price pushed by RedStone relayers; per-asset price-feed contracts read from it. XOXNO Lending lists this contract as its RedStone Adapter.",
+  "contractId": "CA526Y2NQWGWVVQ7RFFPGAZMU66PSYJ3UC2MTVAV4ZU7OM5BOPHDXUSG",
+  "network": "mainnet",
+  "functions": [
+    {
+      "name": "init",
+      "params": [
+        {
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": "void",
+        "err": "error"
+      }
+    },
+    {
+      "name": "upgrade",
+      "params": [
+        {
+          "name": "new_wasm_hash",
+          "type": {
+            "type": "bytes_n",
+            "size": 32
+          }
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": "void",
+        "err": "error"
+      }
+    },
+    {
+      "name": "get_prices",
+      "params": [
+        {
+          "name": "feed_ids",
+          "type": {
+            "type": "vec",
+            "item": "string"
+          }
+        },
+        {
+          "name": "payload",
+          "type": "bytes"
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": {
+          "type": "tuple",
+          "elements": [
+            "u64",
+            {
+              "type": "vec",
+              "item": "u256"
+            }
+          ]
+        },
+        "err": "error"
+      }
+    },
+    {
+      "name": "read_prices",
+      "params": [
+        {
+          "name": "feed_ids",
+          "type": {
+            "type": "vec",
+            "item": "string"
+          }
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": {
+          "type": "vec",
+          "item": "u256"
+        },
+        "err": "error"
+      }
+    },
+    {
+      "name": "change_owner",
+      "params": [
+        {
+          "name": "new_owner",
+          "type": "address"
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": "void",
+        "err": "error"
+      }
+    },
+    {
+      "name": "write_prices",
+      "params": [
+        {
+          "name": "updater",
+          "type": "address"
+        },
+        {
+          "name": "feed_ids",
+          "type": {
+            "type": "vec",
+            "item": "string"
+          }
+        },
+        {
+          "name": "payload",
+          "type": "bytes"
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": "void",
+        "err": "error"
+      }
+    },
+    {
+      "name": "read_timestamp",
+      "params": [
+        {
+          "name": "feed_id",
+          "type": "string"
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": "u64",
+        "err": "error"
+      }
+    },
+    {
+      "name": "read_price_data",
+      "params": [
+        {
+          "name": "feed_ids",
+          "type": {
+            "type": "vec",
+            "item": "string"
+          }
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": {
+          "type": "vec",
+          "item": {
+            "type": "named",
+            "name": "PriceData"
+          }
+        },
+        "err": "error"
+      }
+    },
+    {
+      "name": "accept_ownership",
+      "params": [],
+      "returns": {
+        "type": "result",
+        "ok": "void",
+        "err": "error"
+      }
+    },
+    {
+      "name": "check_price_data",
+      "params": [
+        {
+          "name": "price_data",
+          "type": {
+            "type": "named",
+            "name": "PriceData"
+          }
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": {
+          "type": "named",
+          "name": "PriceData"
+        },
+        "err": "error"
+      }
+    },
+    {
+      "name": "read_price_history",
+      "params": [
+        {
+          "name": "feed_id",
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "type": "u32"
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": {
+          "type": "vec",
+          "item": {
+            "type": "named",
+            "name": "PriceData"
+          }
+        },
+        "err": "error"
+      }
+    },
+    {
+      "name": "unique_signer_threshold",
+      "params": [],
+      "returns": "u64"
+    },
+    {
+      "name": "read_price_data_for_feed",
+      "params": [
+        {
+          "name": "feed_id",
+          "type": "string"
+        }
+      ],
+      "returns": {
+        "type": "result",
+        "ok": {
+          "type": "named",
+          "name": "PriceData"
+        },
+        "err": "error"
+      }
+    },
+    {
+      "name": "cancel_ownership_transfer",
+      "params": [],
+      "returns": {
+        "type": "result",
+        "ok": "void",
+        "err": "error"
+      }
+    }
+  ],
+  "events": [],
+  "types": {
+    "PriceDataStorage": {
+      "kind": "struct",
+      "name": "PriceDataStorage",
+      "fields": [
+        {
+          "name": "price_data",
+          "type": {
+            "type": "vec",
+            "item": {
+              "type": "named",
+              "name": "PriceData"
+            }
+          }
+        }
+      ]
+    },
+    "WritePrices": {
+      "kind": "struct",
+      "name": "WritePrices",
+      "fields": [
+        {
+          "name": "updated_feeds",
+          "type": {
+            "type": "vec",
+            "item": {
+              "type": "named",
+              "name": "PriceData"
+            }
+          }
+        },
+        {
+          "name": "updater",
+          "type": "address"
+        }
+      ]
+    },
+    "PriceData": {
+      "kind": "struct",
+      "name": "PriceData",
+      "fields": [
+        {
+          "name": "package_timestamp",
+          "type": "u64"
+        },
+        {
+          "name": "price",
+          "type": "u256"
+        },
+        {
+          "name": "write_timestamp",
+          "type": "u64"
+        }
+      ]
+    }
+  },
+  "xdrEntries": [
+    "AAAAAQAAAAAAAAAAAAAAEFByaWNlRGF0YVN0b3JhZ2UAAAABAAAAAAAAAApwcmljZV9kYXRhAAAAAAPqAAAH0AAAAAlQcmljZURhdGEAAAA=",
+    "AAAAAAAAAAAAAAAEaW5pdAAAAAEAAAAAAAAABW93bmVyAAAAAAAAEwAAAAEAAAPpAAAAAgAAAAM=",
+    "AAAAAAAAAAAAAAAHdXBncmFkZQAAAAABAAAAAAAAAA1uZXdfd2FzbV9oYXNoAAAAAAAD7gAAACAAAAABAAAD6QAAAAIAAAAD",
+    "AAAAAAAAAAAAAAAKZ2V0X3ByaWNlcwAAAAAAAgAAAAAAAAAIZmVlZF9pZHMAAAPqAAAAEAAAAAAAAAAHcGF5bG9hZAAAAAAOAAAAAQAAA+kAAAPtAAAAAgAAAAYAAAPqAAAADAAAAAM=",
+    "AAAAAAAAAAAAAAALcmVhZF9wcmljZXMAAAAAAQAAAAAAAAAIZmVlZF9pZHMAAAPqAAAAEAAAAAEAAAPpAAAD6gAAAAwAAAAD",
+    "AAAAAAAAAAAAAAAMY2hhbmdlX293bmVyAAAAAQAAAAAAAAAJbmV3X293bmVyAAAAAAAAEwAAAAEAAAPpAAAAAgAAAAM=",
+    "AAAAAAAAAAAAAAAMd3JpdGVfcHJpY2VzAAAAAwAAAAAAAAAHdXBkYXRlcgAAAAATAAAAAAAAAAhmZWVkX2lkcwAAA+oAAAAQAAAAAAAAAAdwYXlsb2FkAAAAAA4AAAABAAAD6QAAAAIAAAAD",
+    "AAAAAAAAAAAAAAAOcmVhZF90aW1lc3RhbXAAAAAAAAEAAAAAAAAAB2ZlZWRfaWQAAAAAEAAAAAEAAAPpAAAABgAAAAM=",
+    "AAAAAAAAAAAAAAAPcmVhZF9wcmljZV9kYXRhAAAAAAEAAAAAAAAACGZlZWRfaWRzAAAD6gAAABAAAAABAAAD6QAAA+oAAAfQAAAACVByaWNlRGF0YQAAAAAAAAM=",
+    "AAAAAAAAAAAAAAAQYWNjZXB0X293bmVyc2hpcAAAAAAAAAABAAAD6QAAAAIAAAAD",
+    "AAAAAAAAAAAAAAAQY2hlY2tfcHJpY2VfZGF0YQAAAAEAAAAAAAAACnByaWNlX2RhdGEAAAAAB9AAAAAJUHJpY2VEYXRhAAAAAAAAAQAAA+kAAAfQAAAACVByaWNlRGF0YQAAAAAAAAM=",
+    "AAAAAAAAAAAAAAAScmVhZF9wcmljZV9oaXN0b3J5AAAAAAACAAAAAAAAAAdmZWVkX2lkAAAAABAAAAAAAAAABWxpbWl0AAAAAAAABAAAAAEAAAPpAAAD6gAAB9AAAAAJUHJpY2VEYXRhAAAAAAAAAw==",
+    "AAAAAAAAAAAAAAAXdW5pcXVlX3NpZ25lcl90aHJlc2hvbGQAAAAAAAAAAAEAAAAG",
+    "AAAAAAAAAAAAAAAYcmVhZF9wcmljZV9kYXRhX2Zvcl9mZWVkAAAAAQAAAAAAAAAHZmVlZF9pZAAAAAAQAAAAAQAAA+kAAAfQAAAACVByaWNlRGF0YQAAAAAAAAM=",
+    "AAAAAAAAAAAAAAAZY2FuY2VsX293bmVyc2hpcF90cmFuc2ZlcgAAAAAAAAAAAAABAAAD6QAAAAIAAAAD",
+    "AAAAAQAAAAAAAAAAAAAAC1dyaXRlUHJpY2VzAAAAAAIAAAAAAAAADXVwZGF0ZWRfZmVlZHMAAAAAAAPqAAAH0AAAAAlQcmljZURhdGEAAAAAAAAAAAAAB3VwZGF0ZXIAAAAAEw==",
+    "AAAAAQAAAAAAAAAAAAAACVByaWNlRGF0YQAAAAAAAAMAAAAAAAAAEXBhY2thZ2VfdGltZXN0YW1wAAAAAAAABgAAAAAAAAAFcHJpY2UAAAAAAAAMAAAAAAAAAA93cml0ZV90aW1lc3RhbXAAAAAABg=="
+  ]
+}

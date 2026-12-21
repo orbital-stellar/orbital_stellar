@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/@orbital-stellar/pulse-core?style=flat-square&logo=npm&label=pulse-core)](https://www.npmjs.com/package/@orbital-stellar/pulse-core)
 [![License: MIT](https://img.shields.io/github/license/orbital-stellar/orbital_stellar?style=flat-square)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/orbital-stellar/orbital_stellar/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/orbital-stellar/orbital_stellar/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-≥67%25-brightgreen?style=flat-square)](https://github.com/orbital-stellar/orbital_stellar/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-thresholds%20enforced%20in%20CI-brightgreen?style=flat-square)](.github/workflows/ci.yml)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/orbital-stellar/orbital_stellar/codeql.yml?branch=main&style=flat-square&label=codeql)](https://github.com/orbital-stellar/orbital_stellar/actions/workflows/codeql.yml)
 [![TypeScript](https://img.shields.io/badge/typescript-strict-3178c6?style=flat-square&logo=typescript)](tsconfig.base.json)
 [![Node](https://img.shields.io/badge/node-20%20%7C%2022-339933?style=flat-square&logo=node.js)](.github/workflows/ci.yml)
@@ -113,6 +113,18 @@ For how this sits against SEP-48, the official JS SDK, Mercury and the other Ste
 | `vault` | placeholder crate, not a contract | - |
 
 The testnet `registry` holds four published specs - USD Coin (USDC), Euro Coin (EURC), Aquarius (AQUA) and the native asset wrapper (XLM SAC). [`contracts/deployed.testnet.json`](contracts/deployed.testnet.json) is the source of record for every contract ID, WASM hash and published spec hash. Nothing is deployed to mainnet; see [`docs/mainnet-deployment.md`](docs/mainnet-deployment.md).
+
+### Hosted site
+
+Reference Next.js app in [`apps/web`](apps/web) (deployed at `https://stellar-orbital-dev.vercel.app`; status below reflects `main`):
+
+| Surface | Where | Notes |
+|---|---|---|
+| Live address stream (`/`) | hosted | Subscribes to live Horizon/Soroban events for a Stellar address via the reference SSE route |
+| Contract playground (`/demo/contracts`) | hosted | Decodes contract events; the "Fire test event" button requires `DEMO_EMITTER_CONTRACT_ID` and `DEMO_EMITTER_SECRET` configured in the hosting environment |
+| Registry explorer (`/registry`, `/explore`) | hosted | Browses bundled, community, and on-chain testnet registry specs |
+| Hosted read API (`/api/v1/registry/*`) | `main` only | Routes (`spec`, `taxonomy`, `labels`, `health`, `openapi.json`) exist in [`apps/web/app/api/v1/registry/`](apps/web/app/api/v1/registry); production hosted-registry serving is still outstanding in Phase 2 |
+| Worker scorecards (`/workers`) | hosted | Renders seeded sample data ([`apps/web/lib/workers.ts`](apps/web/lib/workers.ts)), not live production worker telemetry |
 
 ---
 
@@ -377,7 +389,7 @@ Two paths:
 - **Phase 1 - Production SDK** - the SDK surface, Soroban + CAP-67 ingestion, cursor persistence, durable queues, `STABILITY.md` and the three starters are done. Outstanding: the `v1.0.0` tag.
 - **Phase 2 - The Decoding Standard** - in progress. Shipped: the testnet registry, `orbital codegen` (used by all three starters), the SEP draft, the taxonomy format, open data, attestation envelope v1 and 39 verified mainnet schemas, re-verified in CI. Outstanding: submitting the SEP to `stellar/stellar-protocol`, the hosted registry serving reads in production, and a mainnet registry deploy.
 - **Phase 3 - Anchor Events** - `anchor-sdk` shipped on npm; lifecycle taxonomy and design partners next.
-- **Phase 4 - Workers** - W0-W3 shipped in `worker-core`; W4 (custodial vault, latency tier) dropped.
+- **Phase 4 - Workers** - W0-W2 shipped in `worker-core`; W3 is awaiting counterparty sign-off ([`docs/worker-entry-gate.md`](docs/worker-entry-gate.md)); W4 (custodial vault, latency tier) dropped.
 
 Release gates, per-wave checklists and what's explicitly frozen out of scope are in [`ROADMAP.md`](ROADMAP.md).
 

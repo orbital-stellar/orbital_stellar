@@ -68,6 +68,7 @@ export const FOOTER_PRODUCT_LINKS: NavLink[] = [
   { label: "Live demo", href: "/demo/contracts" },
   { label: "Starters", href: "/starters" },
   { label: "Changelog", href: "/changelog" },
+  { label: "Status", href: "/status" },
 ];
 
 /**

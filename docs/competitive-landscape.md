@@ -104,13 +104,29 @@ contract path, not hosted convenience.
 
 ## 3. Allium (SDF-contracted)
 
-Under contract with the Stellar Development Foundation to build indexing tools,
-with a target launch of Q1 2026 ([Stellar Docs - Indexers][indexers]).
+Allium has launched its Stellar data tables (checked 2026-12-17). Its public
+documentation now lists:
 
-**Consequence for Orbital.** SDF is funding a data layer. Any Orbital
-positioning that assumes "SDF needs someone to solve indexing" is out of date.
-Positioning should assume the commodity data layer is covered and compete above
-it - on semantics and verification, not on ingestion.
+- **Raw mainnet events (`stellar.raw.events`)**, marked Production-Ready,
+  storing `topics` and `data` as raw SCVal payloads without per-contract ABI
+  decoding ([Allium Stellar raw events][allium-raw-events]).
+- **Raw testnet events (`stellar_testnet.raw.events`)** with the same raw SCVal
+  layout ([Allium Stellar testnet raw events][allium-testnet-events]).
+- **Curated DEX trades (`stellar.dex.trades`)**, a cross-protocol semantic table
+  exposing normalized `project`, `protocol`, token, and USD columns — currently
+  naming Soroswap on that page ([Allium Stellar DEX trades][allium-dex-trades]).
+
+**What Allium does not cover** (not found in Allium docs on 2026-12-17): an open,
+community-editable event taxonomy or schema registry; real-time push / webhook
+delivery to application backends; and curated lending or liquidation tables
+(e.g. Blend, Slender, XOXNO).
+
+**Consequence for Orbital.** SDF's funded warehouse data layer is now live, and
+Allium's `stellar.dex.trades` proves there is demand for cross-protocol semantic
+tables — though Allium's version is closed, warehouse-only, and narrow in
+protocol coverage. Orbital should treat raw ingestion and batch SQL analytics as
+covered, and compete on **open, self-hostable, real-time** cross-contract
+semantics and chain-derived verification.
 
 ---
 
@@ -137,10 +153,13 @@ That is the worker layer's verification engine (#1049), and it is only possible
 because the event-decoding layer exists underneath it. It is the one component
 that cannot be copied without also building everything below it.
 
-**A semantic layer across contracts.** SEP-48 §G4, by SDF's own framing, leaves
-this open. Mapping many contracts' differently-named events onto shared concepts
-(`swap.executed`, `loan.liquidated`) is the registry's durable value, distinct
-from schema storage that SEP-48 now handles.
+**An open, real-time semantic layer across contracts.** SEP-48 §G4, by SDF's own
+framing, leaves this open. Allium's `stellar.dex.trades` now occupies a narrow,
+closed, warehouse-only slice of cross-protocol semantics (Soroswap DEX trades),
+but an open, community-maintained taxonomy mapping many protocols' events
+(`swap.executed`, `loan.liquidated`, `bridge.transfer.sent`) for real-time
+application consumption remains Orbital's durable value, distinct from schema
+storage that SEP-48 now handles.
 
 Both are **incomplete**. Verification depends on the vault contract (#1068),
 which is a placeholder. The semantic resolver is #909, partly built. The
@@ -154,7 +173,7 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 | --- | --- | --- |
 | SEP-48 adoption rate | Determines how fast the registry's fallback market shrinks | [sep-0048.md][sep48] |
 | js-stellar-sdk event API surface | May absorb more of `pulse-core` | [js-stellar-sdk releases][sdkrel] |
-| Allium launch | Changes the funded-competitor picture | [Indexers overview][indexers] |
+| Allium curated table coverage | Expands the closed warehouse semantic surface beyond Soroswap DEX trades | [Allium Stellar DEX trades][allium-dex-trades] |
 | Mercury pricing/free tier | Determines whether self-hosting has a cost argument | [mercurydata.app][mercury] |
 
 [sep48]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0048.md
@@ -167,3 +186,6 @@ uncontested ground is real but currently unoccupied, including by Orbital.
 [mercury]: https://mercurydata.app/
 [retroshades]: https://docs.mercurydata.app/retroshades/introduction-to-retroshades
 [indexers]: https://developers.stellar.org/docs/data/indexers
+[allium-raw-events]: https://docs.allium.so/historical-data/supported-blockchains/other-ecosystems/stellar/raw/events
+[allium-testnet-events]: https://docs.allium.so/historical-data/supported-blockchains/other-ecosystems/stellar_testnet/raw/events
+[allium-dex-trades]: https://docs.allium.so/historical-data/supported-blockchains/other-ecosystems/stellar/dex/trades

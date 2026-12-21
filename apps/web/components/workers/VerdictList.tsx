@@ -75,14 +75,18 @@ export function VerdictList({ verdicts }: { verdicts: OperatorVerdict[] }) {
             </div>
 
             <div style={{ textAlign: "right" }}>
-              <a
-                href={stellarExpertTxUrl(v.txHash)}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--accent)", textDecoration: "none" }}
-              >
-                tx ↗
-              </a>
+              {v.txHash === null ? (
+                <span style={{ color: "var(--muted2)" }}>sample</span>
+              ) : (
+                <a
+                  href={stellarExpertTxUrl(v.txHash)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "var(--accent)", textDecoration: "none" }}
+                >
+                  tx ↗
+                </a>
+              )}
             </div>
           </div>
         );
