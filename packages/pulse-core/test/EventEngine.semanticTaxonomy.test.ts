@@ -165,4 +165,86 @@ describe("EventEngine - semantic taxonomy wiring (#909)", () => {
 
     expect(events[0]!.semantic?.name).toBe(expected);
   });
+
+  it("resolves a network-scoped entry matching the engine's network", () => {
+    const entry: TaxonomyEntry = {
+      id: "test-networked",
+      version: "1.0.0",
+      name: "asset.deposited",
+      title: "Test networked deposit",
+      description: "A contract-scoped entry scoped to testnet.",
+      match: {
+        topics: [
+          { kind: "symbol", symbol: "transfer" },
+          { kind: "any", type: "address" },
+          { kind: "any", type: "address" },
+        ],
+      },
+      scope: { kind: "contract", contractIds: [SAC], networks: ["testnet"] },
+      provenance: {
+        submittedBy: "@test",
+        submittedAt: "2026-01-01T00:00:00Z",
+        sources: ["https://example.org"],
+      },
+    };
+    const { engine, simulateRecord } = buildEngine([entry]);
+    const event = deliveredEvent(engine, simulateRecord, makeEmittedRecord());
+
+    expect(event?.semantic?.name).toBe("asset.deposited");
+    expect(event?.semantic?.scope).toBe("contract");
+  });
+
+  it("leaves semantic unset for a network-scoped entry on another network", () => {
+    const entry: TaxonomyEntry = {
+      id: "test-networked",
+      version: "1.0.0",
+      name: "asset.deposited",
+      title: "Test networked deposit",
+      description: "A contract-scoped entry scoped to mainnet.",
+      match: {
+        topics: [
+          { kind: "symbol", symbol: "transfer" },
+          { kind: "any", type: "address" },
+          { kind: "any", type: "address" },
+        ],
+      },
+      scope: { kind: "contract", contractIds: [SAC], networks: ["mainnet"] },
+      provenance: {
+        submittedBy: "@test",
+        submittedAt: "2026-01-01T00:00:00Z",
+        sources: ["https://example.org"],
+      },
+    };
+    const { engine, simulateRecord } = buildEngine([entry]);
+    const event = deliveredEvent(engine, simulateRecord, makeEmittedRecord());
+
+    expect(event?.semantic).toBeUndefined();
+  });
+
+  it("resolves an entry with no networks on any engine", () => {
+    const entry: TaxonomyEntry = {
+      id: "test-unscoped",
+      version: "1.0.0",
+      name: "asset.deposited",
+      title: "Test unscoped deposit",
+      description: "A contract-scoped entry with no network restriction.",
+      match: {
+        topics: [
+          { kind: "symbol", symbol: "transfer" },
+          { kind: "any", type: "address" },
+          { kind: "any", type: "address" },
+        ],
+      },
+      scope: { kind: "contract", contractIds: [SAC] },
+      provenance: {
+        submittedBy: "@test",
+        submittedAt: "2026-01-01T00:00:00Z",
+        sources: ["https://example.org"],
+      },
+    };
+    const { engine, simulateRecord } = buildEngine([entry]);
+    const event = deliveredEvent(engine, simulateRecord, makeEmittedRecord());
+
+    expect(event?.semantic?.name).toBe("asset.deposited");
+  });
 });

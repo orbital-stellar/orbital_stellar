@@ -19,7 +19,9 @@ import { NETWORK_PASSPHRASES } from "./index.js";
 /** Thrown when a signing key would be used against mainnet from a demo or CI path. */
 export class MainnetSecretInRestrictedPathError extends Error {
   constructor(
+    /** Environment variable name of the signing secret that was refused (passed via `AssertRestrictedSecretOptions.secretName`). */
     public readonly secretName: string,
+    /** Restricted execution path (`"demo"` or `"ci"`) in which mainnet signing was blocked. */
     public readonly context: SecretPolicyContext,
   ) {
     super(

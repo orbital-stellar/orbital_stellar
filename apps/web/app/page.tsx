@@ -7,12 +7,13 @@ import HowItWorks from '@/components/HowItWorks'
 import SDKEcosystem from '@/components/SDKEcosystem'
 import Footer from '@/components/Footer'
 import Link from 'next/link';
+import { SITE_SDK_VERSION } from '@/lib/siteVersion';
 
 export default function Home() {
   return (
     <>
       <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-4 text-center">
-        <Link href="/changelog" className="underline font-medium">Latest: v0.1.0 → what's new?</Link>
+        <Link href="/changelog" className="underline font-medium">Latest: v{SITE_SDK_VERSION} → what's new?</Link>
       </div>
       <Nav />
       <main>

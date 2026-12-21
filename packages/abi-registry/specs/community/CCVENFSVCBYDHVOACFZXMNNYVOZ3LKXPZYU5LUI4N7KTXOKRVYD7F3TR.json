@@ -1,0 +1,230 @@
+{
+  "contractId": "CCVENFSVCBYDHVOACFZXMNNYVOZ3LKXPZYU5LUI4N7KTXOKRVYD7F3TR",
+  "description": "XOXNO swap aggregator router contract on Stellar mainnet. Routes swaps across Stellar DEXs via execute_strategy and powers one-transaction leverage loops, collateral swaps, and debt swaps for XOXNO Lending.",
+  "events": [
+    {
+      "data": [
+        { "name": "sender", "type": "address" },
+        { "name": "token_in", "type": "address" },
+        { "name": "token_out", "type": "address" },
+        { "name": "amount_in", "type": "i128" },
+        { "name": "amount_out", "type": "i128" },
+        { "name": "referral_id", "type": "u64" },
+        { "name": "fee_token", "type": "address" },
+        { "name": "static_fee", "type": "i128" },
+        { "name": "referral_fee", "type": "i128" }
+      ],
+      "name": "SwapEvent",
+      "topics": [
+        { "doc": "Fixed prefix topic, always \"router\".", "name": "event_name", "type": "symbol" },
+        {
+          "doc": "Fixed prefix topic, always \"swap\".",
+          "name": "prefix_topic_1",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "old_owner", "type": "address" },
+        { "name": "new_owner", "type": "address" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "name": "OwnershipTransfer",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"ownership_transfer\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [{ "name": "new_owner", "type": "address" }],
+      "name": "OwnershipTransferCompleted",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"ownership_transfer_completed\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    { "name": "admin", "params": [], "returns": "address" },
+    {
+      "name": "upgrade",
+      "params": [{ "name": "new_wasm_hash", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": "void"
+    },
+    {
+      "name": "referral",
+      "params": [{ "name": "id", "type": "u64" }],
+      "returns": { "inner": { "name": "ReferralConfig", "type": "named" }, "type": "option" }
+    },
+    { "name": "get_owner", "params": [], "returns": { "inner": "address", "type": "option" } },
+    {
+      "name": "add_referral",
+      "params": [
+        { "name": "owner", "type": "address" },
+        { "name": "fee_bps", "type": "u32" },
+        { "name": "protocol_fee_bps", "type": { "inner": "u32", "type": "option" } }
+      ],
+      "returns": "u64"
+    },
+    {
+      "name": "__constructor",
+      "params": [{ "name": "admin", "type": "address" }],
+      "returns": "void"
+    },
+    {
+      "name": "sweep_balance",
+      "params": [
+        { "name": "recipient", "type": "address" },
+        { "name": "tokens", "type": { "item": "address", "type": "vec" } }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "is_whitelisted",
+      "params": [{ "name": "token", "type": "address" }],
+      "returns": "bool"
+    },
+    {
+      "name": "set_static_fee",
+      "params": [{ "name": "fee_bps", "type": "u32" }],
+      "returns": "void"
+    },
+    { "name": "static_fee_bps", "params": [], "returns": "u32" },
+    { "name": "accept_ownership", "params": [], "returns": "void" },
+    {
+      "name": "add_to_whitelist",
+      "params": [{ "name": "token", "type": "address" }],
+      "returns": "void"
+    },
+    {
+      "name": "claim_admin_fees",
+      "params": [
+        { "name": "recipient", "type": "address" },
+        { "name": "tokens", "type": { "item": "address", "type": "vec" } }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "execute_strategy",
+      "params": [
+        { "name": "sender", "type": "address" },
+        { "name": "total_in", "type": "i128" },
+        { "name": "swap_xdr", "type": "bytes" }
+      ],
+      "returns": "i128"
+    },
+    { "name": "referral_counter", "params": [], "returns": "u64" },
+    {
+      "name": "set_referral_fee",
+      "params": [
+        { "name": "id", "type": "u64" },
+        { "name": "fee_bps", "type": "u32" },
+        { "name": "protocol_fee_bps", "type": { "inner": "u32", "type": "option" } }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "admin_fee_balance",
+      "params": [{ "name": "token", "type": "address" }],
+      "returns": "i128"
+    },
+    {
+      "name": "set_referral_owner",
+      "params": [
+        { "name": "id", "type": "u64" },
+        { "name": "new_owner", "type": "address" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "transfer_ownership",
+      "params": [
+        { "name": "new_owner", "type": "address" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "returns": "void"
+    },
+    { "name": "whitelisted_tokens", "params": [], "returns": { "item": "address", "type": "vec" } },
+    {
+      "name": "claim_referral_fees",
+      "params": [
+        { "name": "id", "type": "u64" },
+        { "name": "tokens", "type": { "item": "address", "type": "vec" } }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "set_referral_active",
+      "params": [
+        { "name": "id", "type": "u64" },
+        { "name": "active", "type": "bool" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "referral_fee_balance",
+      "params": [
+        { "name": "id", "type": "u64" },
+        { "name": "token", "type": "address" }
+      ],
+      "returns": "i128"
+    },
+    {
+      "name": "remove_from_whitelist",
+      "params": [{ "name": "token", "type": "address" }],
+      "returns": "void"
+    }
+  ],
+  "name": "XOXNO Swap Aggregator Router",
+  "network": "mainnet",
+  "types": {
+    "ReferralConfig": {
+      "fields": [
+        { "name": "active", "type": "bool" },
+        { "name": "fee_bps", "type": "u32" },
+        { "name": "owner", "type": "address" },
+        { "name": "protocol_fee_bps", "type": { "inner": "u32", "type": "option" } }
+      ],
+      "kind": "struct",
+      "name": "ReferralConfig"
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAAAAAAAAAAAAAFYWRtaW4AAAAAAAAAAAAAAQAAABM=",
+    "AAAAAAAAAAAAAAAHdXBncmFkZQAAAAABAAAAAAAAAA1uZXdfd2FzbV9oYXNoAAAAAAAD7gAAACAAAAAA",
+    "AAAAAAAAAAAAAAAIcmVmZXJyYWwAAAABAAAAAAAAAAJpZAAAAAAABgAAAAEAAAPoAAAH0AAAAA5SZWZlcnJhbENvbmZpZwAA",
+    "AAAAAAAAAAAAAAAJZ2V0X293bmVyAAAAAAAAAAAAAAEAAAPoAAAAEw==",
+    "AAAAAAAAAAAAAAAMYWRkX3JlZmVycmFsAAAAAwAAAAAAAAAFb3duZXIAAAAAAAATAAAAAAAAAAdmZWVfYnBzAAAAAAQAAAAAAAAAEHByb3RvY29sX2ZlZV9icHMAAAPoAAAABAAAAAEAAAAG",
+    "AAAAAAAAAAAAAAANX19jb25zdHJ1Y3RvcgAAAAAAAAEAAAAAAAAABWFkbWluAAAAAAAAEwAAAAA=",
+    "AAAAAAAAAAAAAAANc3dlZXBfYmFsYW5jZQAAAAAAAAIAAAAAAAAACXJlY2lwaWVudAAAAAAAABMAAAAAAAAABnRva2VucwAAAAAD6gAAABMAAAAA",
+    "AAAAAAAAAAAAAAAOaXNfd2hpdGVsaXN0ZWQAAAAAAAEAAAAAAAAABXRva2VuAAAAAAAAEwAAAAEAAAAB",
+    "AAAAAAAAAAAAAAAOc2V0X3N0YXRpY19mZWUAAAAAAAEAAAAAAAAAB2ZlZV9icHMAAAAABAAAAAA=",
+    "AAAAAAAAAAAAAAAOc3RhdGljX2ZlZV9icHMAAAAAAAAAAAABAAAABA==",
+    "AAAAAAAAAAAAAAAQYWNjZXB0X293bmVyc2hpcAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAQYWRkX3RvX3doaXRlbGlzdAAAAAEAAAAAAAAABXRva2VuAAAAAAAAEwAAAAA=",
+    "AAAAAAAAAAAAAAAQY2xhaW1fYWRtaW5fZmVlcwAAAAIAAAAAAAAACXJlY2lwaWVudAAAAAAAABMAAAAAAAAABnRva2VucwAAAAAD6gAAABMAAAAA",
+    "AAAAAAAAAAAAAAAQZXhlY3V0ZV9zdHJhdGVneQAAAAMAAAAAAAAABnNlbmRlcgAAAAAAEwAAAAAAAAAIdG90YWxfaW4AAAALAAAAAAAAAAhzd2FwX3hkcgAAAA4AAAABAAAACw==",
+    "AAAAAAAAAAAAAAAQcmVmZXJyYWxfY291bnRlcgAAAAAAAAABAAAABg==",
+    "AAAAAAAAAAAAAAAQc2V0X3JlZmVycmFsX2ZlZQAAAAMAAAAAAAAAAmlkAAAAAAAGAAAAAAAAAAdmZWVfYnBzAAAAAAQAAAAAAAAAEHByb3RvY29sX2ZlZV9icHMAAAPoAAAABAAAAAA=",
+    "AAAAAAAAAAAAAAARYWRtaW5fZmVlX2JhbGFuY2UAAAAAAAABAAAAAAAAAAV0b2tlbgAAAAAAABMAAAABAAAACw==",
+    "AAAAAAAAAAAAAAASc2V0X3JlZmVycmFsX293bmVyAAAAAAACAAAAAAAAAAJpZAAAAAAABgAAAAAAAAAJbmV3X293bmVyAAAAAAAAEwAAAAA=",
+    "AAAAAAAAAAAAAAASdHJhbnNmZXJfb3duZXJzaGlwAAAAAAACAAAAAAAAAAluZXdfb3duZXIAAAAAAAATAAAAAAAAABFsaXZlX3VudGlsX2xlZGdlcgAAAAAAAAQAAAAA",
+    "AAAAAAAAAAAAAAASd2hpdGVsaXN0ZWRfdG9rZW5zAAAAAAAAAAAAAQAAA+oAAAAT",
+    "AAAAAAAAAAAAAAATY2xhaW1fcmVmZXJyYWxfZmVlcwAAAAACAAAAAAAAAAJpZAAAAAAABgAAAAAAAAAGdG9rZW5zAAAAAAPqAAAAEwAAAAA=",
+    "AAAAAAAAAAAAAAATc2V0X3JlZmVycmFsX2FjdGl2ZQAAAAACAAAAAAAAAAJpZAAAAAAABgAAAAAAAAAGYWN0aXZlAAAAAAABAAAAAA==",
+    "AAAAAAAAAAAAAAAUcmVmZXJyYWxfZmVlX2JhbGFuY2UAAAACAAAAAAAAAAJpZAAAAAAABgAAAAAAAAAFdG9rZW4AAAAAAAATAAAAAQAAAAs=",
+    "AAAAAAAAAAAAAAAVcmVtb3ZlX2Zyb21fd2hpdGVsaXN0AAAAAAAAAQAAAAAAAAAFdG9rZW4AAAAAAAATAAAAAA==",
+    "AAAABQAAAAAAAAAAAAAACVN3YXBFdmVudAAAAAAAAAIAAAAGcm91dGVyAAAAAAAEc3dhcAAAAAkAAAAAAAAABnNlbmRlcgAAAAAAEwAAAAAAAAAAAAAACHRva2VuX2luAAAAEwAAAAAAAAAAAAAACXRva2VuX291dAAAAAAAABMAAAAAAAAAAAAAAAlhbW91bnRfaW4AAAAAAAALAAAAAAAAAAAAAAAKYW1vdW50X291dAAAAAAACwAAAAAAAAAAAAAAC3JlZmVycmFsX2lkAAAAAAYAAAAAAAAAAAAAAAlmZWVfdG9rZW4AAAAAAAATAAAAAAAAAAAAAAAKc3RhdGljX2ZlZQAAAAAACwAAAAAAAAAAAAAADHJlZmVycmFsX2ZlZQAAAAsAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAEU93bmVyc2hpcFRyYW5zZmVyAAAAAAAAAQAAABJvd25lcnNoaXBfdHJhbnNmZXIAAAAAAAMAAAAAAAAACW9sZF9vd25lcgAAAAAAABMAAAAAAAAAAAAAAAluZXdfb3duZXIAAAAAAAATAAAAAAAAAAAAAAARbGl2ZV91bnRpbF9sZWRnZXIAAAAAAAAEAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAGk93bmVyc2hpcFRyYW5zZmVyQ29tcGxldGVkAAAAAAABAAAAHG93bmVyc2hpcF90cmFuc2Zlcl9jb21wbGV0ZWQAAAABAAAAAAAAAAluZXdfb3duZXIAAAAAAAATAAAAAAAAAAI=",
+    "AAAAAQAAAAAAAAAAAAAADlJlZmVycmFsQ29uZmlnAAAAAAAEAAAAAAAAAAZhY3RpdmUAAAAAAAEAAAAAAAAAB2ZlZV9icHMAAAAABAAAAAAAAAAFb3duZXIAAAAAAAATAAAAAAAAABBwcm90b2NvbF9mZWVfYnBzAAAD6AAAAAQ="
+  ]
+}

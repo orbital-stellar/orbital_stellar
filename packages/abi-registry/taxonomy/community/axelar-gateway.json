@@ -1,0 +1,104 @@
+[
+  {
+    "id": "axelar-gateway-contract-called",
+    "version": "1.0.0",
+    "name": "bridge.message.sent",
+    "title": "Axelar Gateway contract called",
+    "description": "Outbound cross-chain message dispatched by the Axelar Gateway on Stellar mainnet.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "contract_called" },
+        { "kind": "any", "type": "address", "doc": "Calling contract address on Stellar." },
+        { "kind": "any", "type": "string", "doc": "Destination chain name." },
+        { "kind": "any", "type": "string", "doc": "Destination address on the remote chain." },
+        { "kind": "any", "type": "bytes", "doc": "Payload hash (32 bytes)." }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "caller": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Calling contract address."
+      },
+      "remote_chain": {
+        "from": "topic",
+        "index": 2,
+        "type": "string",
+        "doc": "Destination chain name."
+      },
+      "remote_address": {
+        "from": "topic",
+        "index": 3,
+        "type": "string",
+        "doc": "Destination address."
+      },
+      "payload_hash": { "from": "topic", "index": 4, "type": "bytes", "doc": "Payload hash." }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CD6VSKXB4HY2DWU7EP2PUIYTBJBJ36LDJXEZN4NSXFYF5YP37DDFX6NF"]
+    },
+    "provenance": {
+      "submittedBy": "@kiikky",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/axelarnetwork/axelar-amplifier-stellar/blob/main/contracts/stellar-axelar-gateway/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/3c77f132adf774d2791ccbcb77570dd2052323031037f22d564ef758999618ad"
+      ]
+    }
+  },
+  {
+    "id": "axelar-gateway-message-approved",
+    "version": "1.0.0",
+    "name": "bridge.message.approved",
+    "title": "Axelar Gateway message approved",
+    "description": "Inbound cross-chain message approved by Axelar validators on Stellar mainnet. Topic 1 is an scvMap (contract_address, message_id, payload_hash, source_address, source_chain); map-topic fields stay unprojected because ParameterMapping reads topics only by index.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "message_approved" },
+        { "kind": "any", "doc": "Message struct encoded as scvMap (resolves with type undefined)." }
+      ],
+      "dataShape": "vec"
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CD6VSKXB4HY2DWU7EP2PUIYTBJBJ36LDJXEZN4NSXFYF5YP37DDFX6NF"]
+    },
+    "provenance": {
+      "submittedBy": "@kiikky",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/axelarnetwork/axelar-amplifier-stellar/blob/main/contracts/stellar-axelar-gateway/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/df13893efd0cf6190f8346c93d4e5dfe0dca215f7439eb6c5a4e080a2e4d2bf1"
+      ]
+    }
+  },
+  {
+    "id": "axelar-gateway-message-executed",
+    "version": "1.0.0",
+    "name": "bridge.message.delivered",
+    "title": "Axelar Gateway message executed",
+    "description": "Inbound cross-chain message executed by the Axelar Gateway on Stellar mainnet. Topic 1 is an scvMap (contract_address, message_id, payload_hash, source_address, source_chain); map-topic fields stay unprojected because ParameterMapping reads topics only by index.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "message_executed" },
+        { "kind": "any", "doc": "Message struct encoded as scvMap (resolves with type undefined)." }
+      ],
+      "dataShape": "vec"
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CD6VSKXB4HY2DWU7EP2PUIYTBJBJ36LDJXEZN4NSXFYF5YP37DDFX6NF"]
+    },
+    "provenance": {
+      "submittedBy": "@kiikky",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/axelarnetwork/axelar-amplifier-stellar/blob/main/contracts/stellar-axelar-gateway/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/04f1f1eb0fc6a29e10ac982d7c216e713e0e353634d8d7a0ad8b3c087add2d4d"
+      ]
+    }
+  }
+]

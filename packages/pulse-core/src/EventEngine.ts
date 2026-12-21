@@ -661,6 +661,7 @@ export class EventEngine {
       topics: rawTopics.map((t) => resolvableTopicFromXdr(String(t))),
       dataShape: EventEngine.sniffDataShape(rawData),
       ...(interfaces ? { interfaces } : {}),
+      network: this.network,
     };
     return this.taxonomyResolver.resolve(event) ?? undefined;
   }
@@ -1374,6 +1375,14 @@ export class EventEngine {
     return { txHash: raw.txHash, index };
   }
 
+  /**
+   * Evaluates the engine's liveness and stream freshness (aggregating across
+   * all sub-engines when running in multi-network mode) and returns whether
+   * the engine is healthy along with any degradation reasons.
+   *
+   * @param thresholdMs - Maximum allowed age in milliseconds since the last
+   *   observed event before the stream is considered stale (default 5 minutes).
+   */
   async healthCheck(thresholdMs = 5 * 60 * 1000): Promise<HealthCheckResult> {
     if (this.networkSources) {
       const reasons: string[] = [];

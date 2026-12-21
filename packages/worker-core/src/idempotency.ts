@@ -43,6 +43,12 @@ export interface ClaimStore {
 export class InMemoryClaimStore implements ClaimStore {
   private map = new Map<string, ClaimRecord>();
 
+  /**
+   * Attempts to acquire a fire-once claim for `key` on behalf of `owner` for `ttlMs` milliseconds.
+   *
+   * Returns `true` for the first caller (or after an existing claim has expired) and `false` for
+   * any subsequent caller within the same active TTL window.
+   */
   async claim(key: string, owner: string, ttlMs: number): Promise<boolean> {
     const now = Date.now();
     const existing = this.map.get(key);
@@ -58,6 +64,7 @@ export class InMemoryClaimStore implements ClaimStore {
     return true;
   }
 
+  /** Returns the active {@link ClaimRecord} for `key`, or `null` if absent or expired. */
   async get(key: string): Promise<ClaimRecord | null> {
     const now = Date.now();
     const r = this.map.get(key) ?? null;
@@ -65,6 +72,11 @@ export class InMemoryClaimStore implements ClaimStore {
     return r;
   }
 
+  /**
+   * Releases the claim for `key` (optionally scoped to `owner` so a stale worker cannot delete
+   * another owner's takeover). Callers should release after a failed submit when a retry is safe;
+   * otherwise the claim remains held until its TTL expires.
+   */
   async release(key: string, owner?: string): Promise<void> {
     const existing = this.map.get(key);
     if (existing && (owner === undefined || existing.owner === owner)) {
@@ -77,6 +89,13 @@ export class InMemoryClaimStore implements ClaimStore {
 export class PostgresClaimStore implements ClaimStore {
   constructor(private readonly pg: PgLike) {}
 
+  /**
+   * Atomically acquires a fire-once claim for `key` on behalf of `owner` for `ttlMs` milliseconds
+   * using a single `INSERT ... ON CONFLICT (fire_key) DO UPDATE ... WHERE expires_at <= NOW() RETURNING fire_key`.
+   *
+   * Returns `true` for the first caller (or when taking over an expired row) and `false` for any
+   * later caller within the same active TTL window.
+   */
   async claim(key: string, owner: string, ttlMs: number): Promise<boolean> {
     const result = await this.pg.query(
       `INSERT INTO worker_fire_claims (fire_key, owner, expires_at)
@@ -90,6 +109,7 @@ export class PostgresClaimStore implements ClaimStore {
     return result.rows.length > 0;
   }
 
+  /** Returns the unexpired {@link ClaimRecord} for `key`, or `null` if missing or expired. */
   async get(key: string): Promise<ClaimRecord | null> {
     const result = await this.pg.query(
       `SELECT owner, EXTRACT(EPOCH FROM expires_at) * 1000 AS expires_at
@@ -105,6 +125,11 @@ export class PostgresClaimStore implements ClaimStore {
     };
   }
 
+  /**
+   * Releases the claim for `key` (or only if held by `owner` when provided). Callers should release
+   * after a failed submit so another attempt can proceed immediately; if omitted, the row blocks
+   * new claims until `expires_at` passes.
+   */
   async release(key: string, owner?: string): Promise<void> {
     if (owner === undefined) {
       await this.pg.query("DELETE FROM worker_fire_claims WHERE fire_key = $1", [key]);

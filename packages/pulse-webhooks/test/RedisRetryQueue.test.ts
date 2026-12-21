@@ -534,3 +534,180 @@ describe("RedisRetryQueue: atomicity", () => {
     expect(redis.hlen(workerA.indexKey) + redis.hlen(workerA.inFlightIndexKey)).toBe(0);
   });
 });
+
+describe("RedisRetryQueue: corrupt members, lost claims and nack edge cases (#1545)", () => {
+  function wrapEval(
+    inner: MockRedis,
+    onEval: (
+      script: string,
+      numKeys: number,
+      args: Array<number | string>,
+      callInner: () => Promise<unknown>,
+    ) => Promise<unknown>,
+  ): RedisLike {
+    return {
+      zadd: inner.zadd.bind(inner),
+      zrangebyscore: inner.zrangebyscore.bind(inner),
+      zrevrange: inner.zrevrange.bind(inner),
+      zrem: inner.zrem.bind(inner),
+      zcard: inner.zcard.bind(inner),
+      hget: inner.hget.bind(inner),
+      eval: (script: string, numKeys: number, ...args: Array<number | string>) =>
+        onEval(script, numKeys, args, () => inner.eval(script, numKeys, ...args)),
+    };
+  }
+
+  it("dequeue() drops an unparseable member at the head and returns the next valid record", async () => {
+    const redis = new MockRedis();
+    const queue = new RedisRetryQueue(redis);
+    const valid = retryRecord({ id: "valid-after-corrupt", nextRetryAt: 200 });
+
+    await redis.zadd(queue.key, 100, "{not-valid-json");
+    await queue.enqueue(valid);
+
+    expect(await queue.dequeue(500)).toEqual(valid);
+    expect(await queue.size()).toBe(0);
+  });
+
+  it("dequeue() skips members when claim script returns 0 and returns null if none is claimable", async () => {
+    const redis = new MockRedis();
+    const seed = new RedisRetryQueue(redis);
+    const first = retryRecord({ id: "first", nextRetryAt: 100 });
+    const second = retryRecord({ id: "second", nextRetryAt: 200 });
+
+    await seed.enqueue(first);
+    await seed.enqueue(second);
+
+    let claimCalls = 0;
+    const skipFirst = new RedisRetryQueue(
+      wrapEval(redis, (_script, _numKeys, _args, callInner) => {
+        claimCalls += 1;
+        if (claimCalls === 1) return Promise.resolve(0);
+        return callInner();
+      }),
+    );
+
+    expect(await skipFirst.dequeue(500)).toEqual(second);
+
+    const loseAll = new RedisRetryQueue(wrapEval(redis, () => Promise.resolve(0)));
+    expect(await loseAll.dequeue(500)).toBeNull();
+  });
+
+  it("nack() is a no-op when the id is not in flight", async () => {
+    const redis = new MockRedis();
+    const queue = new RedisRetryQueue(redis);
+    const evalsBefore = redis.evalCalls;
+
+    await queue.nack("not-in-flight", 500);
+
+    expect(redis.evalCalls).toBe(evalsBefore);
+    expect(await queue.size()).toBe(0);
+  });
+
+  it("nack() acks (removes) an unparseable in-flight member instead of requeuing it", async () => {
+    const redis = new MockRedis();
+    const queue = new RedisRetryQueue(redis);
+    const corrupt = "{corrupt-in-flight";
+
+    // Seed the in-flight set and index directly via MockRedis internals
+    await redis.zadd(queue.inFlightKey, 5_000, corrupt);
+    const wrapped = wrapEval(redis, (_script, _numKeys, _args, callInner) => callInner());
+    const origHget = wrapped.hget.bind(wrapped);
+    wrapped.hget = async (key: string, field: string) => {
+      if (key === queue.inFlightIndexKey && field === "corrupt-id") return corrupt;
+      return origHget(key, field);
+    };
+    const q = new RedisRetryQueue(wrapped);
+
+    const evalsBefore = redis.evalCalls;
+    await q.nack("corrupt-id", 500);
+
+    expect(redis.evalCalls).toBe(evalsBefore + 1);
+    expect(await q.size()).toBe(0);
+  });
+
+  it("nack() clamps NaN, Infinity, and negative delays to 0 (requeued at now)", async () => {
+    for (const badDelay of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -250]) {
+      const redis = new MockRedis();
+      const now = 10_000;
+      const queue = new RedisRetryQueue(redis, { now: () => now, visibilityTimeoutMs: 5_000 });
+      const record = retryRecord({ id: `bad-delay-${String(badDelay)}`, nextRetryAt: 100 });
+
+      await queue.enqueue(record);
+      await queue.dequeue(100);
+      await queue.nack(record.id, badDelay);
+
+      expect(await queue.dequeue(now - 1)).toBeNull();
+      expect(await queue.dequeue(now)).toEqual({ ...record, nextRetryAt: now });
+    }
+  });
+
+  it("evictNewest() handles empty queue, script returning 0, and unparseable newest member", async () => {
+    const redis = new MockRedis();
+    const queue = new RedisRetryQueue(redis);
+
+    // Empty queue -> null
+    expect(await queue.evictNewest()).toBeNull();
+
+    // Script returns 0 -> null
+    await queue.enqueue(retryRecord({ id: "keep-me", nextRetryAt: 100 }));
+    const evictReturnsZero = new RedisRetryQueue(wrapEval(redis, () => Promise.resolve(0)));
+    expect(await evictReturnsZero.evictNewest()).toBeNull();
+
+    // Unparseable newest member -> evict script is called with empty id ""
+    const redisCorrupt = new MockRedis();
+    let capturedArgs: Array<number | string> = [];
+    const queueCorrupt = new RedisRetryQueue(
+      wrapEval(redisCorrupt, (_script, _numKeys, args, callInner) => {
+        capturedArgs = args;
+        return callInner();
+      }),
+    );
+    await redisCorrupt.zadd(queueCorrupt.key, 9_999, "{corrupt-newest");
+
+    expect(await queueCorrupt.evictNewest()).toBeNull();
+    // args are [key, indexKey, inFlightKey, inFlightIndexKey, member, id]
+    expect(capturedArgs[5]).toBe("");
+    expect(await queueCorrupt.size()).toBe(0);
+  });
+
+  it("reclaimExpiredInFlight drops unparseable entries and stops when every reclaim returns 0", async () => {
+    const redis = new MockRedis();
+    const queue = new RedisRetryQueue(redis, { visibilityTimeoutMs: 500 });
+
+    // Unparseable expired in-flight entry is removed
+    await redis.zadd(queue.inFlightKey, 100, "{corrupt-expired");
+    expect(await queue.dequeue(1_000)).toBeNull();
+    expect(redis.count(queue.inFlightKey)).toBe(0);
+
+    // Expired valid entry where reclaim script always returns 0 must not loop forever
+    await queue.enqueue(retryRecord({ id: "raced-reclaim", nextRetryAt: 100 }));
+    await queue.dequeue(100); // in-flight until 600
+
+    let reclaimCalls = 0;
+    const stuckReclaim = new RedisRetryQueue(
+      wrapEval(redis, () => {
+        reclaimCalls += 1;
+        return Promise.resolve(0);
+      }),
+      { visibilityTimeoutMs: 500 },
+    );
+
+    expect(await stuckReclaim.dequeue(2_000)).toBeNull();
+    expect(reclaimCalls).toBe(1);
+  });
+
+  it("enqueue() throws when record is missing id or has a non-finite nextRetryAt", async () => {
+    const queue = new RedisRetryQueue(new MockRedis());
+
+    await expect(queue.enqueue(retryRecord({ id: "" }))).rejects.toThrow(
+      "RetryRecord.id is required",
+    );
+    await expect(queue.enqueue(retryRecord({ nextRetryAt: Number.NaN }))).rejects.toThrow(
+      "RetryRecord.nextRetryAt must be a finite timestamp",
+    );
+    await expect(
+      queue.enqueue(retryRecord({ nextRetryAt: Number.POSITIVE_INFINITY })),
+    ).rejects.toThrow("RetryRecord.nextRetryAt must be a finite timestamp");
+  });
+});

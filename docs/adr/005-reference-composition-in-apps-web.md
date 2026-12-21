@@ -99,5 +99,5 @@ Per [`docs/open-source-policy.md`](../open-source-policy.md), the production ans
 
 - [`docs/open-source-policy.md`](../open-source-policy.md) - the public/private boundary that this consolidation reinforces
 - [`docs/ARCHITECTURE.md` § 9 Reference composition (`apps/web`)](../ARCHITECTURE.md#9-reference-composition-appsweb)
-- [`docs/COOKBOOK.md` § 11 Stand up an SSE endpoint in Next.js](../COOKBOOK.md#11-stand-up-an-sse-endpoint-in-nextjs)
+- [`docs/COOKBOOK.md` § 12 Stand up an SSE endpoint in Next.js](../COOKBOOK.md#12-stand-up-an-sse-endpoint-in-nextjs)
 - [`apps/web/README.md`](../../apps/web/README.md) - demo limits and environment

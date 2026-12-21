@@ -1,0 +1,112 @@
+[
+  {
+    "id": "layerzero-packet-sent",
+    "version": "1.0.0",
+    "name": "bridge.message.sent",
+    "title": "LayerZero EndpointV2 packet sent",
+    "description": "Outbound LayerZero cross-chain packet dispatched by EndpointV2 on Stellar mainnet.",
+    "match": {
+      "topics": [{ "kind": "symbol", "symbol": "packet_sent" }],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "send_library": {
+        "from": "data",
+        "path": "send_library",
+        "type": "address",
+        "doc": "Send library contract address."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCQLLRE5JBAWYCW3KTWOIWLMFDUOKROQVZNSALQMGOSXNW3ERUOWTZGK"]
+    },
+    "provenance": {
+      "submittedBy": "@ibochielizabeth-spec",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCQLLRE5JBAWYCW3KTWOIWLMFDUOKROQVZNSALQMGOSXNW3ERUOWTZGK.json",
+        "https://github.com/LayerZero-Labs/LayerZero-v2/blob/main/packages/layerzero-v2/evm/protocol/contracts/EndpointV2.sol",
+        "https://stellar.expert/explorer/public/tx/dce99354bbbd6a6603b9a7047dd8c6db21191e4600b5d4ce73b00583ac9459df"
+      ]
+    }
+  },
+  {
+    "id": "layerzero-packet-verified",
+    "version": "1.0.0",
+    "name": "bridge.message.approved",
+    "title": "LayerZero EndpointV2 packet verified",
+    "description": "Inbound LayerZero packet verified by EndpointV2 on Stellar mainnet. Topic 1 is an Origin struct encoded as an scvMap (matched with untyped `{ kind: \"any\" }`).",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "packet_verified" },
+        { "kind": "any", "doc": "Origin struct (scvMap: nonce, sender, src_eid)." },
+        { "kind": "any", "type": "address", "doc": "Receiver OApp contract address." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "receiver": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Receiver OApp contract address."
+      },
+      "payload_hash": {
+        "from": "data",
+        "path": "payload_hash",
+        "type": "bytes",
+        "doc": "Verified payload hash."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCQLLRE5JBAWYCW3KTWOIWLMFDUOKROQVZNSALQMGOSXNW3ERUOWTZGK"]
+    },
+    "provenance": {
+      "submittedBy": "@ibochielizabeth-spec",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCQLLRE5JBAWYCW3KTWOIWLMFDUOKROQVZNSALQMGOSXNW3ERUOWTZGK.json",
+        "https://github.com/LayerZero-Labs/LayerZero-v2/blob/main/packages/layerzero-v2/evm/protocol/contracts/EndpointV2.sol",
+        "https://stellar.expert/explorer/public/tx/f82796d468d4b77ec548052d9635a2b45bb3d54dd7525c44eabff04f23869aca"
+      ]
+    }
+  },
+  {
+    "id": "layerzero-packet-delivered",
+    "version": "1.0.0",
+    "name": "bridge.message.delivered",
+    "title": "LayerZero EndpointV2 packet delivered",
+    "description": "Inbound LayerZero packet delivered by EndpointV2 on Stellar mainnet. Topic 1 is an Origin struct encoded as an scvMap (matched with untyped `{ kind: \"any\" }`).",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "packet_delivered" },
+        { "kind": "any", "doc": "Origin struct (scvMap: nonce, sender, src_eid)." },
+        { "kind": "any", "type": "address", "doc": "Receiver OApp contract address." }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "receiver": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Receiver OApp contract address."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CCQLLRE5JBAWYCW3KTWOIWLMFDUOKROQVZNSALQMGOSXNW3ERUOWTZGK"]
+    },
+    "provenance": {
+      "submittedBy": "@ibochielizabeth-spec",
+      "submittedAt": "2026-12-17T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCQLLRE5JBAWYCW3KTWOIWLMFDUOKROQVZNSALQMGOSXNW3ERUOWTZGK.json",
+        "https://github.com/LayerZero-Labs/LayerZero-v2/blob/main/packages/layerzero-v2/evm/protocol/contracts/EndpointV2.sol",
+        "https://stellar.expert/explorer/public/tx/9d710ac6ff6228cb83a66399ce96161752aa7937d10f7e957cbac6ed5d9afaca"
+      ]
+    }
+  }
+]

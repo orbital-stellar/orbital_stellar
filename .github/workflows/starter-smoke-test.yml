@@ -1,15 +1,10 @@
 name: Starter smoke tests
 
-# The acceptance criterion asks that each starter install from npm rather
-# than this monorepo's pnpm workspace links, and that each is typechecked
-# and boot-tested in CI. next-starter-smoke proves both: it copies the
-# starter to a directory outside the repo (so no pnpm-workspace.yaml is
-# discoverable above it) and installs with plain npm against the real
-# registry - the same thing `pnpm create`-style standalone usage does.
-# express-starter-smoke and anchor-starter-smoke prove only the second half
-# for now (typechecks + boots, inside the workspace) - see each job's own
-# comment for why an npm-only install doesn't yet prove anything useful for
-# either.
+# Each job copies its starter to a directory outside the repo (so no
+# pnpm-workspace.yaml is discoverable above it) and installs with plain npm
+# against the real registry - the path a new developer takes when they copy a
+# starter out of this repo. Then it typechecks and builds the starter and
+# checks that it boots.
 
 on:
   push:
@@ -46,12 +41,12 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # Checked in-workspace, before the npm-only copy below: abi-registry's
-      # npm-published version (0.1.0) predates the per-contract network
-      # override orbital.config.ts here relies on (mixing a testnet contract
-      # with a mainnet well-known one - see #1132), so `orbital codegen
-      # --check` can only run against this repo's own build for now, same
-      # interim compromise as express-starter-smoke/anchor-starter-smoke.
+      # Checked in-workspace, before the npm-only copy below: next-starter's
+      # codegen scripts run node ../../packages/abi-registry/bin/orbital-codegen,
+      # a path inside this repo, so they need the workspace's built
+      # abi-registry. express-starter and anchor-starter run the orbital-codegen
+      # bin from their own @orbital-stellar/abi-registry dependency instead, so
+      # their codegen check runs from the npm install.
       - run: pnpm install --frozen-lockfile
       - name: Build abi-registry
         run: pnpm tsc -p packages/abi-registry/tsconfig.json
@@ -77,42 +72,34 @@ jobs:
         run: npm run build
 
   express-starter-smoke:
-    # express-starter's source uses @orbital-stellar/pulse-core /
-    # pulse-webhooks APIs (CursorStoreLike, signWebhookPayload) that exist in
-    # this workspace's current build but not in the last npm-published
-    # version (0.1.0, confirmed via a real npm-registry install). Pinning to
-    # a real npm range would either fail to resolve (nothing newer is
-    # published) or typecheck-fail against 0.1.0 - neither proves anything
-    # useful. Runs inside the workspace instead, matching anchor-starter's
-    # same interim compromise, until a fresh publish includes these APIs.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.0.10
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
 
-      - name: Build abi-registry
-        run: pnpm tsc -p packages/abi-registry/tsconfig.json
-      - name: Build pulse-core
-        run: pnpm tsc -p packages/pulse-core/tsconfig.json
-      - name: Build pulse-webhooks
-        run: pnpm tsc -p packages/pulse-webhooks/tsconfig.json
+      - name: Copy starter outside the workspace
+        run: cp -r examples/express-starter "$RUNNER_TEMP/express-starter-smoke"
+
+      - name: Install from npm (no workspace links)
+        working-directory: ${{ runner.temp }}/express-starter-smoke
+        run: npm install
 
       - name: Typecheck
-        run: pnpm --filter orbital-express-starter typecheck
+        working-directory: ${{ runner.temp }}/express-starter-smoke
+        run: npm run typecheck
 
       - name: Codegen check (issue #908)
-        run: pnpm --filter orbital-express-starter codegen:check
+        working-directory: ${{ runner.temp }}/express-starter-smoke
+        run: npm run codegen:check
 
       - name: Build
-        run: pnpm --filter orbital-express-starter build
+        working-directory: ${{ runner.temp }}/express-starter-smoke
+        run: npm run build
 
       - name: Boot and probe /healthz
-        working-directory: examples/express-starter
+        working-directory: ${{ runner.temp }}/express-starter-smoke
         env:
           STELLAR_ADDRESSES: GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN
           STELLAR_NETWORK: testnet
@@ -133,40 +120,34 @@ jobs:
           exit 1
 
   anchor-starter-smoke:
-    # anchor-starter depends on @orbital-stellar/anchor-sdk, which is not yet
-    # published to npm (confirmed 404) - so unlike the other two starters,
-    # this runs inside the workspace rather than proving an npm-only install.
-    # It still proves the same "typechecks and boots" floor the acceptance
-    # criteria ask for. Revisit once anchor-sdk is publishable.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.0.10
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
 
-      - name: Build abi-registry
-        run: pnpm tsc -p packages/abi-registry/tsconfig.json
-      - name: Build pulse-core
-        # anchor-sdk imports @orbital-stellar/pulse-core (WebAuth, status types).
-        run: pnpm tsc -p packages/pulse-core/tsconfig.json
-      - name: Build anchor-sdk
-        run: pnpm tsc -p packages/anchor-sdk/tsconfig.json
+      - name: Copy starter outside the workspace
+        run: cp -r examples/anchor-starter "$RUNNER_TEMP/anchor-starter-smoke"
+
+      - name: Install from npm (no workspace links)
+        working-directory: ${{ runner.temp }}/anchor-starter-smoke
+        run: npm install
 
       - name: Typecheck
-        run: pnpm --filter orbital-anchor-starter typecheck
+        working-directory: ${{ runner.temp }}/anchor-starter-smoke
+        run: npm run typecheck
 
       - name: Codegen check (issue #908)
-        run: pnpm --filter orbital-anchor-starter codegen:check
+        working-directory: ${{ runner.temp }}/anchor-starter-smoke
+        run: npm run codegen:check
 
       - name: Build
-        run: pnpm --filter orbital-anchor-starter build
+        working-directory: ${{ runner.temp }}/anchor-starter-smoke
+        run: npm run build
 
       - name: Boots (argument validation happens before any network call)
-        working-directory: examples/anchor-starter
+        working-directory: ${{ runner.temp }}/anchor-starter-smoke
         run: |
           if node dist/index.js 2>&1 | grep -q "Usage: orbital-anchor-starter"; then
             echo "PASS: prints usage and exits without needing STELLAR_SECRET or network access"

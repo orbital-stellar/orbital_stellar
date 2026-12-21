@@ -3,7 +3,9 @@ import type { Sep31Status } from "@orbital-stellar/pulse-core";
 /** Thrown when a SEP-31 status machine is asked to make a transition the spec does not allow. */
 export class InvalidStatusTransitionError extends Error {
   constructor(
+    /** Current {@link Sep31Status} held by the status machine when the rejected transition was attempted. */
     public from: Sep31Status,
+    /** Target {@link Sep31Status} requested by the caller that is not permitted from `from`. */
     public to: Sep31Status,
   ) {
     super(`Invalid SEP-31 status transition: ${from} -> ${to}`);
@@ -33,6 +35,7 @@ export class Sep31StatusMachine {
     this.status = initialStatus;
   }
 
+  /** Current {@link Sep31Status} of the transaction tracked by this state machine. */
   get current(): Sep31Status {
     return this.status;
   }

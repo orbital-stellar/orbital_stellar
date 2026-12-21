@@ -30,6 +30,10 @@ export class TtlLruCache<V> {
     this.cache = new LruCache(maxSize);
   }
 
+  /**
+   * Returns the cached value for `key`, or `undefined` if missing or expired (expired entries are
+   * evicted and treated as a cache miss).
+   */
   get(key: string): V | undefined {
     const entry = this.cache.get(key);
     if (!entry) return undefined;
@@ -40,10 +44,12 @@ export class TtlLruCache<V> {
     return entry.value;
   }
 
+  /** Stores `value` under `key` with an expiration timestamp of `Date.now() + ttlMs`. */
   set(key: string, value: V): void {
     this.cache.set(key, { value, expiresAt: Date.now() + this.ttlMs });
   }
 
+  /** Removes all entries from the cache. */
   clear(): void {
     this.cache.clear();
   }

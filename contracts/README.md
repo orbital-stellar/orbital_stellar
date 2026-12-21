@@ -39,8 +39,8 @@ only globs `packages/*` and `apps/*`); it has its own toolchain and CI job.
   invariants the real vault must uphold (issue #1069) - compile and are
   visible to `cargo test`. The actual vault contract is issue #1068 ("22.1
   Soroban vault contract with hard constraints"), open and unstarted; it
-  replaces this crate entirely. See [`SECURITY.md`'s vault audit
-  gate](../SECURITY.md#vault-audit-gate-phase-4-worker-layer) for the
+  replaces this crate entirely. See [`SECURITY.md`'s no-custodial-contract
+  policy](../SECURITY.md#no-custodial-contract-phase-4-worker-layer) for the
   mainnet-deployment policy.
 
 ## Registry durability (entry TTL)
