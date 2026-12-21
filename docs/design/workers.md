@@ -9,7 +9,7 @@ Downloads folder — it has to survive contributor turnover and be citable in
 review by URL.
 
 > **Status.** The Part C freeze has been lifted in writing (#1036 / #1091), and
-> Phase 4 is on [`ROADMAP.md`](../../ROADMAP.md#phase-4--workers-entry-gate).
+> Phase 4 is on [`ROADMAP.md`](../../ROADMAP.md#phase-4---workers-entry-gate-v3x-2026-h2--2027).
 > `ORBITAL_PRD.md` is still not in this repository, so §C could not be quoted
 > verbatim as 18.13 asks. The rules below are reconstructed from the worker
 > backlog (18.x–22.x) and from the canonical example in 18.10, and are stated as

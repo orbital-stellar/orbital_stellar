@@ -10,14 +10,26 @@ export interface DedupStore {
 export class MemoryDedupStore implements DedupStore {
   private readonly ids = new Set<string>();
 
+  /**
+   * Returns `true` if `id` has already been recorded via {@link mark}. State is
+   * held in a per-process `Set` and is lost on process restart.
+   */
   async seen(id: string): Promise<boolean> {
     return this.ids.has(id);
   }
 
+  /**
+   * Records `id` as processed so future {@link seen} checks return `true`. State
+   * is held in a per-process `Set` and is lost on process restart.
+   */
   async mark(id: string): Promise<void> {
     this.ids.add(id);
   }
 
+  /**
+   * Removes all recorded ids from this process's in-memory `Set` (for example
+   * between tests). State is per-process and is also lost on process restart.
+   */
   clear(): void {
     this.ids.clear();
   }

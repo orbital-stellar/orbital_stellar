@@ -6,23 +6,45 @@
 
 ```bash
 pnpm install
-NEXT_PUBLIC_NETWORK=testnet pnpm --filter orbital/web dev
+cp apps/web/.env.example apps/web/.env.local
+pnpm --filter orbital/web dev
 ```
 
-The site runs on `http://localhost:3000`.
+The site runs on `http://localhost:3000`. See [Environment](#environment) for what
+each variable in `.env.local` does.
 
 ## Environment
 
-| Variable | Required | Values | Purpose |
-|---|---|---|---|
-| `NEXT_PUBLIC_NETWORK` | yes | `testnet` \| `mainnet` | Stellar network the demo `EventEngine` subscribes to. Surfaced in the UI's network notice. Fails loudly at first request if missing or invalid. |
-| `DEMO_EMITTER_CONTRACT_ID` | **yes in production**, for fire-event | contract ID | Demo-emitter contract. In local development only, falls back to `contracts/deployed.testnet.json`. |
-| `DEMO_EMITTER_SECRET` | for fire-event | Stellar secret | Server-only invoker for `ping()` — never exposed to the client. |
-| `DEMO_EMITTER_RPC_URL` | no | URL | Soroban RPC endpoint. Defaults to `https://soroban-testnet.stellar.org`. |
-| `DEMO_EMITTER_NETWORK_PASSPHRASE` | no | passphrase | Defaults to the testnet passphrase. The demo path refuses to sign on mainnet. |
-| `UPSTASH_REDIS_REST_URL` | for fire-event, SSE, webhook-sample, docs search | URL | Shared Upstash Redis REST URL (serverless rate limit). |
-| `UPSTASH_REDIS_REST_TOKEN` | for fire-event, SSE, webhook-sample, docs search | token | Shared Upstash Redis REST token. |
-| `TRUSTED_PROXY_HOPS` | non-Vercel only | positive integer | Number of reverse proxies in front of the app. See [Client identification](#client-identification). |
+Copy [`.env.example`](./.env.example) to `.env.local` and fill in what you need.
+Every variable is optional for browsing the site locally. The registry pages read
+the public testnet registry with the defaults below.
+
+| Variable | Required | Values | Default when unset | Purpose |
+|---|---|---|---|---|
+| `NEXT_PUBLIC_NETWORK` | no | `testnet` \| `mainnet` | `testnet` | Network name shown in the live demo's notice (`components/LiveDemo.tsx`). The shared `EventEngine` (`lib/engine.ts`) watches both networks whatever this says. |
+| `DEMO_EMITTER_CONTRACT_ID` | **yes in production**, for fire-event | contract ID | local development only: `contracts/deployed.testnet.json` | Demo-emitter contract. See [the manifest fallback](#the-manifest-fallback-is-local-development-only). |
+| `DEMO_EMITTER_SECRET` | for fire-event | Stellar secret | none, fire-event reports itself unconfigured | **Secret.** Server-only invoker for `ping()`, never exposed to the client. |
+| `DEMO_EMITTER_RPC_URL` | no | URL | `https://soroban-testnet.stellar.org` | Soroban RPC endpoint for fire-event. |
+| `DEMO_EMITTER_NETWORK_PASSPHRASE` | no | passphrase | testnet passphrase | The demo path refuses to sign on mainnet. |
+| `UPSTASH_REDIS_REST_URL` | for fire-event, SSE, webhook-sample, docs search | URL | none, those features answer 503 `rate_limiter_not_configured` | Shared Upstash Redis REST URL (serverless rate limit). |
+| `UPSTASH_REDIS_REST_TOKEN` | for fire-event, SSE, webhook-sample, docs search | token | none, those features answer 503 `rate_limiter_not_configured` | **Secret.** Shared Upstash Redis REST token. |
+| `TRUSTED_PROXY_HOPS` | non-Vercel only | positive integer | `0`, so `x-forwarded-for` is not trusted | Number of reverse proxies in front of the app. See [Client identification](#client-identification). |
+| `ORBITAL_NETWORK` | no | `testnet` \| `mainnet` | `testnet` | Picks the stellar.expert links on registry and worker pages (`lib/registry.ts`, `lib/workers.ts`, `app/registry/[contractId]/page.tsx`) and the network the spec verification job checks against. |
+| `ORBITAL_RPC_URL` | no | URL | `https://soroban-testnet.stellar.org` | Soroban RPC for the registry explorer's on-chain client and event reads (`lib/registry.ts`, `lib/registryEvents.ts`) and for spec verification. |
+| `ORBITAL_NETWORK_PASSPHRASE` | no | passphrase | testnet passphrase | Passphrase for the registry explorer's on-chain client (`lib/registry.ts`). |
+| `ORBITAL_REGISTRY_TESTNET_RPC_URL` | no | URL | `https://soroban-testnet.stellar.org` | Soroban RPC for the hosted registry API (`lib/hostedRegistryApi.ts`) and the spec route (`app/api/registry-data/spec/[contractId]/route.ts`). Also read by `@orbital-stellar/abi-registry`'s default client. |
+| `ORBITAL_REGISTRY_TESTNET_CONTRACT_ID` | no | contract ID | `CDJGK3KJMLQK6EVGOMIOQT35IFT2BTDVWC4ICEAXR7WBFTDGOP7FGXCV` | Registry contract for the spec route and `@orbital-stellar/abi-registry`'s default client. Read as `process.env[name]`, not `process.env.NAME`. |
+| `ORBITAL_REGISTRY_PUBLISHER_ADDRESS` | no | Stellar account | `GBBHYIMKT43UAFUG2F4QHSJK25Q2AZSA3RRB6JSHUABDAXMQARGJZYHG` | Publisher whose registry entries are trusted, for the same two readers. |
+| `ORBITAL_HOSTED_REGISTRY_BASE_URL` | no | URL | empty, hosted lookup skipped | Read by `@orbital-stellar/abi-registry`'s default client. When set, it tries the hosted registry before the chain. |
+| `GITHUB_TOKEN` | no | token | none, no-op reporter | **Secret.** With `GITHUB_REPO`, lets the spec verification job open issues for failed checks (`lib/registry.ts`, `getIssueReporter()`). |
+| `GITHUB_REPO` | no | `owner/name` | none, no-op reporter | Repository those issues are opened in. Needs `GITHUB_TOKEN`. |
+
+Set by the platform, not by you:
+
+| Variable | Set by | Purpose |
+|---|---|---|
+| `NODE_ENV` | Next.js | `production` turns on console alerts for the verification job and decides production when `VERCEL_ENV` is unset. `development` relaxes the CSP for React Refresh (`next.config.js`). |
+| `VERCEL_ENV` | Vercel | When set, `production` is what counts as production for the demo-emitter manifest fallback (`lib/fireDemoEvent.ts`). |
 
 ### The manifest fallback is local-development only
 

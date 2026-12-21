@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Sep24Client,
+  Sep24CustomerInfoNeededError,
   Sep24Error,
   Sep24StatusMachine,
   InvalidSep24TransitionError,
@@ -183,5 +184,111 @@ describe("SEP-24 status machine", () => {
   it("never re-enters incomplete once the flow has started", () => {
     const machine = new Sep24StatusMachine("pending_anchor");
     expect(machine.canTransitionTo("incomplete")).toBe(false);
+  });
+});
+
+describe("Sep24Client edge cases (#1538)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("parses a bare transaction body without { transaction } envelope", async () => {
+    const bare = {
+      id: "tx-bare",
+      kind: "deposit",
+      status: "completed",
+      amount_in: "50.00",
+    };
+    const client = new Sep24Client(ANCHOR, {
+      transport: vi.fn().mockResolvedValue(jsonResponse(bare)),
+    });
+
+    const tx = await client.transaction("tx-bare", "tok");
+    expect(tx.id).toBe("tx-bare");
+    expect(tx.kind).toBe("deposit");
+    expect(tx.status).toBe("completed");
+    expect(tx.amount_in).toBe("50.00");
+  });
+
+  it("throws Sep24Error carrying the status on non-JSON non-2xx responses", async () => {
+    const html = () => new Response("<html>Bad Gateway</html>", { status: 502 });
+    const client = new Sep24Client(ANCHOR, { transport: vi.fn(html) });
+
+    await expect(client.transaction("tx-1", "tok")).rejects.toThrow(Sep24Error);
+    await expect(client.transaction("tx-1", "tok")).rejects.toThrow(
+      "GET /transaction returned 502",
+    );
+
+    await expect(client.initiateDeposit({ asset_code: "USDC" }, "tok")).rejects.toThrow(Sep24Error);
+    await expect(client.initiateDeposit({ asset_code: "USDC" }, "tok")).rejects.toThrow(
+      "POST /transactions/deposit/interactive returned 502",
+    );
+  });
+
+  it("throws Sep24CustomerInfoNeededError with an empty field list when fields is omitted", async () => {
+    const client = new Sep24Client(ANCHOR, {
+      transport: vi
+        .fn()
+        .mockResolvedValue(jsonResponse({ type: "non_interactive_customer_info_needed" }, 403)),
+    });
+
+    try {
+      await client.initiateWithdrawal({ asset_code: "USDC" }, "tok");
+      expect.unreachable("should have thrown");
+    } catch (err) {
+      expect(err).toBeInstanceOf(Sep24CustomerInfoNeededError);
+      expect((err as Sep24CustomerInfoNeededError).fields).toEqual([]);
+      expect((err as Error).message).toBe("[anchor-sdk] SEP-24 customer info needed: ");
+    }
+  });
+
+  it("ends initiation error message at the status when error string is absent", async () => {
+    const client = new Sep24Client(ANCHOR, {
+      transport: vi.fn().mockResolvedValue(jsonResponse({ status: "bad" }, 400)),
+    });
+
+    await expect(client.initiateDeposit({ asset_code: "USDC" }, "tok")).rejects.toThrow(Sep24Error);
+    await expect(client.initiateDeposit({ asset_code: "USDC" }, "tok")).rejects.toThrow(
+      /^\[anchor-sdk\] SEP-24 request failed: POST \/transactions\/deposit\/interactive returned 400$/,
+    );
+  });
+
+  it("wraps non-Error transport rejections in Sep24Error with stringified reason", async () => {
+    const client = new Sep24Client(ANCHOR, {
+      transport: vi.fn().mockRejectedValue("socket hang up"),
+    });
+
+    const expectedUrl = `${ANCHOR}/transaction?id=tx-9`;
+    await expect(client.transaction("tx-9", "tok")).rejects.toThrow(Sep24Error);
+    await expect(client.transaction("tx-9", "tok")).rejects.toThrow(
+      `request to ${expectedUrl} failed (socket hang up)`,
+    );
+  });
+
+  it("aborts requests after the 10 000 ms default timeout when timeoutMs is omitted", async () => {
+    vi.useFakeTimers();
+
+    let capturedSignal: AbortSignal | undefined;
+    const transport = vi.fn((_url: string, init?: RequestInit) => {
+      capturedSignal = init?.signal ?? undefined;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new Error("aborted"));
+        });
+      });
+    });
+
+    const client = new Sep24Client(ANCHOR, { transport });
+    const pending = client.transaction("tx-slow", "tok");
+    const assertion = expect(pending).rejects.toThrow(
+      `request to ${ANCHOR}/transaction?id=tx-slow failed (aborted)`,
+    );
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(capturedSignal?.aborted).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(capturedSignal?.aborted).toBe(true);
+    await assertion;
   });
 });

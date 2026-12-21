@@ -270,7 +270,7 @@ Each matching contract subscription receives both the typed event and the `*` wi
 ## Current limitations
 
 - **In-process only.** Horizontal scale and multi-region coordination belong in the deployment layer, not in the SDK. See [`docs/open-source-policy.md`](../../docs/open-source-policy.md) for the public/private boundary.
-- **Cursor starts at `now` unless a `cursorStore` is configured.** Without `CoreConfig.cursorStore`, every run starts from `"now"` (matches previous behavior). Passing a `cursorStore` (memory, file, Postgres, Redis, or S3 adapter - see [`ROADMAP.md`](../../ROADMAP.md#wave-13--cursor-persistence-and-replay-primitives)) makes the engine resume from the last persisted cursor on reconnect or restart instead.
+- **Cursor starts at `now` unless a `cursorStore` is configured.** Without `CoreConfig.cursorStore`, every run starts from `"now"` (matches previous behavior). Passing a `cursorStore` (memory, file, Postgres, Redis, or S3 adapter - see [`ROADMAP.md`](../../ROADMAP.md#wave-13---cursor-persistence-and-replay-primitives)) makes the engine resume from the last persisted cursor on reconnect or restart instead.
 
 ## Related documents
 

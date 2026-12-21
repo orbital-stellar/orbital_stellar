@@ -1,0 +1,56 @@
+[
+  {
+    "id": "reflector-price-update",
+    "version": "1.0.0",
+    "name": "oracle.price.updated",
+    "title": "Reflector price update",
+    "description": "Price snapshot update emitted by all three mainnet Reflector oracles (Stellar pubnet prices, External CEX/DEX prices, and Fiat FX rates) approximately every 5 minutes. Topic 2 carries the snapshot UNIX timestamp in milliseconds (normalized to the oracle resolution window; oracle/src/timestamps.rs converts ledger seconds via `* 1000` and price_oracle.rs::set_price passes it directly to events::publish_update_event). The map data payload holds `update_data`, a vector of `(asset, price)` pairs.",
+    "match": {
+      "topics": [
+        { "kind": "symbol", "symbol": "REFLECTOR" },
+        { "kind": "symbol", "symbol": "update" },
+        {
+          "kind": "any",
+          "type": "u64",
+          "doc": "Snapshot UNIX timestamp in milliseconds (normalized to the oracle resolution window; confirmed from reflector-contract oracle/src/timestamps.rs and oracle/src/price_oracle.rs)."
+        }
+      ],
+      "trailingTopics": "forbidden",
+      "dataShape": "map"
+    },
+    "parameters": {
+      "timestamp": {
+        "from": "topic",
+        "index": 2,
+        "type": "u64",
+        "doc": "Snapshot UNIX timestamp in milliseconds (confirmed from reflector-contract oracle/src/timestamps.rs and oracle/src/price_oracle.rs::set_price)."
+      },
+      "update_data": {
+        "from": "data",
+        "path": "update_data",
+        "type": "val",
+        "doc": "Soroban Vec<(Val, i128)> of non-zero (asset, price) pairs updated in this snapshot, where each asset is a Stellar Address Val or Symbol Val and price is an i128 scaled by the oracle decimals."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": [
+        "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+        "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+        "CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC"
+      ]
+    },
+    "provenance": {
+      "submittedBy": "@Ipramking",
+      "submittedAt": "2026-12-20T00:00:00Z",
+      "sources": [
+        "https://github.com/reflector-network/reflector-contract/blob/b006d297ac1a11dbf97de5f74b9e45dac1acb14a/oracle/src/events.rs#L4-L41",
+        "https://github.com/reflector-network/reflector-contract/blob/b006d297ac1a11dbf97de5f74b9e45dac1acb14a/oracle/src/price_oracle.rs#L382-L396",
+        "https://github.com/reflector-network/reflector-contract/blob/b006d297ac1a11dbf97de5f74b9e45dac1acb14a/oracle/src/timestamps.rs#L27-L30",
+        "https://stellar.expert/explorer/public/tx/12a522b9e2b15a931c100589d0dd6c4909f3bb08da68abee6b1ee1c4089d4568",
+        "https://stellar.expert/explorer/public/tx/3d6dede799c37d79cf20707cdc83854860f7614f43393f80740e1503f66eb7c4",
+        "https://stellar.expert/explorer/public/tx/0d3d6e477b08e53b3280f07804bfb9513bc830f51587775e2c407bd4a3693cd7"
+      ]
+    }
+  }
+]

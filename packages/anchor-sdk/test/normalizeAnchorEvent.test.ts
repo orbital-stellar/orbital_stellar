@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Sep24Status, Sep31Status } from "@orbital-stellar/pulse-core";
 import {
   normalizeSep24Transaction,
@@ -139,5 +139,146 @@ describe("anchor taxonomy mapping (#929)", () => {
     // Cached: the same instance on every access.
     expect(event.timestampDate).toBe(event.timestampDate);
     expect(Object.keys(JSON.parse(JSON.stringify(event)))).not.toContain("timestampDate");
+  });
+});
+
+describe("normalizeSep24Transaction - optional fields & timestamp fallback (#1536)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("omits optional keys when absent rather than setting them to undefined", () => {
+    const minimal = {
+      id: "tx-min",
+      kind: "deposit",
+      status: "incomplete",
+      started_at: "2026-08-01T00:00:00Z",
+    } as Sep24Transaction;
+
+    const event = normalizeSep24Transaction(minimal, { anchorUrl: ANCHOR_URL });
+
+    expect(event.settlementTxHash).toBeNull();
+    expect(event).not.toHaveProperty("amountIn");
+    expect(event).not.toHaveProperty("amountOut");
+    expect(event).not.toHaveProperty("amountFee");
+    expect(event).not.toHaveProperty("message");
+  });
+
+  it("copies amount_in, amount_out, amount_fee, and message when present", () => {
+    const full = transaction({
+      amount_in: "50.0",
+      amount_out: "49.5",
+      amount_fee: "0.5",
+      message: "Waiting for bank transfer",
+    });
+
+    const event = normalizeSep24Transaction(full, { anchorUrl: ANCHOR_URL });
+
+    expect(event.amountIn).toBe("50.0");
+    expect(event.amountOut).toBe("49.5");
+    expect(event.amountFee).toBe("0.5");
+    expect(event.message).toBe("Waiting for bank transfer");
+  });
+
+  it("picks timestamp in fallback order: completed_at > updated_at > started_at > now", () => {
+    const allThree = normalizeSep24Transaction(
+      transaction({
+        completed_at: "2026-08-03T12:00:00Z",
+        updated_at: "2026-08-02T12:00:00Z",
+        started_at: "2026-08-01T12:00:00Z",
+      }),
+      { anchorUrl: ANCHOR_URL },
+    );
+    expect(allThree.timestamp).toBe("2026-08-03T12:00:00Z");
+
+    const noCompleted = normalizeSep24Transaction(
+      transaction({
+        completed_at: undefined,
+        updated_at: "2026-08-02T12:00:00Z",
+        started_at: "2026-08-01T12:00:00Z",
+      }),
+      { anchorUrl: ANCHOR_URL },
+    );
+    expect(noCompleted.timestamp).toBe("2026-08-02T12:00:00Z");
+
+    const onlyStarted = normalizeSep24Transaction(
+      {
+        id: "tx-started",
+        kind: "deposit",
+        status: "pending_anchor",
+        started_at: "2026-08-01T12:00:00Z",
+      } as Sep24Transaction,
+      { anchorUrl: ANCHOR_URL },
+    );
+    expect(onlyStarted.timestamp).toBe("2026-08-01T12:00:00Z");
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-17T15:30:00.000Z"));
+    const nonePresent = normalizeSep24Transaction(
+      {
+        id: "tx-now",
+        kind: "withdrawal",
+        status: "completed",
+      } as Sep24Transaction,
+      { anchorUrl: ANCHOR_URL },
+    );
+    expect(nonePresent.timestamp).toBe("2026-12-17T15:30:00.000Z");
+    expect(nonePresent.type).toBe("anchor.withdrawal.completed");
+  });
+});
+
+describe("normalizeSep31Status - optional fields & timestamp fallback (#1536)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("omits optional keys and raw when absent, and defaults settlementTxHash to null and timestamp to now", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-17T16:00:00.000Z"));
+
+    const event = normalizeSep31Status("pending_sender", {
+      anchorUrl: ANCHOR_URL,
+      transactionId: "sep31-min",
+    });
+
+    expect(event.settlementTxHash).toBeNull();
+    expect(event.timestamp).toBe("2026-12-17T16:00:00.000Z");
+    expect(event).not.toHaveProperty("amountIn");
+    expect(event).not.toHaveProperty("amountOut");
+    expect(event).not.toHaveProperty("amountFee");
+    expect(event).not.toHaveProperty("message");
+    expect(event).not.toHaveProperty("raw");
+  });
+
+  it("handles explicit stellarTransactionId: null vs string and includes all optional fields and raw when provided", () => {
+    const withNullHash = normalizeSep31Status("pending_stellar", {
+      anchorUrl: ANCHOR_URL,
+      transactionId: "sep31-null",
+      stellarTransactionId: null,
+      timestamp: "2026-08-04T09:00:00Z",
+    });
+    expect(withNullHash.settlementTxHash).toBeNull();
+    expect(withNullHash.timestamp).toBe("2026-08-04T09:00:00Z");
+
+    const rawPayload = { id: "sep31-full", status: "completed" };
+    const full = normalizeSep31Status("completed", {
+      anchorUrl: ANCHOR_URL,
+      transactionId: "sep31-full",
+      stellarTransactionId: "txhash-42",
+      amountIn: "200.00",
+      amountOut: "198.00",
+      amountFee: "2.00",
+      message: "Settled",
+      timestamp: "2026-08-04T10:00:00Z",
+      raw: rawPayload,
+    });
+
+    expect(full.settlementTxHash).toBe("txhash-42");
+    expect(full.amountIn).toBe("200.00");
+    expect(full.amountOut).toBe("198.00");
+    expect(full.amountFee).toBe("2.00");
+    expect(full.message).toBe("Settled");
+    expect(full.timestamp).toBe("2026-08-04T10:00:00Z");
+    expect(full.raw).toBe(rawPayload);
   });
 });

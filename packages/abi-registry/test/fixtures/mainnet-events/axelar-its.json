@@ -1,0 +1,34 @@
+{
+  "interchain_transfer_sent": {
+    "id": "0283261691696640000-0000000001",
+    "ledger": 65952002,
+    "ledgerClosedAt": "2026-12-12T04:54:48Z",
+    "txHash": "3c77f132adf774d2791ccbcb77570dd2052323031037f22d564ef758999618ad",
+    "contractId": "CBDBMIOFHGWUFRYH3D3STI2DHBOWGDDBCRKQEUB4RGQEBVG74SEED6C6",
+    "topic": [
+      "AAAADwAAABhpbnRlcmNoYWluX3RyYW5zZmVyX3NlbnQ=",
+      "AAAADQAAACCR4QTYZIPwVjXg27OpAWZ34Ap1BFcuoYkMpHjrh1C8/g==",
+      "AAAAEgAAAAAAAAAAGvvE3iBCvZCFGH6fy1tdcu6jRAT0gXnYIJ2+QXzt6ao=",
+      "AAAADgAAAAR4cnBs",
+      "AAAADQAAACJyTTNmQmZOZTg0b3Z5MURqc29WNjZ4RVhtYWFidjJvb0o4AAA=",
+      "AAAACgAAAAAAAAAAAAAAGwwk1cY="
+    ],
+    "value": "AAAAEAAAAAEAAAABAAAAAQ=="
+  },
+  "interchain_transfer_received": {
+    "id": "0283284424958586880-0000000002",
+    "ledger": 65957295,
+    "ledgerClosedAt": "2026-12-12T12:15:54Z",
+    "txHash": "04f1f1eb0fc6a29e10ac982d7c216e713e0e353634d8d7a0ad8b3c087add2d4d",
+    "contractId": "CBDBMIOFHGWUFRYH3D3STI2DHBOWGDDBCRKQEUB4RGQEBVG74SEED6C6",
+    "topic": [
+      "AAAADwAAABxpbnRlcmNoYWluX3RyYW5zZmVyX3JlY2VpdmVk",
+      "AAAADgAAAAtoeXBlcmxpcXVpZAA=",
+      "AAAADQAAACCy0Z7pPCF6AzBdcobKiWpxMsLiOjbK4LY1OeMIt5h4EA==",
+      "AAAADQAAABQWpOSQMOLQfR1YWQUzZRt2GEHzFg==",
+      "AAAAEgAAAAAAAAAAqIC6WkvmmSdvKy9ORH775dhP5TbPK5y5garUYu/Dhqg=",
+      "AAAACgAAAAAAAAAAACOG8m/BAAA="
+    ],
+    "value": "AAAAEAAAAAEAAAABAAAAAQ=="
+  }
+}

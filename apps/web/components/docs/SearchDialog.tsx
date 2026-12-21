@@ -109,6 +109,7 @@ export default function SearchDialog({ open, onClose }: Props) {
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search docs"
             placeholder="Search docs..."
             value={query}
             onChange={(e) => { setQuery(e.target.value); setSelected(0) }}
@@ -116,7 +117,7 @@ export default function SearchDialog({ open, onClose }: Props) {
           />
           {loading && <SpinnerIcon />}
           {query && !loading && (
-            <button onClick={() => setQuery('')} className="text-white/30 hover:text-white/60 transition-colors">
+            <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="text-white/30 hover:text-white/60 transition-colors">
               <XIcon />
             </button>
           )}

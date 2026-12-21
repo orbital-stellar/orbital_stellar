@@ -290,6 +290,11 @@ export class WebhookDelivery {
     }
   };
 
+  /**
+   * Returns the dead-letter store instance holding terminally failed webhook
+   * deliveries (either the configured {@link DeadLetterStoreInterface} or the
+   * default in-memory {@link MemoryDeadLetterStore}).
+   */
   getDeadLetterStore(): DeadLetterStoreInterface | MemoryDeadLetterStore {
     return this.dlq;
   }
