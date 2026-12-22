@@ -1,0 +1,167 @@
+{
+  "source": {
+    "ledgerArchive": "https://aws-public-blockchain.s3.us-east-2.amazonaws.com/v1.1/stellar/ledgers/pubnet/",
+    "capturedAt": "2026-12-21T00:00:00Z"
+  },
+  "events": {
+    "swap": [
+      {
+        "id": "0283076080390443008-0000000004",
+        "ledger": 65908786,
+        "ledgerClosedAt": "2026-12-09T16:53:06Z",
+        "txHash": "101bc097349c8585419e1a7ae74ba3762f0e67e71768130ecb3e791a6f64d24c",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAAARzd2Fw", "AAAADgAAAAZzZW5kZXIAAA=="],
+        "value": "AAAAEgAAAAE4gR+CVWEfeALlnG83wGKcJV7SQIXj13RdPglpDz1meA=="
+      },
+      {
+        "id": "0283076080390443008-0000000005",
+        "ledger": 65908786,
+        "ledgerClosedAt": "2026-12-09T16:53:06Z",
+        "txHash": "101bc097349c8585419e1a7ae74ba3762f0e67e71768130ecb3e791a6f64d24c",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAAARzd2Fw", "AAAADgAAAApzZWxsX3Rva2VuAAA="],
+        "value": "AAAAEgAAAAEltPzYWa7C+mNIQ4xImzw8EMmLbSG+T9PLMMtolT75dw=="
+      },
+      {
+        "id": "0283076080390443008-0000000006",
+        "ledger": 65908786,
+        "ledgerClosedAt": "2026-12-09T16:53:06Z",
+        "txHash": "101bc097349c8585419e1a7ae74ba3762f0e67e71768130ecb3e791a6f64d24c",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAAARzd2Fw", "AAAADgAAAAxvZmZlcl9hbW91bnQ="],
+        "value": "AAAACgAAAAAAAAAAAAAAAAWEKEk="
+      },
+      {
+        "id": "0283076080390443008-0000000007",
+        "ledger": 65908786,
+        "ledgerClosedAt": "2026-12-09T16:53:06Z",
+        "txHash": "101bc097349c8585419e1a7ae74ba3762f0e67e71768130ecb3e791a6f64d24c",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAAARzd2Fw", "AAAADgAAABZhY3R1YWwgcmVjZWl2ZWQgYW1vdW50AAA="],
+        "value": "AAAACgAAAAAAAAAAAAAAAAWEKEk="
+      },
+      {
+        "id": "0283076080390443008-0000000008",
+        "ledger": 65908786,
+        "ledgerClosedAt": "2026-12-09T16:53:06Z",
+        "txHash": "101bc097349c8585419e1a7ae74ba3762f0e67e71768130ecb3e791a6f64d24c",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAAARzd2Fw", "AAAADgAAAAlidXlfdG9rZW4AAAA="],
+        "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg=="
+      },
+      {
+        "id": "0283076080390443008-0000000009",
+        "ledger": 65908786,
+        "ledgerClosedAt": "2026-12-09T16:53:06Z",
+        "txHash": "101bc097349c8585419e1a7ae74ba3762f0e67e71768130ecb3e791a6f64d24c",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAAARzd2Fw", "AAAADgAAAA1yZXR1cm5fYW1vdW50AAAA"],
+        "value": "AAAACgAAAAAAAAAAAAAAAACv4CQ="
+      },
+      {
+        "id": "0283076080390443008-0000000010",
+        "ledger": 65908786,
+        "ledgerClosedAt": "2026-12-09T16:53:06Z",
+        "txHash": "101bc097349c8585419e1a7ae74ba3762f0e67e71768130ecb3e791a6f64d24c",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAAARzd2Fw", "AAAADgAAAA1zcHJlYWRfYW1vdW50AAAA"],
+        "value": "AAAACgAAAAAAAAAAAAAAAAAAIlM="
+      },
+      {
+        "id": "0283076080390443008-0000000011",
+        "ledger": 65908786,
+        "ledgerClosedAt": "2026-12-09T16:53:06Z",
+        "txHash": "101bc097349c8585419e1a7ae74ba3762f0e67e71768130ecb3e791a6f64d24c",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAAARzd2Fw", "AAAADgAAABNyZWZlcnJhbF9mZWVfYW1vdW50AA=="],
+        "value": "AAAACgAAAAAAAAAAAAAAAAAAAAA="
+      }
+    ],
+    "provide_liquidity": [
+      {
+        "id": "0283087440578863104-0000000003",
+        "ledger": 65911431,
+        "ledgerClosedAt": "2026-12-09T20:33:32Z",
+        "txHash": "537412d77d430381c7a3bea677fe30a0c2737ce5a1ebe14cf494026b419ddd37",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABFwcm92aWRlX2xpcXVpZGl0eQAAAA==", "AAAADgAAAAZzZW5kZXIAAA=="],
+        "value": "AAAAEgAAAAAAAAAAbj6r5njiaj2l1c1W7O/mqFY7UKnt4u9738T5WDUxnhk="
+      },
+      {
+        "id": "0283087440578863104-0000000004",
+        "ledger": 65911431,
+        "ledgerClosedAt": "2026-12-09T20:33:32Z",
+        "txHash": "537412d77d430381c7a3bea677fe30a0c2737ce5a1ebe14cf494026b419ddd37",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABFwcm92aWRlX2xpcXVpZGl0eQAAAA==", "AAAADgAAAAd0b2tlbl9hAA=="],
+        "value": "AAAAEgAAAAEltPzYWa7C+mNIQ4xImzw8EMmLbSG+T9PLMMtolT75dw=="
+      },
+      {
+        "id": "0283087440578863104-0000000005",
+        "ledger": 65911431,
+        "ledgerClosedAt": "2026-12-09T20:33:32Z",
+        "txHash": "537412d77d430381c7a3bea677fe30a0c2737ce5a1ebe14cf494026b419ddd37",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABFwcm92aWRlX2xpcXVpZGl0eQAAAA==", "AAAADgAAAA50b2tlbl9hLWFtb3VudAAA"],
+        "value": "AAAACgAAAAAAAAAAAAAAAANjVvc="
+      },
+      {
+        "id": "0283087440578863104-0000000006",
+        "ledger": 65911431,
+        "ledgerClosedAt": "2026-12-09T20:33:32Z",
+        "txHash": "537412d77d430381c7a3bea677fe30a0c2737ce5a1ebe14cf494026b419ddd37",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABFwcm92aWRlX2xpcXVpZGl0eQAAAA==", "AAAADgAAAAd0b2tlbl9iAA=="],
+        "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg=="
+      },
+      {
+        "id": "0283087440578863104-0000000007",
+        "ledger": 65911431,
+        "ledgerClosedAt": "2026-12-09T20:33:32Z",
+        "txHash": "537412d77d430381c7a3bea677fe30a0c2737ce5a1ebe14cf494026b419ddd37",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABFwcm92aWRlX2xpcXVpZGl0eQAAAA==", "AAAADgAAAA50b2tlbl9iLWFtb3VudAAA"],
+        "value": "AAAACgAAAAAAAAAAAAAAAABpjYM="
+      }
+    ],
+    "withdraw_liquidity": [
+      {
+        "id": "0283088149248327680-0000000004",
+        "ledger": 65911596,
+        "ledgerClosedAt": "2026-12-09T20:47:17Z",
+        "txHash": "59a9caa57560450509143c8d0514b69a9138c689f673697c4bf142d4554f1861",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABJ3aXRoZHJhd19saXF1aWRpdHkAAA==", "AAAADgAAAAZzZW5kZXIAAA=="],
+        "value": "AAAAEgAAAAAAAAAAbj6r5njiaj2l1c1W7O/mqFY7UKnt4u9738T5WDUxnhk="
+      },
+      {
+        "id": "0283088149248327680-0000000005",
+        "ledger": 65911596,
+        "ledgerClosedAt": "2026-12-09T20:47:17Z",
+        "txHash": "59a9caa57560450509143c8d0514b69a9138c689f673697c4bf142d4554f1861",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABJ3aXRoZHJhd19saXF1aWRpdHkAAA==", "AAAADgAAAA1zaGFyZXNfYW1vdW50AAAA"],
+        "value": "AAAACgAAAAAAAAAAAAAAAAEuhZo="
+      },
+      {
+        "id": "0283088149248327680-0000000006",
+        "ledger": 65911596,
+        "ledgerClosedAt": "2026-12-09T20:47:17Z",
+        "txHash": "59a9caa57560450509143c8d0514b69a9138c689f673697c4bf142d4554f1861",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABJ3aXRoZHJhd19saXF1aWRpdHkAAA==", "AAAADgAAAA9yZXR1cm5fYW1vdW50X2EA"],
+        "value": "AAAACgAAAAAAAAAAAAAAAANjVvQ="
+      },
+      {
+        "id": "0283088149248327680-0000000007",
+        "ledger": 65911596,
+        "ledgerClosedAt": "2026-12-09T20:47:17Z",
+        "txHash": "59a9caa57560450509143c8d0514b69a9138c689f673697c4bf142d4554f1861",
+        "contractId": "CBHCRSVX3ZZ7EGTSYMKPEFGZNWRVCSESQR3UABET4MIW52N4EVU6BIZX",
+        "topic": ["AAAADgAAABJ3aXRoZHJhd19saXF1aWRpdHkAAA==", "AAAADgAAAA9yZXR1cm5fYW1vdW50X2IA"],
+        "value": "AAAACgAAAAAAAAAAAAAAAABpjYI="
+      }
+    ]
+  }
+}

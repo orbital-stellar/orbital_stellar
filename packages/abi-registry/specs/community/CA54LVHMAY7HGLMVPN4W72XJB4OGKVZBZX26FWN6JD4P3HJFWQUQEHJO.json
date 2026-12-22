@@ -1,0 +1,177 @@
+{
+  "contractId": "CA54LVHMAY7HGLMVPN4W72XJB4OGKVZBZX26FWN6JD4P3HJFWQUQEHJO",
+  "description": "Sentora single-asset pre-deposit vault for XLM on Stellar mainnet, offered through Stellar DeFi Hub: takes deposits and withdrawals of the underlying asset. The campaign has ended but the contract is still deployed. Representative instance: the Sentora USDC and PYUSD pre-deposit vaults share this WASM.",
+  "events": [
+    {
+      "data": [{ "name": "address", "type": "address" }],
+      "name": "ContractAdminEvent",
+      "topics": [
+        { "doc": "Fixed prefix topic, always \"ADMIN\".", "name": "event_name", "type": "symbol" },
+        {
+          "doc": "Fixed prefix topic, always \"update\".",
+          "name": "prefix_topic_1",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [{ "name": "paused", "type": "bool" }],
+      "name": "ContractStatusEvent",
+      "topics": [
+        { "doc": "Fixed prefix topic, always \"STATUS\".", "name": "event_name", "type": "symbol" },
+        {
+          "doc": "Fixed prefix topic, always \"update\".",
+          "name": "prefix_topic_1",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "deposit_id", "type": "u64" },
+        { "name": "owner", "type": "address" },
+        { "name": "amount", "type": "u128" },
+        { "name": "started_at", "type": "u64" },
+        { "name": "referral_id", "type": { "inner": "string", "type": "option" } }
+      ],
+      "name": "DepositEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"DEPOSIT\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        {
+          "doc": "Fixed prefix topic, always \"create\".",
+          "name": "prefix_topic_1",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "amount", "type": "u128" },
+        { "name": "owner", "type": "address" }
+      ],
+      "name": "WithdrawEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"WITHDRAW\".",
+          "name": "event_name",
+          "type": "symbol"
+        },
+        {
+          "doc": "Fixed prefix topic, always \"total\".",
+          "name": "prefix_topic_1",
+          "type": "symbol"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "__constructor",
+      "params": [
+        { "name": "new_admin", "type": "address" },
+        { "name": "new_deposit_asset", "type": "address" },
+        { "name": "new_escrow", "type": "address" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "upgrade",
+      "params": [{ "name": "hash", "type": { "size": 32, "type": "bytes_n" } }],
+      "returns": "void"
+    },
+    {
+      "name": "update_admin",
+      "params": [{ "name": "new_admin", "type": "address" }],
+      "returns": "void"
+    },
+    {
+      "name": "set_status",
+      "params": [{ "name": "new_status", "type": "bool" }],
+      "returns": "void"
+    },
+    {
+      "name": "deposit",
+      "params": [
+        { "name": "from", "type": "address" },
+        { "name": "amount", "type": "u128" },
+        { "name": "referral_id", "type": { "inner": "string", "type": "option" } }
+      ],
+      "returns": "u64"
+    },
+    {
+      "name": "withdraw",
+      "params": [
+        { "name": "from", "type": "address" },
+        { "name": "amount", "type": "u128" }
+      ],
+      "returns": {
+        "err": { "name": "ContractErrors", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    }
+  ],
+  "name": "Sentora Pre-Deposit Vault (XLM)",
+  "network": "mainnet",
+  "types": {
+    "ContractErrors": {
+      "kind": "enum",
+      "name": "ContractErrors",
+      "variants": [
+        { "discriminant": 100, "name": "VaultPaused" },
+        { "discriminant": 101, "name": "NotEnoughDeposit" },
+        { "discriminant": 102, "name": "WithdrawDepositAssetFailed" },
+        { "discriminant": 103, "name": "AmountOverflow" },
+        { "discriminant": 104, "name": "ZeroAmountDeposit" }
+      ]
+    },
+    "CoreStorageKeys": {
+      "cases": [
+        { "fields": [], "name": "Admin" },
+        { "fields": [], "name": "DepositAsset" },
+        { "fields": [], "name": "Paused" },
+        { "fields": [], "name": "Escrow" }
+      ],
+      "kind": "union",
+      "name": "CoreStorageKeys"
+    },
+    "DepositRecord": {
+      "fields": [
+        { "name": "amount", "type": "u128" },
+        { "name": "owner", "type": "address" }
+      ],
+      "kind": "struct",
+      "name": "DepositRecord"
+    },
+    "DepositStorageKey": {
+      "cases": [
+        { "fields": [], "name": "NextDepositId" },
+        { "fields": [{ "name": "_0", "type": "address" }], "name": "Deposit" },
+        { "fields": [], "name": "TotalPrincipal" }
+      ],
+      "kind": "union",
+      "name": "DepositStorageKey"
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAAAAAAAAAAAAANX19jb25zdHJ1Y3RvcgAAAAAAAAMAAAAAAAAACW5ld19hZG1pbgAAAAAAABMAAAAAAAAAEW5ld19kZXBvc2l0X2Fzc2V0AAAAAAAAEwAAAAAAAAAKbmV3X2VzY3JvdwAAAAAAEwAAAAA=",
+    "AAAAAAAAAAAAAAAHdXBncmFkZQAAAAABAAAAAAAAAARoYXNoAAAD7gAAACAAAAAA",
+    "AAAAAAAAAAAAAAAMdXBkYXRlX2FkbWluAAAAAQAAAAAAAAAJbmV3X2FkbWluAAAAAAAAEwAAAAA=",
+    "AAAAAAAAAAAAAAAKc2V0X3N0YXR1cwAAAAAAAQAAAAAAAAAKbmV3X3N0YXR1cwAAAAAAAQAAAAA=",
+    "AAAAAAAAAAAAAAAHZGVwb3NpdAAAAAADAAAAAAAAAARmcm9tAAAAEwAAAAAAAAAGYW1vdW50AAAAAAAKAAAAAAAAAAtyZWZlcnJhbF9pZAAAAAPoAAAAEAAAAAEAAAAG",
+    "AAAAAAAAAAAAAAAId2l0aGRyYXcAAAACAAAAAAAAAARmcm9tAAAAEwAAAAAAAAAGYW1vdW50AAAAAAAKAAAAAQAAA+kAAAPtAAAAAAAAB9AAAAAOQ29udHJhY3RFcnJvcnMAAA==",
+    "AAAABAAAAAAAAAAAAAAADkNvbnRyYWN0RXJyb3JzAAAAAAAFAAAAAAAAAAtWYXVsdFBhdXNlZAAAAABkAAAAAAAAABBOb3RFbm91Z2hEZXBvc2l0AAAAZQAAAAAAAAAaV2l0aGRyYXdEZXBvc2l0QXNzZXRGYWlsZWQAAAAAAGYAAAAAAAAADkFtb3VudE92ZXJmbG93AAAAAABnAAAAAAAAABFaZXJvQW1vdW50RGVwb3NpdAAAAAAAAGg=",
+    "AAAABQAAAAAAAAAAAAAAEkNvbnRyYWN0QWRtaW5FdmVudAAAAAAAAgAAAAVBRE1JTgAAAAAAAAZ1cGRhdGUAAAAAAAEAAAAAAAAAB2FkZHJlc3MAAAAAEwAAAAAAAAAA",
+    "AAAABQAAAAAAAAAAAAAAE0NvbnRyYWN0U3RhdHVzRXZlbnQAAAAAAgAAAAZTVEFUVVMAAAAAAAZ1cGRhdGUAAAAAAAEAAAAAAAAABnBhdXNlZAAAAAAAAQAAAAAAAAAA",
+    "AAAABQAAAAAAAAAAAAAADERlcG9zaXRFdmVudAAAAAIAAAAHREVQT1NJVAAAAAAGY3JlYXRlAAAAAAAFAAAAAAAAAApkZXBvc2l0X2lkAAAAAAAGAAAAAAAAAAAAAAAFb3duZXIAAAAAAAATAAAAAAAAAAAAAAAGYW1vdW50AAAAAAAKAAAAAAAAAAAAAAAKc3RhcnRlZF9hdAAAAAAABgAAAAAAAAAAAAAAC3JlZmVycmFsX2lkAAAAA+gAAAAQAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAADVdpdGhkcmF3RXZlbnQAAAAAAAACAAAACFdJVEhEUkFXAAAABXRvdGFsAAAAAAAAAgAAAAAAAAAGYW1vdW50AAAAAAAKAAAAAAAAAAAAAAAFb3duZXIAAAAAAAATAAAAAAAAAAI=",
+    "AAAAAgAAAAAAAAAAAAAAD0NvcmVTdG9yYWdlS2V5cwAAAAAEAAAAAAAAAAAAAAAFQWRtaW4AAAAAAAAAAAAAAAAAAAxEZXBvc2l0QXNzZXQAAAAAAAAAAAAAAAZQYXVzZWQAAAAAAAAAAAAAAAAABkVzY3JvdwAA",
+    "AAAAAQAAAAAAAAAAAAAADURlcG9zaXRSZWNvcmQAAAAAAAACAAAAAAAAAAZhbW91bnQAAAAAAAoAAAAAAAAABW93bmVyAAAAAAAAEw==",
+    "AAAAAgAAAAAAAAAAAAAAEURlcG9zaXRTdG9yYWdlS2V5AAAAAAAAAwAAAAAAAAAAAAAADU5leHREZXBvc2l0SWQAAAAAAAABAAAAAAAAAAdEZXBvc2l0AAAAAAEAAAATAAAAAAAAAAAAAAAOVG90YWxQcmluY2lwYWwAAA=="
+  ]
+}

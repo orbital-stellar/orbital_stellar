@@ -1,0 +1,458 @@
+{
+  "contractId": "CBH7TKSKKYF2AXSMRUCM5RATSB22PVZPBVWN6ZDCHCH37TKR3DKE4XAA",
+  "description": "Templar Protocol Stellar curated vault runtime on Stellar mainnet: holds custody, accounting, the withdrawal queue and roles for a curated vault, and allocates deposits to lending venues through adapters. This instance is the Bizantine Labs tBizUSDC-CORE vault.",
+  "events": [
+    {
+      "data": [{ "name": "paused", "type": "bool" }],
+      "name": "PauseUpdatedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"pause_updated_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "now_ns", "type": "u64" },
+        { "name": "total_assets", "type": "u128" }
+      ],
+      "name": "FeesRefreshedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"fees_refreshed_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "plan_len", "type": "u32" }
+      ],
+      "name": "RefreshStartedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"refresh_started_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "success", "type": "bool" },
+        { "name": "burn_shares", "type": "u128" },
+        { "name": "refund_shares", "type": "u128" },
+        { "name": "amount", "type": "u128" }
+      ],
+      "name": "PayoutCompletedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"payout_completed_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "owner", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "receiver", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "assets_in", "type": "u128" },
+        { "name": "shares_out", "type": "u128" }
+      ],
+      "name": "DepositProcessedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"deposit_processed_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [{ "name": "op_id", "type": "u64" }],
+      "name": "RefreshCompletedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"refresh_completed_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "total", "type": "u128" },
+        { "name": "plan_len", "type": "u32" }
+      ],
+      "name": "AllocationStartedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"allocation_started_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "id", "type": "u64" },
+        { "name": "owner", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "receiver", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "escrow_shares", "type": "u128" },
+        { "name": "expected_assets", "type": "u128" },
+        { "name": "reason", "type": "u32" }
+      ],
+      "name": "WithdrawalSkippedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"withdrawal_skipped_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "amount", "type": "u128" },
+        { "name": "escrow_shares", "type": "u128" },
+        { "name": "owner", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "receiver", "type": { "size": 32, "type": "bytes_n" } }
+      ],
+      "name": "WithdrawalStartedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"withdrawal_started_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "escrow_shares", "type": "u128" }
+      ],
+      "name": "WithdrawalStoppedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"withdrawal_stopped_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "has_withdrawal", "type": "bool" }
+      ],
+      "name": "AllocationCompletedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"allocation_completed_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "burn_shares", "type": "u128" },
+        { "name": "collected", "type": "u128" }
+      ],
+      "name": "WithdrawalCollectedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"withdrawal_collected_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "id", "type": "u64" },
+        { "name": "owner", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "receiver", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "shares", "type": "u128" },
+        { "name": "expected_assets", "type": "u128" }
+      ],
+      "name": "WithdrawalRequestedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"withdrawal_requested_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "index", "type": "u32" },
+        { "name": "remaining", "type": "u128" },
+        { "name": "total_allocated", "type": "u128" }
+      ],
+      "name": "AllocationStepFailedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"allocation_step_failed_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "new_external_assets", "type": "u128" },
+        { "name": "total_assets", "type": "u128" }
+      ],
+      "name": "ExternalAssetsSyncedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"external_assets_synced_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "owner", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "receiver", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "shares_burned", "type": "u128" },
+        { "name": "assets_out", "type": "u128" }
+      ],
+      "name": "AtomicWithdrawProcessedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"atomic_withdraw_processed_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    },
+    {
+      "data": [
+        { "name": "op_id", "type": "u64" },
+        { "name": "from_state", "type": "u32" }
+      ],
+      "name": "EmergencyResetCompletedEvent",
+      "topics": [
+        {
+          "doc": "Fixed prefix topic, always \"emergency_reset_completed_event\".",
+          "name": "event_name",
+          "type": "symbol"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "execute",
+      "params": [{ "name": "payload", "type": "bytes" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "bytes",
+        "type": "result"
+      }
+    },
+    {
+      "name": "migrate",
+      "params": [{ "name": "operator", "type": "address" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "name": "upgrade",
+      "params": [
+        { "name": "new_wasm_hash", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "operator", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Return the package version and capabilities compiled into this runtime.",
+      "name": "version",
+      "params": [],
+      "returns": { "elements": ["string", "u64"], "type": "tuple" }
+    },
+    {
+      "name": "initialize",
+      "params": [
+        { "name": "curator", "type": "address" },
+        { "name": "governance", "type": "address" },
+        { "name": "asset_token", "type": "address" },
+        { "name": "share_token", "type": "address" },
+        { "name": "virtual_shares", "type": "i128" },
+        { "name": "virtual_assets", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Return the compact proxy view used by clients and tests.\n\n`maxWithdraw` and `maxRedeem` values in the preview tuple are bounded by\ncurrent idle assets and return zero when the vault is non-idle or paused.\nThis is intentional: Soroban `withdraw` / `redeem` are atomic idle exits,\nwhile market-backed exits must use `request_withdraw` and allocator-driven\nqueue execution.",
+      "name": "proxy_view",
+      "params": [
+        { "name": "owner", "type": "address" },
+        { "name": "assets", "type": "i128" },
+        { "name": "shares", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": {
+          "elements": [
+            {
+              "elements": [
+                { "elements": ["address", "address", "address", "address"], "type": "tuple" },
+                { "elements": ["i128", "i128", "bool"], "type": "tuple" },
+                { "elements": ["i128", "i128", "i128", "i128"], "type": "tuple" },
+                { "elements": ["i128", "u64", "i128", "i128", "i128"], "type": "tuple" }
+              ],
+              "type": "tuple"
+            },
+            {
+              "elements": [
+                { "item": "u32", "type": "vec" },
+                {
+                  "item": { "elements": ["string", "i128", "i128"], "type": "tuple" },
+                  "type": "vec"
+                }
+              ],
+              "type": "tuple"
+            },
+            {
+              "elements": ["i128", "i128", "i128", "i128", "i128", "i128", "i128", "i128"],
+              "type": "tuple"
+            }
+          ],
+          "type": "tuple"
+        },
+        "type": "result"
+      }
+    },
+    {
+      "name": "execute_governance",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "payload", "type": "bytes" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "name": "initialize_with_config",
+      "params": [
+        { "name": "curator", "type": "address" },
+        { "name": "governance", "type": "address" },
+        { "name": "asset_token", "type": "address" },
+        { "name": "share_token", "type": "address" },
+        { "name": "virtual_shares", "type": "i128" },
+        { "name": "virtual_assets", "type": "i128" },
+        { "name": "withdrawal_cooldown_ns", "type": "u64" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "name": "initialize_with_full_config",
+      "params": [
+        { "name": "curator", "type": "address" },
+        { "name": "governance", "type": "address" },
+        { "name": "asset_token", "type": "address" },
+        { "name": "share_token", "type": "address" },
+        { "name": "virtual_shares", "type": "i128" },
+        { "name": "virtual_assets", "type": "i128" },
+        { "name": "withdrawal_cooldown_ns", "type": "u64" },
+        { "name": "idle_resync_cooldown_ns", "type": "u64" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    }
+  ],
+  "name": "Templar Curated Vault Runtime (tBizUSDC-CORE)",
+  "network": "mainnet",
+  "types": {
+    "ContractError": {
+      "kind": "enum",
+      "name": "ContractError",
+      "variants": [
+        { "discriminant": 1, "name": "Unauthorized" },
+        { "discriminant": 2, "name": "InvalidState" },
+        { "discriminant": 3, "name": "InvalidInput" },
+        { "discriminant": 4, "name": "InsufficientBalance" },
+        { "discriminant": 5, "name": "StorageError" },
+        { "discriminant": 6, "name": "EffectFailed" },
+        { "discriminant": 7, "name": "KernelError" },
+        { "discriminant": 8, "name": "AlreadyInitialized" },
+        { "discriminant": 9, "name": "MissingConfig" },
+        { "discriminant": 10, "name": "ConversionOverflow" },
+        { "discriminant": 11, "name": "VaultNotIdle" },
+        { "discriminant": 12, "name": "InsufficientIdleAssets" },
+        { "discriminant": 13, "name": "Throttled" },
+        { "discriminant": 1000, "name": "EnforcedPause" },
+        { "discriminant": 1001, "name": "ExpectedPause" },
+        { "discriminant": 1100, "name": "MigrationNotAllowed" }
+      ]
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAABAAAAAAAAAAAAAAADUNvbnRyYWN0RXJyb3IAAAAAAAAQAAAAAAAAAAxVbmF1dGhvcml6ZWQAAAABAAAAAAAAAAxJbnZhbGlkU3RhdGUAAAACAAAAAAAAAAxJbnZhbGlkSW5wdXQAAAADAAAAAAAAABNJbnN1ZmZpY2llbnRCYWxhbmNlAAAAAAQAAAAAAAAADFN0b3JhZ2VFcnJvcgAAAAUAAAAAAAAADEVmZmVjdEZhaWxlZAAAAAYAAAAAAAAAC0tlcm5lbEVycm9yAAAAAAcAAAAAAAAAEkFscmVhZHlJbml0aWFsaXplZAAAAAAACAAAAAAAAAANTWlzc2luZ0NvbmZpZwAAAAAAAAkAAAAAAAAAEkNvbnZlcnNpb25PdmVyZmxvdwAAAAAACgAAAAAAAAAMVmF1bHROb3RJZGxlAAAACwAAAAAAAAAWSW5zdWZmaWNpZW50SWRsZUFzc2V0cwAAAAAADAAAAAAAAAAJVGhyb3R0bGVkAAAAAAAADQAAAAAAAAANRW5mb3JjZWRQYXVzZQAAAAAAA+gAAAAAAAAADUV4cGVjdGVkUGF1c2UAAAAAAAPpAAAAAAAAABNNaWdyYXRpb25Ob3RBbGxvd2VkAAAABEw=",
+    "AAAABQAAAAAAAAAAAAAAEVBhdXNlVXBkYXRlZEV2ZW50AAAAAAAAAQAAABNwYXVzZV91cGRhdGVkX2V2ZW50AAAAAAEAAAAAAAAABnBhdXNlZAAAAAAAAQAAAAAAAAAC",
+    "AAAABQAAAAAAAAAAAAAAEkZlZXNSZWZyZXNoZWRFdmVudAAAAAAAAQAAABRmZWVzX3JlZnJlc2hlZF9ldmVudAAAAAIAAAAAAAAABm5vd19ucwAAAAAABgAAAAAAAAAAAAAADHRvdGFsX2Fzc2V0cwAAAAoAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAE1JlZnJlc2hTdGFydGVkRXZlbnQAAAAAAQAAABVyZWZyZXNoX3N0YXJ0ZWRfZXZlbnQAAAAAAAACAAAAAAAAAAVvcF9pZAAAAAAAAAYAAAAAAAAAAAAAAAhwbGFuX2xlbgAAAAQAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAFFBheW91dENvbXBsZXRlZEV2ZW50AAAAAQAAABZwYXlvdXRfY29tcGxldGVkX2V2ZW50AAAAAAAFAAAAAAAAAAVvcF9pZAAAAAAAAAYAAAAAAAAAAAAAAAdzdWNjZXNzAAAAAAEAAAAAAAAAAAAAAAtidXJuX3NoYXJlcwAAAAAKAAAAAAAAAAAAAAANcmVmdW5kX3NoYXJlcwAAAAAAAAoAAAAAAAAAAAAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAFURlcG9zaXRQcm9jZXNzZWRFdmVudAAAAAAAAAEAAAAXZGVwb3NpdF9wcm9jZXNzZWRfZXZlbnQAAAAABAAAAAAAAAAFb3duZXIAAAAAAAPuAAAAIAAAAAAAAAAAAAAACHJlY2VpdmVyAAAD7gAAACAAAAAAAAAAAAAAAAlhc3NldHNfaW4AAAAAAAAKAAAAAAAAAAAAAAAKc2hhcmVzX291dAAAAAAACgAAAAAAAAAC",
+    "AAAABQAAAAAAAAAAAAAAFVJlZnJlc2hDb21wbGV0ZWRFdmVudAAAAAAAAAEAAAAXcmVmcmVzaF9jb21wbGV0ZWRfZXZlbnQAAAAAAQAAAAAAAAAFb3BfaWQAAAAAAAAGAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAFkFsbG9jYXRpb25TdGFydGVkRXZlbnQAAAAAAAEAAAAYYWxsb2NhdGlvbl9zdGFydGVkX2V2ZW50AAAAAwAAAAAAAAAFb3BfaWQAAAAAAAAGAAAAAAAAAAAAAAAFdG90YWwAAAAAAAAKAAAAAAAAAAAAAAAIcGxhbl9sZW4AAAAEAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAFldpdGhkcmF3YWxTa2lwcGVkRXZlbnQAAAAAAAEAAAAYd2l0aGRyYXdhbF9za2lwcGVkX2V2ZW50AAAABgAAAAAAAAACaWQAAAAAAAYAAAAAAAAAAAAAAAVvd25lcgAAAAAAA+4AAAAgAAAAAAAAAAAAAAAIcmVjZWl2ZXIAAAPuAAAAIAAAAAAAAAAAAAAADWVzY3Jvd19zaGFyZXMAAAAAAAAKAAAAAAAAAAAAAAAPZXhwZWN0ZWRfYXNzZXRzAAAAAAoAAAAAAAAAAAAAAAZyZWFzb24AAAAAAAQAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAFldpdGhkcmF3YWxTdGFydGVkRXZlbnQAAAAAAAEAAAAYd2l0aGRyYXdhbF9zdGFydGVkX2V2ZW50AAAABQAAAAAAAAAFb3BfaWQAAAAAAAAGAAAAAAAAAAAAAAAGYW1vdW50AAAAAAAKAAAAAAAAAAAAAAANZXNjcm93X3NoYXJlcwAAAAAAAAoAAAAAAAAAAAAAAAVvd25lcgAAAAAAA+4AAAAgAAAAAAAAAAAAAAAIcmVjZWl2ZXIAAAPuAAAAIAAAAAAAAAAC",
+    "AAAABQAAAAAAAAAAAAAAFldpdGhkcmF3YWxTdG9wcGVkRXZlbnQAAAAAAAEAAAAYd2l0aGRyYXdhbF9zdG9wcGVkX2V2ZW50AAAAAgAAAAAAAAAFb3BfaWQAAAAAAAAGAAAAAAAAAAAAAAANZXNjcm93X3NoYXJlcwAAAAAAAAoAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAGEFsbG9jYXRpb25Db21wbGV0ZWRFdmVudAAAAAEAAAAaYWxsb2NhdGlvbl9jb21wbGV0ZWRfZXZlbnQAAAAAAAIAAAAAAAAABW9wX2lkAAAAAAAABgAAAAAAAAAAAAAADmhhc193aXRoZHJhd2FsAAAAAAABAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAGFdpdGhkcmF3YWxDb2xsZWN0ZWRFdmVudAAAAAEAAAAad2l0aGRyYXdhbF9jb2xsZWN0ZWRfZXZlbnQAAAAAAAMAAAAAAAAABW9wX2lkAAAAAAAABgAAAAAAAAAAAAAAC2J1cm5fc2hhcmVzAAAAAAoAAAAAAAAAAAAAAAljb2xsZWN0ZWQAAAAAAAAKAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAGFdpdGhkcmF3YWxSZXF1ZXN0ZWRFdmVudAAAAAEAAAAad2l0aGRyYXdhbF9yZXF1ZXN0ZWRfZXZlbnQAAAAAAAUAAAAAAAAAAmlkAAAAAAAGAAAAAAAAAAAAAAAFb3duZXIAAAAAAAPuAAAAIAAAAAAAAAAAAAAACHJlY2VpdmVyAAAD7gAAACAAAAAAAAAAAAAAAAZzaGFyZXMAAAAAAAoAAAAAAAAAAAAAAA9leHBlY3RlZF9hc3NldHMAAAAACgAAAAAAAAAC",
+    "AAAABQAAAAAAAAAAAAAAGUFsbG9jYXRpb25TdGVwRmFpbGVkRXZlbnQAAAAAAAABAAAAHGFsbG9jYXRpb25fc3RlcF9mYWlsZWRfZXZlbnQAAAAEAAAAAAAAAAVvcF9pZAAAAAAAAAYAAAAAAAAAAAAAAAVpbmRleAAAAAAAAAQAAAAAAAAAAAAAAAlyZW1haW5pbmcAAAAAAAAKAAAAAAAAAAAAAAAPdG90YWxfYWxsb2NhdGVkAAAAAAoAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAGUV4dGVybmFsQXNzZXRzU3luY2VkRXZlbnQAAAAAAAABAAAAHGV4dGVybmFsX2Fzc2V0c19zeW5jZWRfZXZlbnQAAAADAAAAAAAAAAVvcF9pZAAAAAAAAAYAAAAAAAAAAAAAABNuZXdfZXh0ZXJuYWxfYXNzZXRzAAAAAAoAAAAAAAAAAAAAAAx0b3RhbF9hc3NldHMAAAAKAAAAAAAAAAI=",
+    "AAAABQAAAAAAAAAAAAAAHEF0b21pY1dpdGhkcmF3UHJvY2Vzc2VkRXZlbnQAAAABAAAAH2F0b21pY193aXRoZHJhd19wcm9jZXNzZWRfZXZlbnQAAAAABAAAAAAAAAAFb3duZXIAAAAAAAPuAAAAIAAAAAAAAAAAAAAACHJlY2VpdmVyAAAD7gAAACAAAAAAAAAAAAAAAA1zaGFyZXNfYnVybmVkAAAAAAAACgAAAAAAAAAAAAAACmFzc2V0c19vdXQAAAAAAAoAAAAAAAAAAg==",
+    "AAAABQAAAAAAAAAAAAAAHEVtZXJnZW5jeVJlc2V0Q29tcGxldGVkRXZlbnQAAAABAAAAH2VtZXJnZW5jeV9yZXNldF9jb21wbGV0ZWRfZXZlbnQAAAAAAgAAAAAAAAAFb3BfaWQAAAAAAAAGAAAAAAAAAAAAAAAKZnJvbV9zdGF0ZQAAAAAABAAAAAAAAAAC",
+    "AAAAAAAAAAAAAAAHZXhlY3V0ZQAAAAABAAAAAAAAAAdwYXlsb2FkAAAAAA4AAAABAAAD6QAAAA4AAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAAAAAAAHbWlncmF0ZQAAAAABAAAAAAAAAAhvcGVyYXRvcgAAABMAAAABAAAD6QAAAAIAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAAAAAAAHdXBncmFkZQAAAAACAAAAAAAAAA1uZXdfd2FzbV9oYXNoAAAAAAAD7gAAACAAAAAAAAAACG9wZXJhdG9yAAAAEwAAAAEAAAPpAAAAAgAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAEdSZXR1cm4gdGhlIHBhY2thZ2UgdmVyc2lvbiBhbmQgY2FwYWJpbGl0aWVzIGNvbXBpbGVkIGludG8gdGhpcyBydW50aW1lLgAAAAAHdmVyc2lvbgAAAAAAAAAAAQAAA+0AAAACAAAAEAAAAAY=",
+    "AAAAAAAAAAAAAAAKaW5pdGlhbGl6ZQAAAAAABgAAAAAAAAAHY3VyYXRvcgAAAAATAAAAAAAAAApnb3Zlcm5hbmNlAAAAAAATAAAAAAAAAAthc3NldF90b2tlbgAAAAATAAAAAAAAAAtzaGFyZV90b2tlbgAAAAATAAAAAAAAAA52aXJ0dWFsX3NoYXJlcwAAAAAACwAAAAAAAAAOdmlydHVhbF9hc3NldHMAAAAAAAsAAAABAAAD6QAAAAIAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAXJSZXR1cm4gdGhlIGNvbXBhY3QgcHJveHkgdmlldyB1c2VkIGJ5IGNsaWVudHMgYW5kIHRlc3RzLgoKYG1heFdpdGhkcmF3YCBhbmQgYG1heFJlZGVlbWAgdmFsdWVzIGluIHRoZSBwcmV2aWV3IHR1cGxlIGFyZSBib3VuZGVkIGJ5CmN1cnJlbnQgaWRsZSBhc3NldHMgYW5kIHJldHVybiB6ZXJvIHdoZW4gdGhlIHZhdWx0IGlzIG5vbi1pZGxlIG9yIHBhdXNlZC4KVGhpcyBpcyBpbnRlbnRpb25hbDogU29yb2JhbiBgd2l0aGRyYXdgIC8gYHJlZGVlbWAgYXJlIGF0b21pYyBpZGxlIGV4aXRzLAp3aGlsZSBtYXJrZXQtYmFja2VkIGV4aXRzIG11c3QgdXNlIGByZXF1ZXN0X3dpdGhkcmF3YCBhbmQgYWxsb2NhdG9yLWRyaXZlbgpxdWV1ZSBleGVjdXRpb24uAAAAAAAKcHJveHlfdmlldwAAAAAAAwAAAAAAAAAFb3duZXIAAAAAAAATAAAAAAAAAAZhc3NldHMAAAAAAAsAAAAAAAAABnNoYXJlcwAAAAAACwAAAAEAAAPpAAAD7QAAAAMAAAPtAAAABAAAA+0AAAAEAAAAEwAAABMAAAATAAAAEwAAA+0AAAADAAAACwAAAAsAAAABAAAD7QAAAAQAAAALAAAACwAAAAsAAAALAAAD7QAAAAUAAAALAAAABgAAAAsAAAALAAAACwAAA+0AAAACAAAD6gAAAAQAAAPqAAAD7QAAAAMAAAAQAAAACwAAAAsAAAPtAAAACAAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAASZXhlY3V0ZV9nb3Zlcm5hbmNlAAAAAAACAAAAAAAAAAZjYWxsZXIAAAAAABMAAAAAAAAAB3BheWxvYWQAAAAADgAAAAEAAAPpAAAAAgAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAAAAAAAWaW5pdGlhbGl6ZV93aXRoX2NvbmZpZwAAAAAABwAAAAAAAAAHY3VyYXRvcgAAAAATAAAAAAAAAApnb3Zlcm5hbmNlAAAAAAATAAAAAAAAAAthc3NldF90b2tlbgAAAAATAAAAAAAAAAtzaGFyZV90b2tlbgAAAAATAAAAAAAAAA52aXJ0dWFsX3NoYXJlcwAAAAAACwAAAAAAAAAOdmlydHVhbF9hc3NldHMAAAAAAAsAAAAAAAAAFndpdGhkcmF3YWxfY29vbGRvd25fbnMAAAAAAAYAAAABAAAD6QAAAAIAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAAAAAAAbaW5pdGlhbGl6ZV93aXRoX2Z1bGxfY29uZmlnAAAAAAgAAAAAAAAAB2N1cmF0b3IAAAAAEwAAAAAAAAAKZ292ZXJuYW5jZQAAAAAAEwAAAAAAAAALYXNzZXRfdG9rZW4AAAAAEwAAAAAAAAALc2hhcmVfdG9rZW4AAAAAEwAAAAAAAAAOdmlydHVhbF9zaGFyZXMAAAAAAAsAAAAAAAAADnZpcnR1YWxfYXNzZXRzAAAAAAALAAAAAAAAABZ3aXRoZHJhd2FsX2Nvb2xkb3duX25zAAAAAAAGAAAAAAAAABdpZGxlX3Jlc3luY19jb29sZG93bl9ucwAAAAAGAAAAAQAAA+kAAAACAAAH0AAAAA1Db250cmFjdEVycm9yAAAA"
+  ]
+}

@@ -1,0 +1,175 @@
+[
+  {
+    "id": "cctp-deposit-for-burn",
+    "version": "1.0.0",
+    "name": "bridge.transfer.sent",
+    "title": "CCTP deposit for burn",
+    "description": "Outbound cross-chain transfer: tokens burned on Stellar mainnet through Circle CCTP TokenMessengerMinter, to be minted on another domain.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "deposit_for_burn"
+        },
+        {
+          "kind": "any",
+          "type": "address",
+          "doc": "Token burned on Stellar (`burn_token`)."
+        },
+        {
+          "kind": "any",
+          "type": "address",
+          "doc": "Address that deposited the tokens (`depositor`)."
+        },
+        {
+          "kind": "any",
+          "type": "u32",
+          "doc": "Minimum finality threshold for attestation (`min_finality_threshold`)."
+        }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Address that deposited the tokens (`depositor`)."
+      },
+      "token": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Token burned on Stellar (`burn_token`)."
+      },
+      "amount": {
+        "from": "data",
+        "path": "amount",
+        "type": "i128",
+        "doc": "Amount of tokens burned (`amount`)."
+      },
+      "min_finality_threshold": {
+        "from": "topic",
+        "index": 3,
+        "type": "u32",
+        "doc": "Minimum finality threshold for attestation."
+      },
+      "mint_recipient": {
+        "from": "data",
+        "path": "mint_recipient",
+        "type": "bytes",
+        "doc": "Recipient on the destination domain, as 32 bytes."
+      },
+      "destination_domain": {
+        "from": "data",
+        "path": "destination_domain",
+        "type": "u32",
+        "doc": "Destination CCTP domain ID."
+      },
+      "destination_token_messenger": {
+        "from": "data",
+        "path": "destination_token_messenger",
+        "type": "bytes",
+        "doc": "TokenMessenger on the destination domain, as 32 bytes."
+      },
+      "destination_caller": {
+        "from": "data",
+        "path": "destination_caller",
+        "type": "bytes",
+        "doc": "Authorized caller on the destination domain, as 32 bytes; all zero for any caller."
+      },
+      "max_fee": {
+        "from": "data",
+        "path": "max_fee",
+        "type": "i128",
+        "doc": "Maximum fee to pay on the destination domain."
+      },
+      "hook_data": {
+        "from": "data",
+        "path": "hook_data",
+        "type": "bytes",
+        "doc": "Optional hook data for execution on the destination domain."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL"]
+    },
+    "provenance": {
+      "submittedBy": "@buildwithfyya",
+      "submittedAt": "2026-12-21T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL.json",
+        "https://github.com/circlefin/stellar-cctp/blob/45746f2c803198bc6cd586475eb3c925f12bb488/contracts/token-messenger-minter-v2/src/lib.rs#L95",
+        "https://stellar.expert/explorer/public/tx/bbee781a8002665978c691a9ec684a5789beed5339004a3c63dce4029b1d0953",
+        "https://stellar.expert/explorer/public/tx/2c5d1bda94a9beedfbb570c99da63eb0e93e1fe41bd25c390cdf69d5b82f6576"
+      ]
+    }
+  },
+  {
+    "id": "cctp-mint-and-withdraw",
+    "version": "1.0.0",
+    "name": "bridge.transfer.received",
+    "title": "CCTP mint and withdraw",
+    "description": "Inbound cross-chain transfer: tokens minted on Stellar mainnet through Circle CCTP TokenMessengerMinter, after a burn on another domain.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "mint_and_withdraw"
+        },
+        {
+          "kind": "any",
+          "type": "address",
+          "doc": "Address that received the minted tokens (`mint_recipient`)."
+        },
+        {
+          "kind": "any",
+          "type": "address",
+          "doc": "Token minted on Stellar (`mint_token`)."
+        }
+      ],
+      "dataShape": "map"
+    },
+    "parameters": {
+      "account": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Address that received the minted tokens (`mint_recipient`)."
+      },
+      "token": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Token minted on Stellar (`mint_token`)."
+      },
+      "amount": {
+        "from": "data",
+        "path": "amount",
+        "type": "i128",
+        "doc": "Amount received by the recipient (`amount`)."
+      },
+      "fee_collected": {
+        "from": "data",
+        "path": "fee_collected",
+        "type": "i128",
+        "doc": "Fee collected for the mint."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL"]
+    },
+    "provenance": {
+      "submittedBy": "@buildwithfyya",
+      "submittedAt": "2026-12-21T00:00:00Z",
+      "sources": [
+        "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CAE2G5Z77UP7GYPYGFOWFGW7C7J6I4YP2AFGSADRKQY62SYUFLPNFTXL.json",
+        "https://github.com/circlefin/stellar-cctp/blob/45746f2c803198bc6cd586475eb3c925f12bb488/contracts/token-messenger-minter-v2/src/lib.rs#L173",
+        "https://stellar.expert/explorer/public/tx/b1680c7483b4445c8106f5f3d53ac1d1dcea09bc2ae4cdaef18548e22bbd245d",
+        "https://stellar.expert/explorer/public/tx/158fcad49e1d6e87d3f6a540ad497d6195b39f5e6834357e132234bfb3910b1e"
+      ]
+    }
+  }
+]
