@@ -1,0 +1,35 @@
+# Copy to .github/workflows/ in your protocol's repository, together with
+# scripts/verify.mjs and your schema file.
+name: Verify contract schema
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      CONTRACT_ID: CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2
+      SCHEMA_PATH: schema/example.json
+      NETWORK: mainnet
+      RPC_URL: https://mainnet.sorobanrpc.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the verifier
+        run: npm install --no-save @orbital-stellar/abi-registry@^0.2.0
+      - name: Verify the schema
+        run: node scripts/verify.mjs
+      - name: Upload the verdict
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schema-verdict
+          path: verdict.json
