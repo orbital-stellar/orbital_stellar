@@ -1,0 +1,33 @@
+{
+  "name": "orbital-durable-webhooks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Postgres retry queue and dead-letter store, end to end.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "db:up": "docker compose up -d",
+    "db:migrate": "tsx --env-file=.env src/migrate.ts",
+    "receiver": "tsx --env-file=.env src/receiver-main.ts",
+    "start": "tsx --env-file=.env src/index.ts",
+    "dlq:list": "tsx --env-file=.env src/dlq-list.ts"
+  },
+  "dependencies": {
+    "@orbital-stellar/pulse-core": "^0.2.0",
+    "@orbital-stellar/pulse-webhooks": "^0.2.0",
+    "pg": "^8.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.5.1",
+    "@types/pg": "^8.11.11",
+    "@vitest/coverage-v8": "^5.0.5",
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}
