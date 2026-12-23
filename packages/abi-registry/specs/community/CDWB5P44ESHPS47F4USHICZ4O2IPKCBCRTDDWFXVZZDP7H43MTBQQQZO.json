@@ -1,0 +1,231 @@
+{
+  "contractId": "CDWB5P44ESHPS47F4USHICZ4O2IPKCBCRTDDWFXVZZDP7H43MTBQQQZO",
+  "description": "Templar Protocol Blend pool adapter on Stellar mainnet: moves curated-vault USDC into and out of the Blend v2 pool and reports the position value.",
+  "events": [],
+  "functions": [
+    {
+      "doc": "Runs atomically during contract deployment — no separate `initialize`\ntransaction that could be front-run.",
+      "name": "__constructor",
+      "params": [
+        { "name": "admin", "type": "address" },
+        { "name": "vault", "type": "address" },
+        { "name": "pool", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Pause or unpause adapter state-changing operations (admin or vault).",
+      "name": "set_paused",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "paused", "type": "bool" }
+      ],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    { "name": "paused", "params": [], "returns": "bool" },
+    {
+      "doc": "Supply assets from the adapter into the Blend pool (vault-only).",
+      "name": "supply",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "asset", "type": "address" },
+        { "name": "amount", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Withdraw assets from the Blend pool and transfer them to the vault.",
+      "name": "withdraw",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "asset", "type": "address" },
+        { "name": "amount", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Progress a withdrawal from Blend and return actual assets sent to the vault.",
+      "name": "progress_withdrawal",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "asset", "type": "address" },
+        { "name": "amount", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Rescue assets held by the adapter and transfer them to `receiver`.",
+      "name": "rescue",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "asset", "type": "address" },
+        { "name": "amount", "type": "i128" },
+        { "name": "receiver", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Query total assets for `asset` from the Blend pool.",
+      "name": "total_assets",
+      "params": [{ "name": "asset", "type": "address" }],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "admin",
+      "params": [],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "address",
+        "type": "result"
+      }
+    },
+    {
+      "name": "vault",
+      "params": [],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "address",
+        "type": "result"
+      }
+    },
+    {
+      "name": "pool",
+      "params": [],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "address",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Propose a new admin. The pending admin must accept in a separate call.",
+      "name": "set_admin",
+      "params": [
+        { "name": "caller", "type": "address" },
+        { "name": "admin", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Accept admin role previously proposed with `set_admin`.",
+      "name": "accept_admin",
+      "params": [{ "name": "caller", "type": "address" }],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "name": "pending_admin",
+      "params": [],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "address",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Extend instance storage TTL (admin-only).",
+      "name": "extend_ttl",
+      "params": [{ "name": "caller", "type": "address" }],
+      "returns": {
+        "err": { "name": "AdapterError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "name": "upgrade",
+      "params": [
+        { "name": "new_wasm_hash", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "operator", "type": "address" }
+      ],
+      "returns": "void"
+    }
+  ],
+  "name": "Templar Protocol Blend Pool Adapter",
+  "network": "mainnet",
+  "pointer": "https://raw.githubusercontent.com/orbital-stellar/orbital_stellar/main/packages/abi-registry/specs/community/CDWB5P44ESHPS47F4USHICZ4O2IPKCBCRTDDWFXVZZDP7H43MTBQQQZO.json",
+  "types": {
+    "AdapterError": {
+      "kind": "enum",
+      "name": "AdapterError",
+      "variants": [
+        { "discriminant": 1, "name": "Unauthorized" },
+        { "discriminant": 2, "name": "InvalidInput" },
+        { "discriminant": 3, "name": "MissingConfig" },
+        {
+          "discriminant": 4,
+          "doc": "Arithmetic overflow when computing total assets.",
+          "name": "ArithmeticOverflow"
+        },
+        {
+          "discriminant": 5,
+          "doc": "Reserved for backward compatibility with the deployed error ABI.",
+          "name": "MissingPosition"
+        },
+        {
+          "discriminant": 6,
+          "doc": "Arithmetic underflow when computing actual withdrawal.",
+          "name": "ArithmeticUnderflow"
+        },
+        { "discriminant": 7, "doc": "Withdrawal returned zero assets.", "name": "ZeroWithdrawal" },
+        { "discriminant": 8, "doc": "Reserve data is stale.", "name": "StaleReserve" },
+        { "discriminant": 9, "doc": "Emergency pause is active.", "name": "Paused" }
+      ]
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAABAAAAAAAAAAAAAAADEFkYXB0ZXJFcnJvcgAAAAkAAAAAAAAADFVuYXV0aG9yaXplZAAAAAEAAAAAAAAADEludmFsaWRJbnB1dAAAAAIAAAAAAAAADU1pc3NpbmdDb25maWcAAAAAAAADAAAAMEFyaXRobWV0aWMgb3ZlcmZsb3cgd2hlbiBjb21wdXRpbmcgdG90YWwgYXNzZXRzLgAAABJBcml0aG1ldGljT3ZlcmZsb3cAAAAAAAQAAABAUmVzZXJ2ZWQgZm9yIGJhY2t3YXJkIGNvbXBhdGliaWxpdHkgd2l0aCB0aGUgZGVwbG95ZWQgZXJyb3IgQUJJLgAAAA9NaXNzaW5nUG9zaXRpb24AAAAABQAAADZBcml0aG1ldGljIHVuZGVyZmxvdyB3aGVuIGNvbXB1dGluZyBhY3R1YWwgd2l0aGRyYXdhbC4AAAAAABNBcml0aG1ldGljVW5kZXJmbG93AAAAAAYAAAAgV2l0aGRyYXdhbCByZXR1cm5lZCB6ZXJvIGFzc2V0cy4AAAAOWmVyb1dpdGhkcmF3YWwAAAAAAAcAAAAWUmVzZXJ2ZSBkYXRhIGlzIHN0YWxlLgAAAAAADFN0YWxlUmVzZXJ2ZQAAAAgAAAAaRW1lcmdlbmN5IHBhdXNlIGlzIGFjdGl2ZS4AAAAAAAZQYXVzZWQAAAAAAAk=",
+    "AAAAAAAAAGxSdW5zIGF0b21pY2FsbHkgZHVyaW5nIGNvbnRyYWN0IGRlcGxveW1lbnQg4oCUIG5vIHNlcGFyYXRlIGBpbml0aWFsaXplYAp0cmFuc2FjdGlvbiB0aGF0IGNvdWxkIGJlIGZyb250LXJ1bi4AAAANX19jb25zdHJ1Y3RvcgAAAAAAAAMAAAAAAAAABWFkbWluAAAAAAAAEwAAAAAAAAAFdmF1bHQAAAAAAAATAAAAAAAAAARwb29sAAAAEwAAAAEAAAPpAAAAAgAAB9AAAAAMQWRhcHRlckVycm9y",
+    "AAAAAAAAAERQYXVzZSBvciB1bnBhdXNlIGFkYXB0ZXIgc3RhdGUtY2hhbmdpbmcgb3BlcmF0aW9ucyAoYWRtaW4gb3IgdmF1bHQpLgAAAApzZXRfcGF1c2VkAAAAAAACAAAAAAAAAAZjYWxsZXIAAAAAABMAAAAAAAAABnBhdXNlZAAAAAAAAQAAAAEAAAPpAAAAAgAAB9AAAAAMQWRhcHRlckVycm9y",
+    "AAAAAAAAAAAAAAAGcGF1c2VkAAAAAAAAAAAAAQAAAAE=",
+    "AAAAAAAAAEBTdXBwbHkgYXNzZXRzIGZyb20gdGhlIGFkYXB0ZXIgaW50byB0aGUgQmxlbmQgcG9vbCAodmF1bHQtb25seSkuAAAABnN1cHBseQAAAAAAAwAAAAAAAAAGY2FsbGVyAAAAAAATAAAAAAAAAAVhc3NldAAAAAAAABMAAAAAAAAABmFtb3VudAAAAAAACwAAAAEAAAPpAAAAAgAAB9AAAAAMQWRhcHRlckVycm9y",
+    "AAAAAAAAAENXaXRoZHJhdyBhc3NldHMgZnJvbSB0aGUgQmxlbmQgcG9vbCBhbmQgdHJhbnNmZXIgdGhlbSB0byB0aGUgdmF1bHQuAAAAAAh3aXRoZHJhdwAAAAMAAAAAAAAABmNhbGxlcgAAAAAAEwAAAAAAAAAFYXNzZXQAAAAAAAATAAAAAAAAAAZhbW91bnQAAAAAAAsAAAABAAAD6QAAAAIAAAfQAAAADEFkYXB0ZXJFcnJvcg==",
+    "AAAAAAAAAExQcm9ncmVzcyBhIHdpdGhkcmF3YWwgZnJvbSBCbGVuZCBhbmQgcmV0dXJuIGFjdHVhbCBhc3NldHMgc2VudCB0byB0aGUgdmF1bHQuAAAAE3Byb2dyZXNzX3dpdGhkcmF3YWwAAAAAAwAAAAAAAAAGY2FsbGVyAAAAAAATAAAAAAAAAAVhc3NldAAAAAAAABMAAAAAAAAABmFtb3VudAAAAAAACwAAAAEAAAPpAAAACwAAB9AAAAAMQWRhcHRlckVycm9y",
+    "AAAAAAAAAEJSZXNjdWUgYXNzZXRzIGhlbGQgYnkgdGhlIGFkYXB0ZXIgYW5kIHRyYW5zZmVyIHRoZW0gdG8gYHJlY2VpdmVyYC4AAAAAAAZyZXNjdWUAAAAAAAQAAAAAAAAABmNhbGxlcgAAAAAAEwAAAAAAAAAFYXNzZXQAAAAAAAATAAAAAAAAAAZhbW91bnQAAAAAAAsAAAAAAAAACHJlY2VpdmVyAAAAEwAAAAEAAAPpAAAAAgAAB9AAAAAMQWRhcHRlckVycm9y",
+    "AAAAAAAAADNRdWVyeSB0b3RhbCBhc3NldHMgZm9yIGBhc3NldGAgZnJvbSB0aGUgQmxlbmQgcG9vbC4AAAAADHRvdGFsX2Fzc2V0cwAAAAEAAAAAAAAABWFzc2V0AAAAAAAAEwAAAAEAAAPpAAAACwAAB9AAAAAMQWRhcHRlckVycm9y",
+    "AAAAAAAAAAAAAAAFYWRtaW4AAAAAAAAAAAAAAQAAA+kAAAATAAAH0AAAAAxBZGFwdGVyRXJyb3I=",
+    "AAAAAAAAAAAAAAAFdmF1bHQAAAAAAAAAAAAAAQAAA+kAAAATAAAH0AAAAAxBZGFwdGVyRXJyb3I=",
+    "AAAAAAAAAAAAAAAEcG9vbAAAAAAAAAABAAAD6QAAABMAAAfQAAAADEFkYXB0ZXJFcnJvcg==",
+    "AAAAAAAAAEZQcm9wb3NlIGEgbmV3IGFkbWluLiBUaGUgcGVuZGluZyBhZG1pbiBtdXN0IGFjY2VwdCBpbiBhIHNlcGFyYXRlIGNhbGwuAAAAAAAJc2V0X2FkbWluAAAAAAAAAgAAAAAAAAAGY2FsbGVyAAAAAAATAAAAAAAAAAVhZG1pbgAAAAAAABMAAAABAAAD6QAAAAIAAAfQAAAADEFkYXB0ZXJFcnJvcg==",
+    "AAAAAAAAADdBY2NlcHQgYWRtaW4gcm9sZSBwcmV2aW91c2x5IHByb3Bvc2VkIHdpdGggYHNldF9hZG1pbmAuAAAAAAxhY2NlcHRfYWRtaW4AAAABAAAAAAAAAAZjYWxsZXIAAAAAABMAAAABAAAD6QAAAAIAAAfQAAAADEFkYXB0ZXJFcnJvcg==",
+    "AAAAAAAAAAAAAAANcGVuZGluZ19hZG1pbgAAAAAAAAAAAAABAAAD6QAAABMAAAfQAAAADEFkYXB0ZXJFcnJvcg==",
+    "AAAAAAAAAClFeHRlbmQgaW5zdGFuY2Ugc3RvcmFnZSBUVEwgKGFkbWluLW9ubHkpLgAAAAAAAApleHRlbmRfdHRsAAAAAAABAAAAAAAAAAZjYWxsZXIAAAAAABMAAAABAAAD6QAAAAIAAAfQAAAADEFkYXB0ZXJFcnJvcg==",
+    "AAAAAAAAAAAAAAAHdXBncmFkZQAAAAACAAAAAAAAAA1uZXdfd2FzbV9oYXNoAAAAAAAD7gAAACAAAAAAAAAACG9wZXJhdG9yAAAAEwAAAAA="
+  ]
+}

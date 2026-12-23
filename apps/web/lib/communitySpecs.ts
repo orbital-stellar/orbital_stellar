@@ -52,6 +52,10 @@ export const COMMUNITY_SPECS: Readonly<Record<string, CommunitySpecSummary>> = {
     name: "Blend Pool (v2)",
     network: "mainnet",
   },
+  CALFCZ4TY2CLHDHNJWCZX6JKYGUPV7P3GNQ3UVABXNE5JCV2E774APUM: {
+    name: "Upshift Sentora USDC Vault",
+    network: "mainnet",
+  },
   CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M: {
     name: "Reflector Stellar Pubnet Price Oracle",
     network: "mainnet",
@@ -72,6 +76,10 @@ export const COMMUNITY_SPECS: Readonly<Record<string, CommunitySpecSummary>> = {
     name: "Comet BLND:USDC Pool",
     network: "mainnet",
   },
+  CAUCMIN5KSXEVZ7NMXR3LZATGD5EFIEUI5XWTFLYRO2R5OTXI22WE5JX: {
+    name: "XOXNO Lending Controller",
+    network: "mainnet",
+  },
   CAWCSG77AY2W24QZ6ZXLHZU4UXEFHZBM6EI4A4IF7JB5CTY4XND3TI6C: {
     name: "XOXNO Lending Position NFT",
     network: "mainnet",
@@ -82,6 +90,10 @@ export const COMMUNITY_SPECS: Readonly<Record<string, CommunitySpecSummary>> = {
   },
   CB4SVAWJA6TSRNOJZ7W2AWFW46D5VR4ZMFZKDIKXEINZCZEGZCJZCKMI: {
     name: "Phoenix Factory",
+    network: "mainnet",
+  },
+  CB6XEPVIX4GGQC7M7WU3JI4VCJEDH43SCIWZY6265S3LMZQGOXDUTGX5: {
+    name: "Templar Protocol ERC-4626 Vault Proxy",
     network: "mainnet",
   },
   CBDBMIOFHGWUFRYH3D3STI2DHBOWGDDBCRKQEUB4RGQEBVG74SEED6C6: {
@@ -180,6 +192,10 @@ export const COMMUNITY_SPECS: Readonly<Record<string, CommunitySpecSummary>> = {
     name: "Aquarius Constant-Product Pool (XLM/AQUA)",
     network: "mainnet",
   },
+  CD2KTWZ3S7BDDNPHJMUYYUDY5B7J4JL4GXVITLMUEPSE5BNTESUOM4LQ: {
+    name: "Solv Protocol xSolvBTC NAV Oracle",
+    network: "mainnet",
+  },
   CD6VSKXB4HY2DWU7EP2PUIYTBJBJ36LDJXEZN4NSXFYF5YP37DDFX6NF: {
     name: "Axelar Gateway",
     network: "mainnet",
@@ -210,6 +226,10 @@ export const COMMUNITY_SPECS: Readonly<Record<string, CommunitySpecSummary>> = {
   },
   CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU: {
     name: "Blend Pool Factory",
+    network: "mainnet",
+  },
+  CDWB5P44ESHPS47F4USHICZ4O2IPKCBCRTDDWFXVZZDP7H43MTBQQQZO: {
+    name: "Templar Protocol Blend Pool Adapter",
     network: "mainnet",
   },
 };
