@@ -449,7 +449,7 @@ describe("TaxonomyResolver - properties", () => {
  */
 describe("TaxonomyResolver - known bugs", () => {
   // https://github.com/orbital-stellar/orbital_stellar/issues/1676
-  it.fails("order independence: the answering entry is stable when two entries agree", () => {
+  it("order independence: the answering entry is stable when two entries agree", () => {
     const agreeingArb = fc
       .tuple(anyMatchArb, scopeArb)
       .chain(([match, scope]) => {
@@ -470,7 +470,7 @@ describe("TaxonomyResolver - known bugs", () => {
   });
 
   // https://github.com/orbital-stellar/orbital_stellar/issues/1677
-  it.fails("scope rank: a replacement that does not match cannot demote a contract entry", () => {
+  it("scope rank: a replacement that does not match cannot demote a contract entry", () => {
     const setArb = anyMatchArb.chain((match) => {
       const longer: TaxonomyMatch = {
         topics: [...match.topics, { kind: "any" }],

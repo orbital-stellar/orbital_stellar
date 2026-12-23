@@ -106,6 +106,8 @@ export type TaxonomyNetwork = "mainnet" | "testnet" | "futurenet";
 export type TopicMatcher =
   /** The topic must be exactly this symbol - conventionally slot 0, the event name. */
   | { readonly kind: "symbol"; readonly symbol: string }
+  /** The topic must be an `scvString` with exactly this text. Never matches a symbol. */
+  | { readonly kind: "string"; readonly value: string }
   /** Any single topic, optionally constrained to one Soroban scalar type. */
   | { readonly kind: "any"; readonly type?: PrimitiveType; readonly doc?: string };
 
@@ -281,13 +283,20 @@ function validateTopicMatcher(m: unknown, path: string, errors: string[]): void 
     }
     return;
   }
+  if (kind === "string") {
+    const value = m["value"];
+    if (typeof value !== "string" || value.length < 1 || value.length > 256) {
+      errors.push(`${path}.value: must be a string of 1 to 256 characters`);
+    }
+    return;
+  }
   if (kind === "any") {
     if (m["type"] !== undefined && !PRIMITIVE_TYPES.has(m["type"] as string)) {
       errors.push(`${path}.type: unknown primitive type ${JSON.stringify(m["type"])}`);
     }
     return;
   }
-  errors.push(`${path}.kind: expected "symbol" or "any", got ${JSON.stringify(kind)}`);
+  errors.push(`${path}.kind: expected "symbol", "string", or "any", got ${JSON.stringify(kind)}`);
 }
 
 function validateMatch(match: unknown, path: string, errors: string[]): void {
@@ -542,9 +551,11 @@ export type TaxonomyConflict = {
 };
 
 function normalizedMatchKey(match: TaxonomyMatch): string {
-  const topics = match.topics.map((t) =>
-    t.kind === "symbol" ? `symbol:${t.symbol}` : `any:${t.type ?? "*"}`,
-  );
+  const topics = match.topics.map((t) => {
+    if (t.kind === "symbol") return `symbol:${t.symbol}`;
+    if (t.kind === "string") return `string:${t.value}`;
+    return `any:${t.type ?? "*"}`;
+  });
   return JSON.stringify({
     topics,
     trailingTopics: match.trailingTopics ?? "forbidden",

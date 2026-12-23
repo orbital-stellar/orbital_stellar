@@ -78,8 +78,11 @@ export type OnChainAbiRegistryClientConfig = {
  * a key that was never written simulates fine and returns void.
  */
 export class RegistryEntryArchivedError extends Error {
+  /** Contract whose registry entry is archived. */
   readonly contractId: string;
+  /** Publisher whose entry was being read. */
   readonly publisher: string;
+  /** Registry contract holding the archived entry. */
   readonly registryContractId: string;
   /** Contract function whose simulation hit the archived entry. */
   readonly fn: string;

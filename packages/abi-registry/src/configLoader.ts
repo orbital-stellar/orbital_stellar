@@ -11,6 +11,7 @@ import { validateConfig, ConfigValidationError } from "./config.js";
 export class ConfigLoadError extends Error {
   constructor(
     message: string,
+    /** Config file that could not be loaded, when one had been located. */
     public path?: string,
   ) {
     super(message);

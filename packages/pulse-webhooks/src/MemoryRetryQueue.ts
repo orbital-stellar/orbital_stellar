@@ -45,6 +45,7 @@ export class MemoryRetryQueue implements RetryQueue {
     );
   }
 
+  /** Stores a shallow copy; a record with the same `id` replaces the queued one. */
   async enqueue(record: RetryRecord): Promise<void> {
     this.assertRecord(record);
     // Store a copy so later external mutation can't corrupt queue state (this
@@ -52,6 +53,7 @@ export class MemoryRetryQueue implements RetryQueue {
     this.queued.set(record.id, { record: { ...record }, seq: this.seq++ });
   }
 
+  /** First reclaims expired claims, then takes the earliest due record (FIFO on ties). */
   async dequeue(nowMs: number = this.now()): Promise<RetryRecord | null> {
     this.reclaimExpiredInFlight(nowMs);
 
@@ -77,10 +79,12 @@ export class MemoryRetryQueue implements RetryQueue {
     return { ...best.record };
   }
 
+  /** Forgets the claimed record. Unknown ids are ignored. */
   async ack(recordId: string): Promise<void> {
     this.inFlight.delete(recordId);
   }
 
+  /** Re-enqueues the claimed record with a new due time. Ignored if the id is not claimed. */
   async nack(recordId: string, requeueDelayMs: number): Promise<void> {
     const inFlight = this.inFlight.get(recordId);
     if (inFlight === undefined) return;
@@ -90,6 +94,7 @@ export class MemoryRetryQueue implements RetryQueue {
     await this.enqueue({ ...inFlight.record, nextRetryAt: this.now() + delayMs });
   }
 
+  /** Takes the latest `nextRetryAt`; ties go to the most recently inserted. */
   async evictNewest(): Promise<RetryRecord | null> {
     // Newest = furthest-future schedule; ties broken by most-recent insertion.
     let newest: Entry | undefined;
@@ -108,6 +113,7 @@ export class MemoryRetryQueue implements RetryQueue {
     return { ...newest.record };
   }
 
+  /** Counts queued records only, not claimed ones. */
   async size(): Promise<number> {
     return this.queued.size;
   }

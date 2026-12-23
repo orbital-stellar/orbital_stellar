@@ -115,6 +115,16 @@
         },
         {
           "type": "object",
+          "description": "The topic must be a string (scvString) with exactly this text. It compares the exact text and never matches a symbol.",
+          "required": ["kind", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "string" },
+            "value": { "type": "string", "minLength": 1, "maxLength": 256 }
+          }
+        },
+        {
+          "type": "object",
           "description": "Any single topic, optionally constrained to one Soroban scalar type.",
           "required": ["kind"],
           "additionalProperties": false,

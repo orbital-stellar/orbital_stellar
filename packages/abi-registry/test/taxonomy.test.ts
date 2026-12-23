@@ -456,3 +456,38 @@ describe("findTaxonomyConflicts", () => {
     expect(conflicts[0]!.kind).toBe("ambiguous-mapping");
   });
 });
+
+describe("string matcher (#1505)", () => {
+  const make = (id: string, name: string, topic: unknown) =>
+    ({
+      id,
+      version: "1.0.0",
+      name,
+      match: { topics: [topic] },
+      scope: { kind: "interface", interface: "SEP-41" },
+      provenance: {
+        submittedBy: "@octocat",
+        submittedAt: "2026-09-06T00:00:00Z",
+        sources: ["https://example.org/docs"],
+      },
+    }) as never;
+  const swap = make("a", "swap.executed", { kind: "string", value: "swap" });
+
+  it("is valid, and needs a value of 1 to 256 characters", () => {
+    expect(validateTaxonomyEntry(swap)).toEqual({ valid: true });
+    for (const value of [undefined, "", "x".repeat(257)]) {
+      const bad = make("b", "swap.executed", { kind: "string", value });
+      expect(validateTaxonomyEntry(bad).valid).toBe(false);
+    }
+  });
+
+  it("treats different strings as different patterns", () => {
+    const sender = make("b", "lp.deposited", { kind: "string", value: "sender" });
+    expect(findTaxonomyConflicts([swap, sender])).toEqual([]);
+  });
+
+  it("treats string:swap and any:string as distinct patterns, like symbol and any:symbol", () => {
+    const any = make("b", "lp.deposited", { kind: "any", type: "string" });
+    expect(findTaxonomyConflicts([swap, any])).toEqual([]);
+  });
+});

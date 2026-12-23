@@ -63,11 +63,11 @@ describe("mainnet Phoenix XYK events (#1502)", () => {
     expect(ids.map(([, index]) => Number(index))).toEqual(captured.map((_, i) => first + i));
   });
 
-  it("reduces both topics of every swap event to a string without its text", () => {
+  it("reduces both topics of every swap event to a string carrying its text", () => {
     for (const event of events.swap) {
       expect(event.topic.map(resolvableTopicFromXdr)).toEqual([
-        { kind: "value", type: "string" },
-        { kind: "value", type: "string" },
+        { kind: "string", value: "swap" },
+        { kind: "string", value: expect.any(String) },
       ]);
     }
   });

@@ -73,7 +73,7 @@ export function resolvableTopicFromXdr(base64Topic: string): ResolvableTopic {
     case "scvBytes":
       return { kind: "value", type: "bytes" };
     case "scvString":
-      return { kind: "value", type: "string" };
+      return { kind: "string", value: scval.str().toString() };
     case "scvAddress":
       return { kind: "value", type: "address" };
     case "scvVoid":
@@ -88,13 +88,15 @@ export function resolvableTopicFromXdr(base64Topic: string): ResolvableTopic {
 /**
  * One topic slot of a raw event, as the resolver needs to see it.
  *
- * Symbols carry their text because that is what `symbol` matchers compare.
+ * Symbols and strings carry their text because that is what the `symbol` and
+ * `string` matchers compare.
  * Everything else carries its Soroban type where the decoder knew it - and
  * omits it where it did not, which is a meaningful state rather than an
  * oversight (see {@link matchesTopic}).
  */
 export type ResolvableTopic =
   | { readonly kind: "symbol"; readonly symbol: string }
+  | { readonly kind: "string"; readonly value: string }
   | { readonly kind: "value"; readonly type?: PrimitiveType };
 
 /** A raw event, reduced to what deciding its meaning actually requires. */
@@ -134,7 +136,10 @@ export type TaxonomyResolution = {
 
 /** Thrown when the entry set cannot be trusted to resolve deterministically. */
 export class TaxonomyLoadError extends Error {
-  constructor(readonly problems: ReadonlyArray<string>) {
+  constructor(
+    /** One message per invalid entry or blocking conflict. */
+    readonly problems: ReadonlyArray<string>,
+  ) {
     super(
       `TaxonomyResolver: entry set is not loadable:\n${problems.map((p) => `  - ${p}`).join("\n")}`,
     );
@@ -155,7 +160,9 @@ export class TaxonomyLoadError extends Error {
  */
 export class AmbiguousTaxonomyError extends Error {
   constructor(
+    /** The distinct taxonomy names that matched; shorter than or equal to `entryIds`. */
     readonly names: ReadonlyArray<string>,
+    /** Every tied entry's id. Not index-aligned with `names`: entries may share a name. */
     readonly entryIds: ReadonlyArray<string>,
   ) {
     super(
@@ -212,6 +219,10 @@ function matchesTopic(matcher: TopicMatcher, topic: ResolvableTopic): boolean {
     return topic.kind === "symbol" && topic.symbol === matcher.symbol;
   }
 
+  if (matcher.kind === "string") {
+    return topic.kind === "string" && topic.value === matcher.value;
+  }
+
   // `any` with no type constraint accepts any single topic, symbol included.
   if (matcher.type === undefined) return true;
 
@@ -219,6 +230,7 @@ function matchesTopic(matcher: TopicMatcher, topic: ResolvableTopic): boolean {
   // no-match, not a maybe. Treating unknown as compatible would let a name
   // attach to an event nobody verified the shape of.
   if (topic.kind === "symbol") return matcher.type === "symbol";
+  if (topic.kind === "string") return matcher.type === "string";
   return topic.type === matcher.type;
 }
 
@@ -252,9 +264,6 @@ function matchesPattern(match: TaxonomyMatch, event: ResolvableEvent): boolean {
  */
 export class TaxonomyResolver {
   private readonly entries: ReadonlyArray<TaxonomyEntry>;
-  /** ids superseded by some other entry in the set. */
-  private readonly superseded: ReadonlySet<string>;
-
   constructor(entries: ReadonlyArray<TaxonomyEntry>) {
     const problems: string[] = [];
 
@@ -277,7 +286,6 @@ export class TaxonomyResolver {
     if (problems.length > 0) throw new TaxonomyLoadError(problems);
 
     this.entries = entries;
-    this.superseded = new Set(entries.flatMap((e) => [...(e.supersedes ?? [])]));
   }
 
   /** Every entry currently loaded. */
@@ -300,8 +308,10 @@ export class TaxonomyResolver {
 
     // A superseded entry loses to the entry that replaced it whenever both
     // match - that is what makes supersession the documented way to correct a
-    // published mapping without a conflict.
-    const live = candidates.filter((e) => !this.superseded.has(e.id));
+    // published mapping without a conflict. Only matching entries supersede: a
+    // replacement that does not cover this event says nothing about it (#1677).
+    const superseded = new Set(candidates.flatMap((e) => [...(e.supersedes ?? [])]));
+    const live = candidates.filter((e) => !superseded.has(e.id));
     const pool = live.length > 0 ? live : candidates;
 
     const bestRank = Math.max(...pool.map((e) => SCOPE_RANK[e.scope.kind]));
@@ -320,7 +330,9 @@ export class TaxonomyResolver {
       );
     }
 
-    const winner = top[0]!;
+    // Entries that agree on the name may differ in id and version, so pick by
+    // lowest id rather than load order (#1676).
+    const winner = top.reduce((best, e) => (e.id < best.id ? e : best));
     return {
       name: winner.name,
       entryId: winner.id,

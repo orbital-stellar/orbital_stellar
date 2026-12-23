@@ -4,10 +4,12 @@
  * unmapped passthrough - and each has a describe block below.
  */
 import { describe, it, expect } from "vitest";
+import { xdr } from "@stellar/stellar-sdk";
 import {
   TaxonomyResolver,
   TaxonomyLoadError,
   AmbiguousTaxonomyError,
+  resolvableTopicFromXdr,
   type ResolvableEvent,
 } from "../src/taxonomyResolver.js";
 import type { TaxonomyEntry, TaxonomyScope, TaxonomyMatch } from "../src/taxonomy.js";
@@ -388,5 +390,65 @@ describe("SEP41_TAXONOMY", () => {
 
   it("does not name a SEP-41 event it has no entry for", () => {
     expect(r.resolve(sacEvent("set_authorized", 2))).toBeNull();
+  });
+});
+
+describe("string topic matcher (#1505)", () => {
+  const str = (s: string) => resolvableTopicFromXdr(xdr.ScVal.scvString(s).toXDR("base64"));
+  const sym = (s: string) => resolvableTopicFromXdr(xdr.ScVal.scvSymbol(s).toXDR("base64"));
+  const phoenix = (id: string, field: string) =>
+    entry({
+      id,
+      name: id === "sender" ? "swap.executed" : "swap.route.executed",
+      match: {
+        topics: [
+          { kind: "string", value: "swap" },
+          { kind: "string", value: field },
+        ],
+      },
+    });
+  const at = (topics: ResolvableEvent["topics"]) => ({ contractId: SAC, topics });
+  const resolver = new TaxonomyResolver([
+    phoenix("sender", "sender"),
+    phoenix("return-amount", "return_amount"),
+    entry({
+      id: "soroswap-pair-swap",
+      name: "swap.executed",
+      match: {
+        topics: [
+          { kind: "string", value: "SoroswapPair" },
+          { kind: "symbol", symbol: "swap" },
+        ],
+      },
+    }),
+  ]);
+
+  it("tells Phoenix events apart by their string text", () => {
+    expect(resolver.resolve(at([str("swap"), str("sender")]))?.entryId).toBe("sender");
+    expect(resolver.resolve(at([str("swap"), str("return_amount")]))?.entryId).toBe(
+      "return-amount",
+    );
+  });
+
+  it("matches a Soroswap pair swap", () => {
+    expect(resolver.resolve(at([str("SoroswapPair"), sym("swap")]))?.entryId).toBe(
+      "soroswap-pair-swap",
+    );
+  });
+
+  it("never matches a symbol, and a symbol matcher never matches a string", () => {
+    expect(resolver.resolve(at([sym("swap"), sym("sender")]))).toBeNull();
+    expect(resolver.resolve(at([str("SoroswapPair"), str("swap")]))).toBeNull();
+  });
+
+  it("still satisfies any:string", () => {
+    const anyString = new TaxonomyResolver([
+      entry({
+        id: "any-string",
+        name: "swap.executed",
+        match: { topics: [{ kind: "any", type: "string" }] },
+      }),
+    ]);
+    expect(anyString.resolve(at([str("swap")]))?.entryId).toBe("any-string");
   });
 });
