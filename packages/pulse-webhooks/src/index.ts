@@ -610,8 +610,10 @@ export class WebhookDelivery {
   private createPinnedDispatcher(validatedAddress: ValidatedAddress): Agent {
     return new Agent({
       connect: {
-        lookup: (_hostname: string, _options: unknown, callback: LookupCallback) => {
-          callback(null, validatedAddress.address, validatedAddress.family);
+        lookup: (_hostname: string, options: { all?: boolean }, callback: LookupCallback) => {
+          // Node's address-family autoselection (default since 20) asks for an array.
+          if (options.all) callback(null, [validatedAddress]);
+          else callback(null, validatedAddress.address, validatedAddress.family);
         },
       },
     });
