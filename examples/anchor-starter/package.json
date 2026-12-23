@@ -29,10 +29,10 @@
     "@orbital-stellar/abi-registry": "^0.2.0",
     "@orbital-stellar/pulse-core": "^0.2.0",
     "@types/node": "^26.5.1",
-    "@vitest/coverage-v8": "^5.0.0",
+    "@vitest/coverage-v8": "^5.0.5",
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.5"
   }
 }

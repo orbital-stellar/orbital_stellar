@@ -57,6 +57,7 @@ allowBuilds:
 # 2026-12-22 audit: cross-spawn <7.1.1 (command injection, via eslint), parse5
 # <8.1.1 (DoS, via jsdom), vite <7.3.8, fast-uri <3.1.9, and @vitest/mocker
 # <5.0.3 (vitest and coverage-v8 move together: their versions must match).
+# 2026-12-23: axios <1.21.0 (GHSA-6746-99mh-37fc), via @stellar/stellar-sdk.
 overrides:
   "cross-spawn@7": ^7.1.1
   "parse5@8": ^8.1.1
@@ -64,7 +65,7 @@ overrides:
   "@vitest/coverage-v8@5": ^5.0.5
   "path-to-regexp@0": 0.1.13
   vite: 7.3.8
-  axios: ^1.20.0
+  axios: ^1.21.0
   postcss: ^8.5.16
   "js-yaml@3": ^3.15.2
   "js-yaml@4": ^4.3.2
