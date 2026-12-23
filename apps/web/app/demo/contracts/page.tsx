@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import { demoButtonState, type DemoConfigState } from "@/lib/demoButton";
 
 const WELL_KNOWN_CONTRACTS = [
   { label: "USDC", contractId: "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" },
@@ -104,15 +105,17 @@ export default function ContractEventsPlayground() {
   const [limit, setLimit] = useState<LimitEnvelope | null>(null);
   const [fireStatus, setFireStatus] = useState<FireEventStatus>("idle");
   const [fireError, setFireError] = useState("");
-  const [demoConfigured, setDemoConfigured] = useState<boolean | null>(null);
+  const [demoConfig, setDemoConfig] = useState<DemoConfigState>("loading");
   const [lastFireResult, setLastFireResult] = useState<FireEventResult | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     fetch("/api/demo/config")
       .then((r) => r.json())
-      .then((data: { configured: boolean }) => setDemoConfigured(data.configured))
-      .catch(() => setDemoConfigured(false));
+      .then((data: { configured: boolean }) =>
+        setDemoConfig(data.configured ? "configured" : "unconfigured"),
+      )
+      .catch(() => setDemoConfig("failed"));
   }, []);
 
   function watchContract(id: string) {
@@ -196,6 +199,8 @@ export default function ContractEventsPlayground() {
   }, []);
 
   const visibleEvents = events.filter((ev) => matchesTopic(ev, topic));
+
+  const button = demoButtonState(demoConfig, fireStatus === "firing");
 
   return (
     <>
@@ -283,32 +288,31 @@ export default function ContractEventsPlayground() {
             ))}
             <button
               onClick={handleFireEvent}
-              disabled={fireStatus === "firing" || demoConfigured === false}
+              disabled={button.disabled}
+              aria-describedby={button.note ? "demo-fire-note" : undefined}
               style={{
                 marginLeft: "auto",
-                background:
-                  demoConfigured === false
-                    ? "var(--surface2)"
-                    : fireStatus === "firing"
-                      ? "var(--surface2)"
-                      : "var(--accent)",
+                background: button.disabled ? "var(--surface2)" : "var(--accent)",
                 border: "none",
-                color:
-                  demoConfigured === false || fireStatus === "firing" ? "var(--muted)" : "#000",
+                color: button.disabled ? "var(--muted)" : "#000",
                 fontFamily: "var(--font-sans)",
                 fontSize: "13px",
                 fontWeight: 700,
                 padding: "8px 16px",
-                cursor: fireStatus === "firing" || demoConfigured === false ? "default" : "pointer",
+                cursor: button.disabled ? "default" : "pointer",
               }}
             >
-              {demoConfigured === false
-                ? "⛔ Demo contract not configured"
-                : fireStatus === "firing"
-                  ? "Firing…"
-                  : "🔥 Fire test event"}
+              {button.label}
             </button>
           </div>
+          {button.note && (
+            <p
+              id="demo-fire-note"
+              style={{ color: "var(--muted)", fontSize: "12px", marginTop: "8px" }}
+            >
+              {button.note}
+            </p>
+          )}
           {fireStatus === "fired" && lastFireResult && (
             <p
               style={{

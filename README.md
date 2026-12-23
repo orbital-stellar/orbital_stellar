@@ -69,7 +69,7 @@ For how this sits against SEP-48, the official JS SDK, Mercury and the other Ste
 | Capability | Where | Notes |
 |---|---|---|
 | Horizon SSE subscription + full classic taxonomy | npm `0.2.0` | Payments, account create/merge/options/bump-sequence, trustlines + auth, offers, claimable balances, liquidity pools, manage-data |
-| Soroban contract events | npm `0.2.0` | `engine.subscribeContract({ contractId, topics })`; `contract.invoked` / `contract.emitted` |
+| Soroban contract events | npm `0.2.0` | `engine.subscribeContract(id, { filters })`; `contract.invoked` / `contract.emitted` |
 | CAP-67 unified asset events (Protocol 23) | npm `0.2.0` | `ingestion: "unified" \| "horizon" \| "auto"` plus `soroban.unifiedEvents`; transfer / mint / burn / clawback / fee / set_authorized decoders. Default stays `"horizon"` |
 | Typed `decodedData` with zero config | npm `0.2.0` | `abiRegistry` defaults to the bundled + on-chain registry; `abiRegistry: false` opts out |
 | Reconnection, rate-limit backoff, dedupe | npm `0.2.0` | AWS full-jitter, `Retry-After` parsing, lifecycle notifications |
@@ -199,15 +199,22 @@ watcher.on("*", (event) => {
 ### Subscribe to contract events, decoded
 
 ```ts
-const contract = engine.subscribeContract({
-  contractId: "CA...",
-  topics: ["transfer"], // optional topic filter
+import { EventEngine, toContractAddress } from "@orbital-stellar/pulse-core";
+
+const engine = new EventEngine({
+  network: "testnet",
+  soroban: { rpcUrl: "https://soroban-testnet.stellar.org" },
+});
+engine.start();
+
+const contract = engine.subscribeContract("transfers", {
+  filters: [
+    { contractIds: [toContractAddress("CBGPM7FULEXM2WO4USIPC6XDJXKFUODU3EFAOVUZTJRAW4EJ2ZUA7PBJ")] },
+  ],
 });
 
 contract.on("contract.emitted", (event) => {
-  // decodedData is populated for any contract the registry knows;
-  // otherwise the raw XDR is on event.raw.
-  console.log(event.contractId, event.topic, event.decodedData);
+  console.log(event.contractId, event.topics, event.decodedData);
 });
 ```
 
