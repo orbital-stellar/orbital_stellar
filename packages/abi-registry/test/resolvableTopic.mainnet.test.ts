@@ -18,7 +18,7 @@ describe("resolvableTopicFromXdr - real mainnet topics", () => {
     // Contract: CAM7DY53G63XA4AJRS24Z6VFYAFSSF76C3RZ45BE5YU3FQS5255OOABP
     // Tx: 3de9b53a907eeebe0ac760dbfb30b435e43af9db74dc68fa2f6ad4625a73726d
     const topic = "AAAADgAAAAxTb3Jvc3dhcFBhaXI=";
-    expect(resolvableTopicFromXdr(topic)).toEqual({ kind: "value", type: "string" });
+    expect(resolvableTopicFromXdr(topic)).toEqual({ kind: "string", value: "SoroswapPair" });
   });
 
   it("parses scvAddress (Blend supply topic 1 - USDC SAC)", () => {
