@@ -1,0 +1,164 @@
+[
+  {
+    "id": "axelar-its-transfer-sent",
+    "version": "1.0.0",
+    "name": "bridge.transfer.sent",
+    "title": "Axelar ITS transfer sent",
+    "description": "Axelar Interchain Token Service cross-chain transfer sent. The verified contract spec does not declare this event; its shape comes from the ITS source and mainnet captures.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "interchain_transfer_sent"
+        },
+        {
+          "kind": "any",
+          "type": "bytes"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        },
+        {
+          "kind": "any",
+          "type": "string"
+        },
+        {
+          "kind": "any",
+          "type": "bytes"
+        },
+        {
+          "kind": "any",
+          "type": "i128"
+        }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "token_id": {
+        "from": "topic",
+        "index": 1,
+        "type": "bytes",
+        "doc": "Axelar token ID."
+      },
+      "account": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Stellar account sending the tokens."
+      },
+      "remote_chain": {
+        "from": "topic",
+        "index": 3,
+        "type": "string",
+        "doc": "Destination chain name."
+      },
+      "remote_address": {
+        "from": "topic",
+        "index": 4,
+        "type": "bytes",
+        "doc": "Recipient on the destination chain."
+      },
+      "amount": {
+        "from": "topic",
+        "index": 5,
+        "type": "i128",
+        "doc": "Amount in the token's smallest units."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CBDBMIOFHGWUFRYH3D3STI2DHBOWGDDBCRKQEUB4RGQEBVG74SEED6C6"]
+    },
+    "provenance": {
+      "submittedBy": "@determined-001",
+      "submittedAt": "2026-12-23T00:00:00Z",
+      "sources": [
+        "https://github.com/axelarnetwork/axelar-amplifier-stellar/blob/6bcf034cd2cacc1899d2231c9b9cd362f4c6e2eb/contracts/stellar-interchain-token-service/src/event.rs#L93",
+        "https://stellar.expert/explorer/public/tx/058085f5f7b9b28d791d3cec3f9ce4a807e190511c192d3650b6fc640e7581c4",
+        "https://stellar.expert/explorer/public/tx/45ca92aa242fccb325aa6204cd3dfe08cad1e880e336f07c1d88bf439f38d70f"
+      ]
+    }
+  },
+  {
+    "id": "axelar-its-transfer-received",
+    "version": "1.0.0",
+    "name": "bridge.transfer.received",
+    "title": "Axelar ITS transfer received",
+    "description": "Axelar Interchain Token Service cross-chain transfer received. The verified contract spec does not declare this event; its shape comes from the ITS source and mainnet captures.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "interchain_transfer_received"
+        },
+        {
+          "kind": "any",
+          "type": "string"
+        },
+        {
+          "kind": "any",
+          "type": "bytes"
+        },
+        {
+          "kind": "any",
+          "type": "bytes"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        },
+        {
+          "kind": "any",
+          "type": "i128"
+        }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "remote_chain": {
+        "from": "topic",
+        "index": 1,
+        "type": "string",
+        "doc": "Source chain name."
+      },
+      "token_id": {
+        "from": "topic",
+        "index": 2,
+        "type": "bytes",
+        "doc": "Axelar token ID."
+      },
+      "remote_address": {
+        "from": "topic",
+        "index": 3,
+        "type": "bytes",
+        "doc": "Sender on the source chain."
+      },
+      "account": {
+        "from": "topic",
+        "index": 4,
+        "type": "address",
+        "doc": "Stellar account receiving the tokens."
+      },
+      "amount": {
+        "from": "topic",
+        "index": 5,
+        "type": "i128",
+        "doc": "Amount in the token's smallest units."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CBDBMIOFHGWUFRYH3D3STI2DHBOWGDDBCRKQEUB4RGQEBVG74SEED6C6"]
+    },
+    "provenance": {
+      "submittedBy": "@determined-001",
+      "submittedAt": "2026-12-23T00:00:00Z",
+      "sources": [
+        "https://github.com/axelarnetwork/axelar-amplifier-stellar/blob/6bcf034cd2cacc1899d2231c9b9cd362f4c6e2eb/contracts/stellar-interchain-token-service/src/event.rs#L104",
+        "https://stellar.expert/explorer/public/tx/20b889af580c7253f25d2aa619d47e8578c95a1b01888431bba26e7aaf76714f",
+        "https://stellar.expert/explorer/public/tx/a8996b979d553c6f5ae3ba0c63abb8cf32b33461750d75cdcdbf31fbd8bb4e4f"
+      ]
+    }
+  }
+]
