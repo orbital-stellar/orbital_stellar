@@ -1,0 +1,142 @@
+{
+  "contractId": "CD2KTWZ3S7BDDNPHJMUYYUDY5B7J4JL4GXVITLMUEPSE5BNTESUOM4LQ",
+  "description": "Solv Protocol xSolvBTC net-asset-value oracle on Stellar mainnet, updated by authorised administrators.",
+  "events": [],
+  "functions": [
+    {
+      "name": "upgrade",
+      "params": [
+        { "name": "new_wasm_hash", "type": { "size": 32, "type": "bytes_n" } },
+        { "name": "operator", "type": "address" }
+      ],
+      "returns": "void"
+    },
+    {
+      "name": "__constructor",
+      "params": [
+        { "name": "admin", "type": "address" },
+        { "name": "nav_decimals", "type": "u32" },
+        { "name": "initial_nav", "type": "i128" }
+      ],
+      "returns": "void"
+    },
+    { "doc": "Get current NAV value", "name": "get_nav", "params": [], "returns": "i128" },
+    { "doc": "Get NAV decimal places", "name": "get_nav_decimals", "params": [], "returns": "u32" },
+    {
+      "doc": "Get the current admin address",
+      "name": "get_admin",
+      "params": [],
+      "returns": "address"
+    },
+    {
+      "doc": "Set NAV manager (admin only)",
+      "name": "set_nav_manager_by_admin",
+      "params": [{ "name": "manager_address", "type": "address" }],
+      "returns": "void"
+    },
+    {
+      "doc": "Set Vault address (admin only)",
+      "name": "set_vault_by_admin",
+      "params": [{ "name": "vault", "type": "address" }],
+      "returns": "void"
+    },
+    {
+      "doc": "Get NAV manager address",
+      "name": "get_nav_manager",
+      "params": [],
+      "returns": "address"
+    },
+    {
+      "doc": "Set NAV value (NAV manager only)",
+      "name": "set_nav_by_manager",
+      "params": [{ "name": "nav", "type": "i128" }],
+      "returns": "void"
+    },
+    { "name": "get_owner", "params": [], "returns": { "inner": "address", "type": "option" } },
+    {
+      "name": "transfer_ownership",
+      "params": [
+        { "name": "new_owner", "type": "address" },
+        { "name": "live_until_ledger", "type": "u32" }
+      ],
+      "returns": "void"
+    },
+    { "name": "accept_ownership", "params": [], "returns": "void" },
+    { "name": "renounce_ownership", "params": [], "returns": "void" }
+  ],
+  "name": "Solv Protocol xSolvBTC NAV Oracle",
+  "network": "mainnet",
+  "pointer": "https://raw.githubusercontent.com/orbital-stellar/orbital_stellar/main/packages/abi-registry/specs/community/CD2KTWZ3S7BDDNPHJMUYYUDY5B7J4JL4GXVITLMUEPSE5BNTESUOM4LQ.json",
+  "types": {
+    "DataKey": {
+      "cases": [
+        { "fields": [], "name": "Nav" },
+        { "fields": [], "name": "NavDecimals" },
+        { "fields": [], "name": "NavManager" },
+        { "fields": [], "name": "Vault" }
+      ],
+      "kind": "union",
+      "name": "DataKey"
+    },
+    "OracleError": {
+      "kind": "enum",
+      "name": "OracleError",
+      "variants": [
+        { "discriminant": 201, "name": "InvalidArgument" },
+        { "discriminant": 202, "name": "NavChangeExceedsLimit" },
+        { "discriminant": 203, "name": "NavManagerNotSet" },
+        { "discriminant": 204, "name": "Unauthorized" }
+      ]
+    },
+    "OwnableError": {
+      "kind": "enum",
+      "name": "OwnableError",
+      "variants": [
+        { "discriminant": 1220, "name": "OwnerNotSet" },
+        { "discriminant": 1221, "name": "TransferInProgress" },
+        { "discriminant": 1222, "name": "OwnerAlreadySet" }
+      ]
+    },
+    "OwnableStorageKey": {
+      "cases": [
+        { "fields": [], "name": "Owner" },
+        { "fields": [], "name": "PendingOwner" }
+      ],
+      "doc": "Storage keys for `Ownable` utility.",
+      "kind": "union",
+      "name": "OwnableStorageKey"
+    },
+    "UpgradeableError": {
+      "kind": "enum",
+      "name": "UpgradeableError",
+      "variants": [
+        {
+          "discriminant": 1100,
+          "doc": "When migration is attempted but not allowed due to upgrade state.",
+          "name": "MigrationNotAllowed"
+        }
+      ]
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAABAAAAAAAAAAAAAAAC09yYWNsZUVycm9yAAAAAAQAAAAAAAAAD0ludmFsaWRBcmd1bWVudAAAAADJAAAAAAAAABVOYXZDaGFuZ2VFeGNlZWRzTGltaXQAAAAAAADKAAAAAAAAABBOYXZNYW5hZ2VyTm90U2V0AAAAywAAAAAAAAAMVW5hdXRob3JpemVkAAAAzA==",
+    "AAAAAgAAAAAAAAAAAAAAB0RhdGFLZXkAAAAABAAAAAAAAAAAAAAAA05hdgAAAAAAAAAAAAAAAAtOYXZEZWNpbWFscwAAAAAAAAAAAAAAAApOYXZNYW5hZ2VyAAAAAAAAAAAAAAAAAAVWYXVsdAAAAA==",
+    "AAAAAAAAAAAAAAAHdXBncmFkZQAAAAACAAAAAAAAAA1uZXdfd2FzbV9oYXNoAAAAAAAD7gAAACAAAAAAAAAACG9wZXJhdG9yAAAAEwAAAAA=",
+    "AAAAAAAAAAAAAAANX19jb25zdHJ1Y3RvcgAAAAAAAAMAAAAAAAAABWFkbWluAAAAAAAAEwAAAAAAAAAMbmF2X2RlY2ltYWxzAAAABAAAAAAAAAALaW5pdGlhbF9uYXYAAAAACwAAAAA=",
+    "AAAAAAAAABVHZXQgY3VycmVudCBOQVYgdmFsdWUAAAAAAAAHZ2V0X25hdgAAAAAAAAAAAQAAAAs=",
+    "AAAAAAAAABZHZXQgTkFWIGRlY2ltYWwgcGxhY2VzAAAAAAAQZ2V0X25hdl9kZWNpbWFscwAAAAAAAAABAAAABA==",
+    "AAAAAAAAAB1HZXQgdGhlIGN1cnJlbnQgYWRtaW4gYWRkcmVzcwAAAAAAAAlnZXRfYWRtaW4AAAAAAAAAAAAAAQAAABM=",
+    "AAAAAAAAABxTZXQgTkFWIG1hbmFnZXIgKGFkbWluIG9ubHkpAAAAGHNldF9uYXZfbWFuYWdlcl9ieV9hZG1pbgAAAAEAAAAAAAAAD21hbmFnZXJfYWRkcmVzcwAAAAATAAAAAA==",
+    "AAAAAAAAAB5TZXQgVmF1bHQgYWRkcmVzcyAoYWRtaW4gb25seSkAAAAAABJzZXRfdmF1bHRfYnlfYWRtaW4AAAAAAAEAAAAAAAAABXZhdWx0AAAAAAAAEwAAAAA=",
+    "AAAAAAAAABdHZXQgTkFWIG1hbmFnZXIgYWRkcmVzcwAAAAAPZ2V0X25hdl9tYW5hZ2VyAAAAAAAAAAABAAAAEw==",
+    "AAAAAAAAACBTZXQgTkFWIHZhbHVlIChOQVYgbWFuYWdlciBvbmx5KQAAABJzZXRfbmF2X2J5X21hbmFnZXIAAAAAAAEAAAAAAAAAA25hdgAAAAALAAAAAA==",
+    "AAAAAAAAAAAAAAAJZ2V0X293bmVyAAAAAAAAAAAAAAEAAAPoAAAAEw==",
+    "AAAAAAAAAAAAAAASdHJhbnNmZXJfb3duZXJzaGlwAAAAAAACAAAAAAAAAAluZXdfb3duZXIAAAAAAAATAAAAAAAAABFsaXZlX3VudGlsX2xlZGdlcgAAAAAAAAQAAAAA",
+    "AAAAAAAAAAAAAAAQYWNjZXB0X293bmVyc2hpcAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAScmVub3VuY2Vfb3duZXJzaGlwAAAAAAAAAAAAAA==",
+    "AAAABAAAAAAAAAAAAAAADE93bmFibGVFcnJvcgAAAAMAAAAAAAAAC093bmVyTm90U2V0AAAABMQAAAAAAAAAElRyYW5zZmVySW5Qcm9ncmVzcwAAAAAExQAAAAAAAAAPT3duZXJBbHJlYWR5U2V0AAAABMY=",
+    "AAAAAgAAACNTdG9yYWdlIGtleXMgZm9yIGBPd25hYmxlYCB1dGlsaXR5LgAAAAAAAAAAEU93bmFibGVTdG9yYWdlS2V5AAAAAAAAAgAAAAAAAAAAAAAABU93bmVyAAAAAAAAAAAAAAAAAAAMUGVuZGluZ093bmVy",
+    "AAAABAAAAAAAAAAAAAAAEFVwZ3JhZGVhYmxlRXJyb3IAAAABAAAAQVdoZW4gbWlncmF0aW9uIGlzIGF0dGVtcHRlZCBidXQgbm90IGFsbG93ZWQgZHVlIHRvIHVwZ3JhZGUgc3RhdGUuAAAAAAAAE01pZ3JhdGlvbk5vdEFsbG93ZWQAAAAETA=="
+  ]
+}

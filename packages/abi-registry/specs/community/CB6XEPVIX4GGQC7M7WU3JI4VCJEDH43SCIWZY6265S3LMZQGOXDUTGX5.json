@@ -1,0 +1,361 @@
+{
+  "contractId": "CB6XEPVIX4GGQC7M7WU3JI4VCJEDH43SCIWZY6265S3LMZQGOXDUTGX5",
+  "description": "Templar Protocol ERC-4626 vault proxy on Stellar mainnet: the depositor-facing contract of a curated vault.",
+  "events": [],
+  "functions": [
+    {
+      "doc": "Synchronous asset deposit into the underlying vault.\n\n`operator` is explicit because Soroban has no ambient `msg.sender`; the\nproxy must know which address to authenticate with `require_auth()`.\nThis method follows the ERC-4626 deposit shape, but with the Soroban\noperator address passed as an argument. The operator is also the asset\nsource for this compatibility entrypoint.",
+      "name": "deposit",
+      "params": [
+        { "name": "operator", "type": "address" },
+        { "name": "assets", "type": "i128" },
+        { "name": "receiver", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Synchronous asset deposit with explicit minimum shares out.\n\nThis exposes the vault's native `DepositWithMin` slippage guard through\nthe proxy. `operator` is authenticated and is also the asset source for\nthis compatibility entrypoint.",
+      "name": "deposit_with_min",
+      "params": [
+        { "name": "operator", "type": "address" },
+        { "name": "assets", "type": "i128" },
+        { "name": "receiver", "type": "address" },
+        { "name": "min_shares_out", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Synchronous share mint into the underlying vault.\n\n`operator` is explicit because Soroban has no ambient `msg.sender`; the\nproxy must know which address to authenticate with `require_auth()`.\nThe proxy previews the assets needed and submits a minimum share output\nequal to `shares`. The operator is also the asset source for this\ncompatibility entrypoint.",
+      "name": "mint",
+      "params": [
+        { "name": "operator", "type": "address" },
+        { "name": "shares", "type": "i128" },
+        { "name": "receiver", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Atomically withdraw an exact asset amount from idle vault liquidity.\n\n`max_shares_burned` protects the caller from adverse share-price movement.\nThe authenticated `operator` may differ from `owner` when the share-token\nallowance permits the delegated burn.",
+      "name": "atomic_withdraw",
+      "params": [
+        { "name": "operator", "type": "address" },
+        { "name": "assets", "type": "i128" },
+        { "name": "receiver", "type": "address" },
+        { "name": "owner", "type": "address" },
+        { "name": "max_shares_burned", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Atomically redeem an exact share amount from idle vault liquidity.\n\n`min_assets_out` protects the caller from adverse share-price movement.\nThe authenticated `operator` may differ from `owner` when the share-token\nallowance permits the delegated burn.",
+      "name": "atomic_redeem",
+      "params": [
+        { "name": "operator", "type": "address" },
+        { "name": "shares", "type": "i128" },
+        { "name": "receiver", "type": "address" },
+        { "name": "owner", "type": "address" },
+        { "name": "min_assets_out", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Request an asynchronous redemption by asset amount.\n\nThis is an ERC-7540-style redemption request, not a synchronous\nERC-4626 withdrawal. It escrows shares in the vault and returns a\n`request_id`; assets are not transferred to `receiver` until the\nwithdrawal becomes executable and `execute_withdraw` succeeds.\n\n`operator` is explicit because Soroban has no ambient `msg.sender`.\nThe supported path is `operator == owner`. Operator-style delegated\nrequests require a transfer-from-backed vault request path.",
+      "name": "withdraw",
+      "params": [
+        { "name": "operator", "type": "address" },
+        { "name": "assets", "type": "i128" },
+        { "name": "receiver", "type": "address" },
+        { "name": "owner", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "u64",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Request an asynchronous redemption by share amount.\n\nThis is an ERC-7540-style redemption request, not a synchronous\nERC-4626 redeem. It escrows `shares` in the vault and returns a\n`request_id`; assets are not transferred to `receiver` until the\nwithdrawal becomes executable and `execute_withdraw` succeeds.\n\n`operator` is explicit because Soroban has no ambient `msg.sender`.\nThe supported path is `operator == owner`. Operator-style delegated\nrequests require a transfer-from-backed vault request path.",
+      "name": "redeem",
+      "params": [
+        { "name": "operator", "type": "address" },
+        { "name": "shares", "type": "i128" },
+        { "name": "receiver", "type": "address" },
+        { "name": "owner", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "u64",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Lower-level asynchronous redemption request with explicit slippage.\n\nThis mirrors the vault's native request path: `owner` authenticates,\n`shares` are escrowed, and the returned `request_id` identifies the\nqueued redemption request. Claiming assets is a separate\n`execute_withdraw` step after cooldown/liquidity conditions are met.",
+      "name": "request_withdraw",
+      "params": [
+        { "name": "owner", "type": "address" },
+        { "name": "receiver", "type": "address" },
+        { "name": "shares", "type": "i128" },
+        { "name": "min_assets_out", "type": "i128" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "u64",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Execute the next claimable queued withdrawal.\n\n`operator` is the authenticated vault executor/keeper, not a request id.\nThis method executes according to the vault's queue and authorization\npolicy; it does not select a withdrawal request by `request_id`.",
+      "name": "execute_withdraw",
+      "params": [{ "name": "operator", "type": "address" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "name": "asset",
+      "params": [],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "address",
+        "type": "result"
+      }
+    },
+    {
+      "name": "total_assets",
+      "params": [],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "total_supply",
+      "params": [],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "balance_of",
+      "params": [{ "name": "owner", "type": "address" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "convert_to_shares",
+      "params": [{ "name": "assets", "type": "i128" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "convert_to_assets",
+      "params": [{ "name": "shares", "type": "i128" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "preview_deposit",
+      "params": [{ "name": "assets", "type": "i128" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "preview_mint",
+      "params": [{ "name": "shares", "type": "i128" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "preview_withdraw",
+      "params": [{ "name": "assets", "type": "i128" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "preview_redeem",
+      "params": [{ "name": "shares", "type": "i128" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "max_deposit",
+      "params": [{ "name": "receiver", "type": "address" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "max_mint",
+      "params": [{ "name": "receiver", "type": "address" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "max_withdraw",
+      "params": [{ "name": "owner", "type": "address" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "max_redeem",
+      "params": [{ "name": "owner", "type": "address" }],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "i128",
+        "type": "result"
+      }
+    },
+    {
+      "name": "decimals",
+      "params": [],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "u32",
+        "type": "result"
+      }
+    },
+    {
+      "name": "name",
+      "params": [],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "string",
+        "type": "result"
+      }
+    },
+    {
+      "name": "symbol",
+      "params": [],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "string",
+        "type": "result"
+      }
+    },
+    {
+      "name": "initialize",
+      "params": [
+        { "name": "vault_address", "type": "address" },
+        { "name": "asset_token", "type": "address" },
+        { "name": "share_token", "type": "address" }
+      ],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    },
+    {
+      "doc": "Extend proxy configuration TTL.\n\nThis is permissionless because it only preserves existing proxy config;\nit cannot mutate vault accounting or authorization state.",
+      "name": "extend_ttl",
+      "params": [],
+      "returns": {
+        "err": { "name": "ContractError", "type": "named" },
+        "ok": "void",
+        "type": "result"
+      }
+    }
+  ],
+  "name": "Templar Protocol ERC-4626 Vault Proxy",
+  "network": "mainnet",
+  "pointer": "https://raw.githubusercontent.com/orbital-stellar/orbital_stellar/main/packages/abi-registry/specs/community/CB6XEPVIX4GGQC7M7WU3JI4VCJEDH43SCIWZY6265S3LMZQGOXDUTGX5.json",
+  "types": {
+    "ContractError": {
+      "kind": "enum",
+      "name": "ContractError",
+      "variants": [
+        { "discriminant": 1, "name": "NotInitialized" },
+        { "discriminant": 2, "name": "AlreadyInitialized" },
+        { "discriminant": 3, "name": "InvalidInput" },
+        { "discriminant": 4, "name": "VaultError" },
+        { "discriminant": 5, "name": "InsufficientAllowance" }
+      ]
+    }
+  },
+  "version": "0.0.0",
+  "xdrEntries": [
+    "AAAAAAAAAXhTeW5jaHJvbm91cyBhc3NldCBkZXBvc2l0IGludG8gdGhlIHVuZGVybHlpbmcgdmF1bHQuCgpgb3BlcmF0b3JgIGlzIGV4cGxpY2l0IGJlY2F1c2UgU29yb2JhbiBoYXMgbm8gYW1iaWVudCBgbXNnLnNlbmRlcmA7IHRoZQpwcm94eSBtdXN0IGtub3cgd2hpY2ggYWRkcmVzcyB0byBhdXRoZW50aWNhdGUgd2l0aCBgcmVxdWlyZV9hdXRoKClgLgpUaGlzIG1ldGhvZCBmb2xsb3dzIHRoZSBFUkMtNDYyNiBkZXBvc2l0IHNoYXBlLCBidXQgd2l0aCB0aGUgU29yb2JhbgpvcGVyYXRvciBhZGRyZXNzIHBhc3NlZCBhcyBhbiBhcmd1bWVudC4gVGhlIG9wZXJhdG9yIGlzIGFsc28gdGhlIGFzc2V0CnNvdXJjZSBmb3IgdGhpcyBjb21wYXRpYmlsaXR5IGVudHJ5cG9pbnQuAAAAB2RlcG9zaXQAAAAAAwAAAAAAAAAIb3BlcmF0b3IAAAATAAAAAAAAAAZhc3NldHMAAAAAAAsAAAAAAAAACHJlY2VpdmVyAAAAEwAAAAEAAAPpAAAACwAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAOtTeW5jaHJvbm91cyBhc3NldCBkZXBvc2l0IHdpdGggZXhwbGljaXQgbWluaW11bSBzaGFyZXMgb3V0LgoKVGhpcyBleHBvc2VzIHRoZSB2YXVsdCdzIG5hdGl2ZSBgRGVwb3NpdFdpdGhNaW5gIHNsaXBwYWdlIGd1YXJkIHRocm91Z2gKdGhlIHByb3h5LiBgb3BlcmF0b3JgIGlzIGF1dGhlbnRpY2F0ZWQgYW5kIGlzIGFsc28gdGhlIGFzc2V0IHNvdXJjZSBmb3IKdGhpcyBjb21wYXRpYmlsaXR5IGVudHJ5cG9pbnQuAAAAABBkZXBvc2l0X3dpdGhfbWluAAAABAAAAAAAAAAIb3BlcmF0b3IAAAATAAAAAAAAAAZhc3NldHMAAAAAAAsAAAAAAAAACHJlY2VpdmVyAAAAEwAAAAAAAAAObWluX3NoYXJlc19vdXQAAAAAAAsAAAABAAAD6QAAAAsAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAWNTeW5jaHJvbm91cyBzaGFyZSBtaW50IGludG8gdGhlIHVuZGVybHlpbmcgdmF1bHQuCgpgb3BlcmF0b3JgIGlzIGV4cGxpY2l0IGJlY2F1c2UgU29yb2JhbiBoYXMgbm8gYW1iaWVudCBgbXNnLnNlbmRlcmA7IHRoZQpwcm94eSBtdXN0IGtub3cgd2hpY2ggYWRkcmVzcyB0byBhdXRoZW50aWNhdGUgd2l0aCBgcmVxdWlyZV9hdXRoKClgLgpUaGUgcHJveHkgcHJldmlld3MgdGhlIGFzc2V0cyBuZWVkZWQgYW5kIHN1Ym1pdHMgYSBtaW5pbXVtIHNoYXJlIG91dHB1dAplcXVhbCB0byBgc2hhcmVzYC4gVGhlIG9wZXJhdG9yIGlzIGFsc28gdGhlIGFzc2V0IHNvdXJjZSBmb3IgdGhpcwpjb21wYXRpYmlsaXR5IGVudHJ5cG9pbnQuAAAAAARtaW50AAAAAwAAAAAAAAAIb3BlcmF0b3IAAAATAAAAAAAAAAZzaGFyZXMAAAAAAAsAAAAAAAAACHJlY2VpdmVyAAAAEwAAAAEAAAPpAAAACwAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAQBBdG9taWNhbGx5IHdpdGhkcmF3IGFuIGV4YWN0IGFzc2V0IGFtb3VudCBmcm9tIGlkbGUgdmF1bHQgbGlxdWlkaXR5LgoKYG1heF9zaGFyZXNfYnVybmVkYCBwcm90ZWN0cyB0aGUgY2FsbGVyIGZyb20gYWR2ZXJzZSBzaGFyZS1wcmljZSBtb3ZlbWVudC4KVGhlIGF1dGhlbnRpY2F0ZWQgYG9wZXJhdG9yYCBtYXkgZGlmZmVyIGZyb20gYG93bmVyYCB3aGVuIHRoZSBzaGFyZS10b2tlbgphbGxvd2FuY2UgcGVybWl0cyB0aGUgZGVsZWdhdGVkIGJ1cm4uAAAAD2F0b21pY193aXRoZHJhdwAAAAAFAAAAAAAAAAhvcGVyYXRvcgAAABMAAAAAAAAABmFzc2V0cwAAAAAACwAAAAAAAAAIcmVjZWl2ZXIAAAATAAAAAAAAAAVvd25lcgAAAAAAABMAAAAAAAAAEW1heF9zaGFyZXNfYnVybmVkAAAAAAAACwAAAAEAAAPpAAAACwAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAPtBdG9taWNhbGx5IHJlZGVlbSBhbiBleGFjdCBzaGFyZSBhbW91bnQgZnJvbSBpZGxlIHZhdWx0IGxpcXVpZGl0eS4KCmBtaW5fYXNzZXRzX291dGAgcHJvdGVjdHMgdGhlIGNhbGxlciBmcm9tIGFkdmVyc2Ugc2hhcmUtcHJpY2UgbW92ZW1lbnQuClRoZSBhdXRoZW50aWNhdGVkIGBvcGVyYXRvcmAgbWF5IGRpZmZlciBmcm9tIGBvd25lcmAgd2hlbiB0aGUgc2hhcmUtdG9rZW4KYWxsb3dhbmNlIHBlcm1pdHMgdGhlIGRlbGVnYXRlZCBidXJuLgAAAAANYXRvbWljX3JlZGVlbQAAAAAAAAUAAAAAAAAACG9wZXJhdG9yAAAAEwAAAAAAAAAGc2hhcmVzAAAAAAALAAAAAAAAAAhyZWNlaXZlcgAAABMAAAAAAAAABW93bmVyAAAAAAAAEwAAAAAAAAAObWluX2Fzc2V0c19vdXQAAAAAAAsAAAABAAAD6QAAAAsAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAftSZXF1ZXN0IGFuIGFzeW5jaHJvbm91cyByZWRlbXB0aW9uIGJ5IGFzc2V0IGFtb3VudC4KClRoaXMgaXMgYW4gRVJDLTc1NDAtc3R5bGUgcmVkZW1wdGlvbiByZXF1ZXN0LCBub3QgYSBzeW5jaHJvbm91cwpFUkMtNDYyNiB3aXRoZHJhd2FsLiBJdCBlc2Nyb3dzIHNoYXJlcyBpbiB0aGUgdmF1bHQgYW5kIHJldHVybnMgYQpgcmVxdWVzdF9pZGA7IGFzc2V0cyBhcmUgbm90IHRyYW5zZmVycmVkIHRvIGByZWNlaXZlcmAgdW50aWwgdGhlCndpdGhkcmF3YWwgYmVjb21lcyBleGVjdXRhYmxlIGFuZCBgZXhlY3V0ZV93aXRoZHJhd2Agc3VjY2VlZHMuCgpgb3BlcmF0b3JgIGlzIGV4cGxpY2l0IGJlY2F1c2UgU29yb2JhbiBoYXMgbm8gYW1iaWVudCBgbXNnLnNlbmRlcmAuClRoZSBzdXBwb3J0ZWQgcGF0aCBpcyBgb3BlcmF0b3IgPT0gb3duZXJgLiBPcGVyYXRvci1zdHlsZSBkZWxlZ2F0ZWQKcmVxdWVzdHMgcmVxdWlyZSBhIHRyYW5zZmVyLWZyb20tYmFja2VkIHZhdWx0IHJlcXVlc3QgcGF0aC4AAAAACHdpdGhkcmF3AAAABAAAAAAAAAAIb3BlcmF0b3IAAAATAAAAAAAAAAZhc3NldHMAAAAAAAsAAAAAAAAACHJlY2VpdmVyAAAAEwAAAAAAAAAFb3duZXIAAAAAAAATAAAAAQAAA+kAAAAGAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAflSZXF1ZXN0IGFuIGFzeW5jaHJvbm91cyByZWRlbXB0aW9uIGJ5IHNoYXJlIGFtb3VudC4KClRoaXMgaXMgYW4gRVJDLTc1NDAtc3R5bGUgcmVkZW1wdGlvbiByZXF1ZXN0LCBub3QgYSBzeW5jaHJvbm91cwpFUkMtNDYyNiByZWRlZW0uIEl0IGVzY3Jvd3MgYHNoYXJlc2AgaW4gdGhlIHZhdWx0IGFuZCByZXR1cm5zIGEKYHJlcXVlc3RfaWRgOyBhc3NldHMgYXJlIG5vdCB0cmFuc2ZlcnJlZCB0byBgcmVjZWl2ZXJgIHVudGlsIHRoZQp3aXRoZHJhd2FsIGJlY29tZXMgZXhlY3V0YWJsZSBhbmQgYGV4ZWN1dGVfd2l0aGRyYXdgIHN1Y2NlZWRzLgoKYG9wZXJhdG9yYCBpcyBleHBsaWNpdCBiZWNhdXNlIFNvcm9iYW4gaGFzIG5vIGFtYmllbnQgYG1zZy5zZW5kZXJgLgpUaGUgc3VwcG9ydGVkIHBhdGggaXMgYG9wZXJhdG9yID09IG93bmVyYC4gT3BlcmF0b3Itc3R5bGUgZGVsZWdhdGVkCnJlcXVlc3RzIHJlcXVpcmUgYSB0cmFuc2Zlci1mcm9tLWJhY2tlZCB2YXVsdCByZXF1ZXN0IHBhdGguAAAAAAAABnJlZGVlbQAAAAAABAAAAAAAAAAIb3BlcmF0b3IAAAATAAAAAAAAAAZzaGFyZXMAAAAAAAsAAAAAAAAACHJlY2VpdmVyAAAAEwAAAAAAAAAFb3duZXIAAAAAAAATAAAAAQAAA+kAAAAGAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAUtMb3dlci1sZXZlbCBhc3luY2hyb25vdXMgcmVkZW1wdGlvbiByZXF1ZXN0IHdpdGggZXhwbGljaXQgc2xpcHBhZ2UuCgpUaGlzIG1pcnJvcnMgdGhlIHZhdWx0J3MgbmF0aXZlIHJlcXVlc3QgcGF0aDogYG93bmVyYCBhdXRoZW50aWNhdGVzLApgc2hhcmVzYCBhcmUgZXNjcm93ZWQsIGFuZCB0aGUgcmV0dXJuZWQgYHJlcXVlc3RfaWRgIGlkZW50aWZpZXMgdGhlCnF1ZXVlZCByZWRlbXB0aW9uIHJlcXVlc3QuIENsYWltaW5nIGFzc2V0cyBpcyBhIHNlcGFyYXRlCmBleGVjdXRlX3dpdGhkcmF3YCBzdGVwIGFmdGVyIGNvb2xkb3duL2xpcXVpZGl0eSBjb25kaXRpb25zIGFyZSBtZXQuAAAAABByZXF1ZXN0X3dpdGhkcmF3AAAABAAAAAAAAAAFb3duZXIAAAAAAAATAAAAAAAAAAhyZWNlaXZlcgAAABMAAAAAAAAABnNoYXJlcwAAAAAACwAAAAAAAAAObWluX2Fzc2V0c19vdXQAAAAAAAsAAAABAAAD6QAAAAYAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAP5FeGVjdXRlIHRoZSBuZXh0IGNsYWltYWJsZSBxdWV1ZWQgd2l0aGRyYXdhbC4KCmBvcGVyYXRvcmAgaXMgdGhlIGF1dGhlbnRpY2F0ZWQgdmF1bHQgZXhlY3V0b3Iva2VlcGVyLCBub3QgYSByZXF1ZXN0IGlkLgpUaGlzIG1ldGhvZCBleGVjdXRlcyBhY2NvcmRpbmcgdG8gdGhlIHZhdWx0J3MgcXVldWUgYW5kIGF1dGhvcml6YXRpb24KcG9saWN5OyBpdCBkb2VzIG5vdCBzZWxlY3QgYSB3aXRoZHJhd2FsIHJlcXVlc3QgYnkgYHJlcXVlc3RfaWRgLgAAAAAAEGV4ZWN1dGVfd2l0aGRyYXcAAAABAAAAAAAAAAhvcGVyYXRvcgAAABMAAAABAAAD6QAAAAIAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAAAAAAAFYXNzZXQAAAAAAAAAAAAAAQAAA+kAAAATAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAAMdG90YWxfYXNzZXRzAAAAAAAAAAEAAAPpAAAACwAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAAAAAAAMdG90YWxfc3VwcGx5AAAAAAAAAAEAAAPpAAAACwAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAAAAAAAKYmFsYW5jZV9vZgAAAAAAAQAAAAAAAAAFb3duZXIAAAAAAAATAAAAAQAAA+kAAAALAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAARY29udmVydF90b19zaGFyZXMAAAAAAAABAAAAAAAAAAZhc3NldHMAAAAAAAsAAAABAAAD6QAAAAsAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAAAAAAARY29udmVydF90b19hc3NldHMAAAAAAAABAAAAAAAAAAZzaGFyZXMAAAAAAAsAAAABAAAD6QAAAAsAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAAAAAAAPcHJldmlld19kZXBvc2l0AAAAAAEAAAAAAAAABmFzc2V0cwAAAAAACwAAAAEAAAPpAAAACwAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAAAAAAAMcHJldmlld19taW50AAAAAQAAAAAAAAAGc2hhcmVzAAAAAAALAAAAAQAAA+kAAAALAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAAQcHJldmlld193aXRoZHJhdwAAAAEAAAAAAAAABmFzc2V0cwAAAAAACwAAAAEAAAPpAAAACwAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAAAAAAAOcHJldmlld19yZWRlZW0AAAAAAAEAAAAAAAAABnNoYXJlcwAAAAAACwAAAAEAAAPpAAAACwAAB9AAAAANQ29udHJhY3RFcnJvcgAAAA==",
+    "AAAAAAAAAAAAAAALbWF4X2RlcG9zaXQAAAAAAQAAAAAAAAAIcmVjZWl2ZXIAAAATAAAAAQAAA+kAAAALAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAAIbWF4X21pbnQAAAABAAAAAAAAAAhyZWNlaXZlcgAAABMAAAABAAAD6QAAAAsAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAAAAAAAMbWF4X3dpdGhkcmF3AAAAAQAAAAAAAAAFb3duZXIAAAAAAAATAAAAAQAAA+kAAAALAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAAKbWF4X3JlZGVlbQAAAAAAAQAAAAAAAAAFb3duZXIAAAAAAAATAAAAAQAAA+kAAAALAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAAIZGVjaW1hbHMAAAAAAAAAAQAAA+kAAAAEAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAAEbmFtZQAAAAAAAAABAAAD6QAAABAAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAAAAAAAGc3ltYm9sAAAAAAAAAAAAAQAAA+kAAAAQAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAAAAAAAAAAAAAKaW5pdGlhbGl6ZQAAAAAAAwAAAAAAAAANdmF1bHRfYWRkcmVzcwAAAAAAABMAAAAAAAAAC2Fzc2V0X3Rva2VuAAAAABMAAAAAAAAAC3NoYXJlX3Rva2VuAAAAABMAAAABAAAD6QAAAAIAAAfQAAAADUNvbnRyYWN0RXJyb3IAAAA=",
+    "AAAAAAAAAKJFeHRlbmQgcHJveHkgY29uZmlndXJhdGlvbiBUVEwuCgpUaGlzIGlzIHBlcm1pc3Npb25sZXNzIGJlY2F1c2UgaXQgb25seSBwcmVzZXJ2ZXMgZXhpc3RpbmcgcHJveHkgY29uZmlnOwppdCBjYW5ub3QgbXV0YXRlIHZhdWx0IGFjY291bnRpbmcgb3IgYXV0aG9yaXphdGlvbiBzdGF0ZS4AAAAAAApleHRlbmRfdHRsAAAAAAAAAAAAAQAAA+kAAAACAAAH0AAAAA1Db250cmFjdEVycm9yAAAA",
+    "AAAABAAAAAAAAAAAAAAADUNvbnRyYWN0RXJyb3IAAAAAAAAFAAAAAAAAAA5Ob3RJbml0aWFsaXplZAAAAAAAAQAAAAAAAAASQWxyZWFkeUluaXRpYWxpemVkAAAAAAACAAAAAAAAAAxJbnZhbGlkSW5wdXQAAAADAAAAAAAAAApWYXVsdEVycm9yAAAAAAAEAAAAAAAAABVJbnN1ZmZpY2llbnRBbGxvd2FuY2UAAAAAAAAF"
+  ]
+}
