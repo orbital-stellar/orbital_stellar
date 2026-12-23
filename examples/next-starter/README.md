@@ -55,21 +55,9 @@ classified line — via `lib/demoContracts.ts`'s `isPingEvent`/
 `isTransferEvent`/`isMintEvent`/`isBurnEvent` — to the "Demo-emitter / USDC
 events" feed on the home page.
 
-`@orbital-stellar/abi-registry` isn't a dependency of this starter: this
-starter installs only from npm (its `package.json` dependencies are real
-published semver ranges, not workspace links), and the last published
-abi-registry predates the mixed-network config this relies on. Regeneration
-instead runs this repo's own workspace build directly by relative path:
-
-```bash
-pnpm --filter orbital-next-starter codegen
-```
-
-Check for drift without writing (what CI runs):
-
-```bash
-pnpm --filter orbital-next-starter codegen:check
-```
+Regenerate with `npm run codegen`; `npm run codegen:check` fails if the committed
+output is out of date. Both use the `orbital-codegen` binary from the
+`@orbital-stellar/abi-registry` devDependency.
 
 ## Extending it
 

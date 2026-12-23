@@ -128,8 +128,8 @@ async function main() {
           })
           .option("rpc-url", {
             type: "string",
-            default: "https://soroban-testnet.stellar.org",
-            describe: "Soroban RPC endpoint",
+            describe:
+              "Soroban RPC endpoint (default per --network: testnet soroban-testnet.stellar.org, mainnet mainnet.sorobanrpc.com, futurenet rpc-futurenet.stellar.org)",
           })
           .option("network", {
             type: "string",
@@ -140,7 +140,7 @@ async function main() {
           .option("registry-contract-id", {
             type: "string",
             describe:
-              "On-chain ABI registry contract to resolve against first (defaults to Orbital's canonical testnet registry, once deployed)",
+              "On-chain ABI registry contract to resolve against first (testnet defaults to Orbital's canonical registry; other networks use one only if passed)",
           })
           .option("registry-publisher", {
             type: "string",
@@ -166,13 +166,19 @@ async function main() {
           futurenet: Networks.FUTURENET,
         }[argv.network];
 
-        const registryContractId = argv.registryContractId || ORBITAL_REGISTRY_TESTNET_CONTRACT_ID;
+        const { resolveTypegenTarget } = await import("../dist/typegenDefaults.js");
+        const { rpcUrl, registryContractId } = resolveTypegenTarget({
+          network: argv.network,
+          rpcUrl: argv.rpcUrl,
+          registryContractId: argv.registryContractId,
+          testnetRegistryContractId: ORBITAL_REGISTRY_TESTNET_CONTRACT_ID,
+        });
 
         let spec = null;
         if (registryContractId) {
           const registryClient = new OnChainAbiRegistryClient({
             contractId: registryContractId,
-            rpcUrl: argv.rpcUrl,
+            rpcUrl,
             networkPassphrase,
             publisher: argv.registryPublisher || ORBITAL_REGISTRY_PUBLISHER_ADDRESS,
           });
@@ -186,7 +192,7 @@ async function main() {
               : "[orbital typegen] No registry contract configured - discovering directly from the deployed WASM.",
           );
           spec = await discoverContractSpec({
-            rpcUrl: argv.rpcUrl,
+            rpcUrl,
             contractId: argv.contractId,
             network: argv.network,
           });

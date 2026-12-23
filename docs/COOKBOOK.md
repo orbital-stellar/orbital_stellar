@@ -508,30 +508,29 @@ The `globalThis` trick keeps one `EventEngine` alive across Next.js HMR. In prod
 
 ## 13. Subscribe to Soroban contract events
 
-Subscribes to smart-contract events by contract ID and topic filter via Stellar RPC. Same normalized-event taxonomy as classic operations, with two new types: `contract.invoked` and `contract.emitted`.
+Subscribes to smart-contract events by contract ID via Stellar RPC. Same normalized-event taxonomy as classic operations, with two new types: `contract.invoked` and `contract.emitted`.
 
 ```ts
-import { EventEngine } from "@orbital-stellar/pulse-core";
+import { EventEngine, toContractAddress } from "@orbital-stellar/pulse-core";
 
 const engine = new EventEngine({
-  network: "mainnet",
-  soroban: {
-    rpcUrl: "https://soroban-rpc.your-node.example.com",
-  },
+  network: "testnet",
+  soroban: { rpcUrl: "https://soroban-testnet.stellar.org" },
 });
 engine.start();
 
-const watcher = engine.subscribeContract({
-  contractId: "CA...",
-  topics: ["transfer"], // optional topic filter
+const contract = engine.subscribeContract("transfers", {
+  filters: [
+    { contractIds: [toContractAddress("CBGPM7FULEXM2WO4USIPC6XDJXKFUODU3EFAOVUZTJRAW4EJ2ZUA7PBJ")] },
+  ],
 });
 
-watcher.on("contract.emitted", (event) => {
-  console.log(event.contractId, event.topic, event.decodedData);
+contract.on("contract.emitted", (event) => {
+  console.log(event.contractId, event.topics, event.decodedData);
 });
 ```
 
-Decoding to typed `decodedData` requires the ABI Registry client (`@orbital-stellar/abi-registry`), wired in via `EventEngine`'s ABI registry config - see [`packages/abi-registry/README.md`](../packages/abi-registry/README.md). Without a registered ABI, raw XDR is exposed in `event.raw`.
+Decoding to typed `decodedData` uses the ABI Registry client (`@orbital-stellar/abi-registry`), which is on by default (`abiRegistry: false` turns it off) - see [`packages/abi-registry/README.md`](../packages/abi-registry/README.md). When no spec is known for a contract, `decodedData` is absent and the raw XDR is still in `event.raw`.
 
 ---
 
