@@ -293,6 +293,8 @@ curl -s -X POST https://mainnet.sorobanrpc.com \
 
 - [`semantic-layer/submitting.md`](./semantic-layer/submitting.md) — how to
   submit a taxonomy entry or entity label, and what review checks apply.
+- [`semantic-layer/vocabulary.md`](./semantic-layer/vocabulary.md) — what each shared event name means
+- [`semantic-layer/protocols/blend.md`](./semantic-layer/protocols/blend.md) — Blend pool events in plain terms
 - [`ROADMAP.md`](../ROADMAP.md) — Wave 2.3 Semantic layer
 - [`docs/open-source-policy.md`](./open-source-policy.md) — taxonomy/labels as open data
 - [`STABILITY.md`](../STABILITY.md) — when wire shapes may change

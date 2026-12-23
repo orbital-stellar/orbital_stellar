@@ -15,7 +15,8 @@ The `0.1.0` → `1.0.0` migration path (before/after edits, source-compatible
 
 ## What is covered
 
-The public API surface of all five packages:
+The public API surface of five of the seven published packages (the other two
+are listed under "What is not covered"):
 
 - **`@orbital-stellar/pulse-core`** - `EventEngine`, `Watcher`, the
   `NormalizedEvent` discriminated union and all per-event shapes,
@@ -57,7 +58,11 @@ TypeScript:
   watchers)
 - Type-level changes that affect only unsupported usage
 - New packages before their own `1.0.0` - these are versioned `0.x` and may
-  break in minors
+  break in minors. Today that includes **`@orbital-stellar/anchor-sdk`** and
+  **`@orbital-stellar/orbital-indexer`**
+- Not covered yet: the dead-letter store (`DeadLetterStore` and its memory and
+  Postgres implementations), the `orbital-dlq` CLI, and the signed attestation
+  envelope
 
 ## Version semantics
 

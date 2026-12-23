@@ -32,7 +32,8 @@ A submission needs only one of the two, not both.
 
 1. Read the naming rules in the schema's `$defs.TaxonomyName` description
    (namespace roots, casing, the collision policy) — they're normative,
-   not just guidance.
+   not just guidance. Reuse a name from the
+   [shared event vocabulary](./vocabulary.md) when one fits.
 2. Add a new JSON file under
    [`packages/abi-registry/schema/examples/taxonomy/`](../../packages/abi-registry/schema/examples/taxonomy/)
    (for illustrative submissions) or wherever the maintainers direct real
