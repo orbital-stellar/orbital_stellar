@@ -1,0 +1,252 @@
+[
+  {
+    "id": "blend-v2-supply",
+    "version": "1.0.0",
+    "name": "loan.supply.deposited",
+    "title": "Blend v2 supply",
+    "description": "Tokens supplied to the Blend v2 Fixed pool. The data vec holds tokens_in and b_tokens_minted; vec positions are not projected.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "supply"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "asset": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Asset token contract."
+      },
+      "account": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Address whose position changes."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"]
+    },
+    "provenance": {
+      "submittedBy": "@collinsezedike",
+      "submittedAt": "2026-12-23T00:00:00Z",
+      "sources": [
+        "https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/events.rs#L187",
+        "https://stellar.expert/explorer/public/tx/6dcb2a467c798bb743c3c2e858845a7a942d9f216cc72be0350e39c03871e6bf"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-withdraw",
+    "version": "1.0.0",
+    "name": "loan.supply.withdrawn",
+    "title": "Blend v2 withdraw",
+    "description": "Supplied tokens withdrawn from the Blend v2 Fixed pool. The data vec holds tokens_out and b_tokens_burnt; vec positions are not projected.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "withdraw"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "asset": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Asset token contract."
+      },
+      "account": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Address whose position changes."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"]
+    },
+    "provenance": {
+      "submittedBy": "@collinsezedike",
+      "submittedAt": "2026-12-23T00:00:00Z",
+      "sources": [
+        "https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/events.rs#L208",
+        "https://stellar.expert/explorer/public/tx/83dbfbbda00c6d37f2021727d0b4cb4fe64abeaca1e16f5861ddbd193c51b37a"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-supply-collateral",
+    "version": "1.0.0",
+    "name": "loan.collateral.deposited",
+    "title": "Blend v2 supply collateral",
+    "description": "Collateral supplied to the Blend v2 Fixed pool. The data vec holds tokens_in and b_tokens_minted; vec positions are not projected.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "supply_collateral"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "asset": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Asset token contract."
+      },
+      "account": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Address whose position changes."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"]
+    },
+    "provenance": {
+      "submittedBy": "@collinsezedike",
+      "submittedAt": "2026-12-23T00:00:00Z",
+      "sources": [
+        "https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/events.rs#L229",
+        "https://stellar.expert/explorer/public/tx/df51a93ed18855539caeb8b5a785261a63d85ab525d3945a0009c9294b3c10f8"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-withdraw-collateral",
+    "version": "1.0.0",
+    "name": "loan.collateral.withdrawn",
+    "title": "Blend v2 withdraw collateral",
+    "description": "Collateral withdrawn from the Blend v2 Fixed pool. The data vec holds tokens_out and b_tokens_burnt; vec positions are not projected.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "withdraw_collateral"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "asset": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Asset token contract."
+      },
+      "account": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Address whose position changes."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"]
+    },
+    "provenance": {
+      "submittedBy": "@collinsezedike",
+      "submittedAt": "2026-12-23T00:00:00Z",
+      "sources": [
+        "https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/events.rs#L250",
+        "https://stellar.expert/explorer/public/tx/0c79f1175baa0ee46542131f42e9c7049f4c1f592991d2eb5f2212889ce8a560"
+      ]
+    }
+  },
+  {
+    "id": "blend-v2-repay",
+    "version": "1.0.0",
+    "name": "loan.repaid",
+    "title": "Blend v2 repay",
+    "description": "Loan repaid to the Blend v2 Fixed pool. The data vec holds tokens_in and d_tokens_burnt; vec positions are not projected.",
+    "match": {
+      "topics": [
+        {
+          "kind": "symbol",
+          "symbol": "repay"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        },
+        {
+          "kind": "any",
+          "type": "address"
+        }
+      ],
+      "dataShape": "vec"
+    },
+    "parameters": {
+      "asset": {
+        "from": "topic",
+        "index": 1,
+        "type": "address",
+        "doc": "Asset token contract."
+      },
+      "account": {
+        "from": "topic",
+        "index": 2,
+        "type": "address",
+        "doc": "Address whose position changes."
+      }
+    },
+    "scope": {
+      "kind": "contract",
+      "contractIds": ["CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"]
+    },
+    "provenance": {
+      "submittedBy": "@collinsezedike",
+      "submittedAt": "2026-12-23T00:00:00Z",
+      "sources": [
+        "https://github.com/blend-capital/blend-contracts-v2/blob/0bf9b74d22affa230554c0422d29936011c61e75/pool/src/events.rs#L280",
+        "https://stellar.expert/explorer/public/tx/345f36c1efe1c9ebb48638a9e7550b29adac39af1f3b3137bcfacee538a5c8f5"
+      ]
+    }
+  }
+]
