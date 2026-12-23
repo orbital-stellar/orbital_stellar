@@ -281,6 +281,11 @@ Note that Stellar Asset Contracts (USDC, EURC, AQUA, the native XLM wrapper) hav
 - [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) - where the registry sits in the system map
 - [`docs/open-source-policy.md`](../../docs/open-source-policy.md) - the public/private boundary for the registry service
 
+## Capturing real events
+
+To capture mainnet contract events past Soroban RPC's 10,000-ledger per-request scan limit, run `npx tsx packages/abi-registry/scripts/capture-mainnet-events.ts --contract <C...> --symbol <name> --out <file>`.
+The script automatically pages `getEvents` cursors across the 7-day retention window until `--limit` events are collected or the ledger tip is reached.
+
 ## License
 
 MIT
