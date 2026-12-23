@@ -50,6 +50,7 @@ export class PostgresRetryQueue implements RetryQueue {
     );
   }
 
+  /** Inserts the record, or on an `id` conflict updates it and clears its lock (`created_at` is kept). */
   async enqueue(record: RetryRecord): Promise<void> {
     this.assertRecord(record);
 
@@ -78,6 +79,7 @@ export class PostgresRetryQueue implements RetryQueue {
     );
   }
 
+  /** Locks the earliest due, unlocked row in one statement (`FOR UPDATE SKIP LOCKED`), so consumers never share a record. */
   async dequeue(nowMs = this.now()): Promise<RetryRecord | null> {
     const nowTs = toTimestamp(nowMs);
     const lockedUntilTs = toTimestamp(nowMs + this.visibilityTimeoutMs);
@@ -101,10 +103,12 @@ export class PostgresRetryQueue implements RetryQueue {
     return row ? mapRow(row) : null;
   }
 
+  /** Deletes the row. */
   async ack(recordId: string): Promise<void> {
     await this.pg.query(`DELETE FROM ${this.tableSql} WHERE id = $1`, [recordId]);
   }
 
+  /** Clears the lock and moves `next_retry_at` to now plus the delay. */
   async nack(recordId: string, requeueDelayMs: number): Promise<void> {
     const delayMs = Number.isFinite(requeueDelayMs) ? Math.max(0, Math.floor(requeueDelayMs)) : 0;
     const nextRetryAt = toTimestamp(this.now() + delayMs);
@@ -117,6 +121,7 @@ export class PostgresRetryQueue implements RetryQueue {
     );
   }
 
+  /** Deletes the unlocked row with the latest `next_retry_at`. A row whose lock expired but was not re-claimed is not considered. */
   async evictNewest(): Promise<RetryRecord | null> {
     const result = await this.pg.query<RetryQueueRow>(
       `DELETE FROM ${this.tableSql}
@@ -134,6 +139,7 @@ export class PostgresRetryQueue implements RetryQueue {
     return row ? mapRow(row) : null;
   }
 
+  /** Counts rows that are unlocked or whose lock has expired. */
   async size(): Promise<number> {
     const result = await this.pg.query<{ count: string }>(
       `SELECT COUNT(*) AS count FROM ${this.tableSql} WHERE locked_until IS NULL OR locked_until <= $1`,

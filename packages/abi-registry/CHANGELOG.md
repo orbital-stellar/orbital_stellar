@@ -2,12 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+- `TaxonomyResolver.resolve` no longer depends on entry order when two entries agree (#1676).
+- A superseding entry that does not match an event no longer demotes the entry it replaces (#1677).
+
 ### Changed
 - **BREAKING: attestation envelope version 1.** `signAttestation`/`verifyAttestation` now sign the [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md) digest of `domain + "\n" + canonical JSON` instead of the bare canonical bytes, and envelopes carry `v: 1`. Envelopes signed by 0.2.0 do not verify (`unsupported-version`) and must be re-signed. Signatures made for one document kind can no longer be replayed as another: the domain defaults to `orbital-attestation-v1`, and `worker-core` computation attestations now use `orbital-computation-attestation-v1`.
 - `canonicalizeAttestation` now produces strict RFC 8785 canonical JSON (`canonicalizeJson`) and throws `CanonicalJsonError` for values outside the JSON data model (`NaN`, `Infinity`, `bigint`, class instances, lone surrogates, `undefined` in an array) that the old serializer silently turned into `null`.
 - `verifyAttestation` now enforces `expiresAt` (a missing or unparseable value is not treated as "never expires"; pass `checkExpiry: false` to opt out), and failures carry a stable `code` alongside `reason`.
 
 ### Added
+- `{ "kind": "string", "value": "..." }` topic matcher, so protocols with string topics (Phoenix, Soroswap, DeFindex) can be matched by text. `resolvableTopicFromXdr` now returns `{ kind: "string", value }` for `scvString` topics (#1505).
 - `projectTaxonomyParameters(entry, event)`: projects a matched `TaxonomyEntry`'s declared `parameters` from raw base64 XDR `topics` and `data` into named decoded values (supporting map keys and numeric vec indices in `path`), never throwing (#1506).
 - `detectSepInterfaces(spec)`: reads SEP-41 conformance off a spec's function signatures, so `interface`-scoped taxonomy entries can match (#909).
 - `OnChainAbiRegistryClient.listRegisteredContracts()` lists the contracts that have published a spec to the registry, by scanning its `SpecPublished` events over a bounded ledger window (`DEFAULT_LOOKBACK_LEDGERS`, about 24h). It keeps the latest publication per contract and filters by publisher. Results only cover what the RPC still retains.

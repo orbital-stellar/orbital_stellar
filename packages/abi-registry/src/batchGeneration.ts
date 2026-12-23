@@ -30,6 +30,7 @@ import { getConfigDirectory } from "./configLoader.js";
 export class BatchGenerationError extends Error {
   constructor(
     message: string,
+    /** Contract being generated when the failure happened, if it was contract-specific. */
     public contractId?: string,
   ) {
     super(message);

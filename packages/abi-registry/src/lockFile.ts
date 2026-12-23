@@ -10,6 +10,7 @@ import type { ContractSpec } from "./spec.js";
 export class LockFileError extends Error {
   constructor(
     message: string,
+    /** Lock file the failed operation was reading or writing. */
     public path?: string,
   ) {
     super(message);

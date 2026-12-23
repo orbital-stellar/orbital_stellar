@@ -36,7 +36,8 @@
       "submittedAt": "2026-12-17T00:00:00Z",
       "sources": [
         "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
-        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/ff51e23f8bff226860712e59b6cb6f460a7af86d9c53d9579d10ce608b5596a8"
       ]
     }
   },
@@ -78,7 +79,8 @@
       "submittedAt": "2026-12-17T00:00:00Z",
       "sources": [
         "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
-        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/78d768fb2442889cc68cb532b40b3f21ae76865763124bb65dce71cd063032b5"
       ]
     }
   },
@@ -119,7 +121,8 @@
       "submittedAt": "2026-12-17T00:00:00Z",
       "sources": [
         "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
-        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/6617f356cb26c2de77808274b494c1cc2f8f7a09fd359d8fa9db0b380296d43b"
       ]
     }
   },
@@ -257,7 +260,8 @@
       "submittedAt": "2026-12-17T00:00:00Z",
       "sources": [
         "https://github.com/orbital-stellar/orbital_stellar/blob/main/packages/abi-registry/specs/community/CCL2KTHYOVMNNOFDT7PEAHACUBYVFLRH2LYWVQB6IPMHHAVUBC7ZUUC2.json",
-        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs"
+        "https://github.com/eq-lab/slender/blob/main/contracts/pool/src/event.rs",
+        "https://stellar.expert/explorer/public/tx/6617f356cb26c2de77808274b494c1cc2f8f7a09fd359d8fa9db0b380296d43b"
       ]
     }
   }

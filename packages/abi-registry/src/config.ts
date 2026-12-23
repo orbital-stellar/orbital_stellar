@@ -119,6 +119,7 @@ export type OrbitalLockFile = Record<string, OrbitalLockEntry>;
  */
 export class ConfigValidationError extends Error {
   constructor(
+    /** Path of the offending key: `root`, `outDir`, `contracts`, or e.g. `contracts[0].network`. */
     public field: string,
     message: string,
   ) {

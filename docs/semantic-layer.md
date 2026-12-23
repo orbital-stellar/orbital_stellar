@@ -75,6 +75,8 @@ never inferred from an unknown topic at resolve time.
 
 ---
 
+A topic matcher can be an exact `symbol`, an exact `string` (for protocols such as Phoenix that put text strings in topics), or `any`, optionally limited to one type.
+
 ## What a label is
 
 A **label** is advisory attribution for a contract address — protocol name,
