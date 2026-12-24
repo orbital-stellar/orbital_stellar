@@ -243,6 +243,31 @@ export function acquireContractEventConnection(
   );
 }
 
+/** Acquires the pooled upgrade/expiry stream of one contract. */
+export function acquireContractHealthConnection(
+  key: {
+    serverUrl: string;
+    contractId: string;
+    network?: string;
+    token?: string;
+    withCredentials?: boolean;
+  },
+  subscriber: ConnectionSubscriber,
+) {
+  const query = (["network", "token"] as const)
+    .flatMap((name) => (key[name] ? [`${name}=${encodeURIComponent(key[name])}`] : []))
+    .join("&");
+  const url = `${key.serverUrl}/contract_health/${key.contractId}${query && `?${query}`}`;
+  return acquireSseConnection(
+    JSON.stringify([url, key.withCredentials ?? false]),
+    () => url,
+    key.withCredentials,
+    key.serverUrl,
+    key.contractId,
+    subscriber,
+  );
+}
+
 export function __getConnectionPoolSizeForTests() {
   return pool.size;
 }

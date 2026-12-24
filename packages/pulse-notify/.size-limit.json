@@ -13,6 +13,12 @@
     "brotli": false
   },
   {
+    "name": "contractHealth (gzip)",
+    "path": "dist/contractHealth.js",
+    "limit": "1.4 kB",
+    "gzip": true
+  },
+  {
     "name": "devtools (gzip)",
     "path": "dist/devtools.js",
     "limit": "1 kB",

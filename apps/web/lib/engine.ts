@@ -2,7 +2,7 @@ import { EventEngine, type Network, type NetworkSourceConfig } from "@orbital-st
 
 const g = globalThis as unknown as { __orbitalEngine?: EventEngine };
 
-const SOROBAN_RPC_URLS: Record<Network, string> = {
+export const SOROBAN_RPC_URLS: Record<Network, string> = {
   testnet: "https://soroban-testnet.stellar.org",
   mainnet: "https://mainnet.sorobanrpc.com",
 };
