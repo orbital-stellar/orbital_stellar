@@ -20,7 +20,8 @@ const MAX_REWARD: i128 = XLM;
 /// Two builds of real contracts, used as "before" and "after" an upgrade.
 const CODE_A: &[u8] =
     include_bytes!("../../../../packages/abi-registry/test/fixtures/demo-emitter.wasm");
-const CODE_B: &[u8] = include_bytes!("../../../../packages/abi-registry/test/fixtures/registry.wasm");
+const CODE_B: &[u8] =
+    include_bytes!("../../../../packages/abi-registry/test/fixtures/registry.wasm");
 
 /// Holds a CAP-85 code reference that other contracts run.
 #[contract]
@@ -57,18 +58,17 @@ impl Fixture<'_> {
                 BytesN::from_array(&self.env, &[7; 32]),
             )
             .deploy_contract(
-                soroban_sdk::ContractExecutable::ExternalRef(
-                    soroban_sdk::ContractExecutableRef {
-                        owner: self.owner.address.clone(),
-                        tag: self.tag.clone(),
-                    },
-                ),
+                soroban_sdk::ContractExecutable::ExternalRef(soroban_sdk::ContractExecutableRef {
+                    owner: self.owner.address.clone(),
+                    tag: self.tag.clone(),
+                }),
                 (),
             )
     }
 
     fn open(&self) -> u64 {
-        self.tanks.open(&self.dev, &self.target(), &PERIOD, &MAX_REWARD)
+        self.tanks
+            .open(&self.dev, &self.target(), &PERIOD, &MAX_REWARD, &0)
     }
 
     fn funder(&self, tank: u64, amount: i128) -> Address {
@@ -153,7 +153,7 @@ fn renewing_really_extends_the_instance_and_the_code() {
     // Long enough that the default lifetime cannot satisfy it on its own.
     let target = f.target();
     let period = 170 * DAY_IN_LEDGERS;
-    let tank = f.tanks.open(&f.dev, &target, &period, &MAX_REWARD);
+    let tank = f.tanks.open(&f.dev, &target, &period, &MAX_REWARD, &0);
     assert!(f.env.deployer().get_contract_instance_ttl(&target) < period);
     assert!(f.env.deployer().get_contract_code_ttl(&target) < period);
 
@@ -323,7 +323,10 @@ fn a_vote_never_carries_over_to_different_code() {
 
     // The target goes back, then forward again: `a` may vote again, and the
     // old vote is not double counted.
-    let demo = f.env.deployer().upload_contract_wasm(third_code().as_slice());
+    let demo = f
+        .env
+        .deployer()
+        .upload_contract_wasm(third_code().as_slice());
     f.owner.set(&f.tag, &demo);
     f.tanks.approve(&a, &tank, &demo);
     f.upgrade();
@@ -369,10 +372,7 @@ fn refunds_share_the_cost_of_renewals_already_made() {
 
     assert_eq!(f.tanks.refund(&b, &tank), 9 * XLM);
     assert_eq!(f.tanks.refund(&a, &tank), 9 * XLM);
-    assert_eq!(
-        f.tanks.try_refund(&a, &tank),
-        Err(Ok(Error::NotAFunder))
-    );
+    assert_eq!(f.tanks.try_refund(&a, &tank), Err(Ok(Error::NotAFunder)));
     f.assert_solvent();
 }
 
@@ -435,7 +435,7 @@ fn a_metered_contract_pays_its_own_rent() {
     let f = setup();
     let id = f.env.register(MeteredDemo, (f.stranger(),));
     let demo = MeteredDemoClient::new(&f.env, &id);
-    let tank = f.tanks.open(&f.dev, &id, &PERIOD, &MAX_REWARD);
+    let tank = f.tanks.open(&f.dev, &id, &PERIOD, &MAX_REWARD, &0);
     demo.set_meter(&Meter {
         contract: f.tanks.address.clone(),
         tank,
@@ -459,17 +459,18 @@ fn terms_and_amounts_are_checked() {
     let too_long = 181 * DAY_IN_LEDGERS;
     for period in [0, MIN_PERIOD - 1, too_long] {
         assert_eq!(
-            f.tanks.try_open(&f.dev, &target, &period, &MAX_REWARD),
+            f.tanks.try_open(&f.dev, &target, &period, &MAX_REWARD, &0),
             Err(Ok(Error::InvalidPeriod))
         );
     }
     assert_eq!(
-        f.tanks.try_open(&f.dev, &target, &PERIOD, &0),
+        f.tanks.try_open(&f.dev, &target, &PERIOD, &0, &0),
         Err(Ok(Error::InvalidAmount))
     );
     for unsupported in [f.xlm.address.clone(), f.stranger()] {
         assert_eq!(
-            f.tanks.try_open(&f.dev, &unsupported, &PERIOD, &MAX_REWARD),
+            f.tanks
+                .try_open(&f.dev, &unsupported, &PERIOD, &MAX_REWARD, &0),
             Err(Ok(Error::UnsupportedTarget))
         );
     }
@@ -487,10 +488,7 @@ fn terms_and_amounts_are_checked() {
         f.tanks.try_pay(&from, &tank, &-1),
         Err(Ok(Error::InvalidAmount))
     );
-    assert_eq!(
-        f.tanks.try_renew(&99, &from, &0),
-        Err(Ok(Error::NoTank))
-    );
+    assert_eq!(f.tanks.try_renew(&99, &from, &0), Err(Ok(Error::NoTank)));
 }
 
 #[test]
@@ -688,4 +686,29 @@ fn spent_funders_cannot_block_the_owners_savings() {
     f.upgrade();
     f.tanks.approve(&f.dev, &tank, &f.code_b);
     assert!(!f.tanks.status(&tank).paused);
+}
+
+#[test]
+fn a_new_tank_does_not_pay_for_time_the_target_already_has() {
+    let f = setup();
+    let now = f.env.ledger().sequence();
+    let live_until = now + 100 * DAY_IN_LEDGERS;
+    let tank = f
+        .tanks
+        .open(&f.dev, &f.target(), &PERIOD, &MAX_REWARD, &live_until);
+    f.funder(tank, 5 * XLM);
+    assert_eq!(f.tanks.tank(&tank).due_at, live_until - LEAD);
+    assert_eq!(
+        f.tanks.try_renew(&tank, &f.stranger(), &0),
+        Err(Ok(Error::NotDue))
+    );
+    f.advance(100 * DAY_IN_LEDGERS - LEAD);
+    assert!(f.tanks.renew(&tank, &f.stranger(), &0) > 0);
+
+    let impossible = f.env.ledger().sequence() + 181 * DAY_IN_LEDGERS;
+    assert_eq!(
+        f.tanks
+            .try_open(&f.dev, &f.target(), &PERIOD, &MAX_REWARD, &impossible),
+        Err(Ok(Error::InvalidPeriod))
+    );
 }

@@ -2,16 +2,42 @@
   "network": "testnet",
   "note": "Built on Windows, so CI cannot yet reproduce these hashes; redeploy from a Linux build before adding them to deployed.testnet.json.",
   "rentTank": {
-    "contractId": "CBGHMPFG5AZD4PFEKODAGUKEJNP336JDGNX3XQF2MKEK6SQNXVVU3PU4",
-    "wasmHash": "fa4bf61f140ccb9fefadc34aa0f6a2ec7b372680610aac66f6c017c12c80e39f"
+    "contractId": "CBYFNALAVVODT3HLTOTVQXW5SBSZ3GYPP5N747WXAF33XHGUO6LRNC3X",
+    "wasmHash": "fd555b054aeb2d1af2bf1f4e825c5357bb59b8a2ab7ac5bf00a5579bdc589ba4"
+  },
+  "tollGate": {
+    "contractId": "CBQ5JYDD6BOEGB33YSCD5XHUIKX7CGDSPXD3IEFP6IA5RIDNLDKXP5ZV",
+    "wasmHash": "d57d0ccaa2a359733ee0a57370f3192fd33edab4b4cf17d05aa757f27b246338"
+  },
+  "meteredDemo": {
+    "contractId": "CB6OWQZG6MUYGKAVPZ3FSK7KTD4RBIOEBXYKST3QXBEV5CNDLKZZDSIH",
+    "wasmHash": "c2a223d2bc03be3dc6fc126b095c8d9b665b07baf024ab5e112fa78231ce3378"
   },
   "proof": {
-    "registryRenewedByAStranger": "c383cae573ceb2e1a35d569f9863e2251880a49260ebb8b35a06fccd8dad9160",
-    "fixedFee": "0f1a4d7dd1c3cd6ee40e3f9f3a1edda7e6c11a934ffbffbf9fe5d21d87666b7d",
-    "contribution": "f8a59e11f03149c4f41d072252f0fc4a975b785f16b93d154d4c72320e2f6bc1",
-    "chargePerUse": "27f3fa5dcbc4d91aa985ada0ceca6c66ddbd53bc61f84551da17a926bd15e422",
-    "profitableRenewal": "83b7d81e9d7d862d98873295bf320cf12e77948fee1b9aed459bd4bda338c4e1",
-    "upgradeThatPausedTheTank": "a71b6360e376ed5a10c8c1e48d8ef44982d3163ecaafefd3e85e1617b1e53e7f",
-    "fundersApprovedTheNewCode": "a57c20fa3dc44508b59a65234140758921d56f854930f5e51fda1870905c9f17"
-  }
+    "registryTankOpened": "8100a8067055380655fa22bf2de9a93d53ff9cf519e53e9777cdc8036186db70",
+    "savingsAdded": "6ee9d9fe34051d9ad9f571ed4489dfc747c4ba4ea38beddb142daadca5f3f449",
+    "renewedByTheBotFromSavings": "4a519841c941f9f13d78a904ac4272ddc6b4205a1b4d6ed5deadfade990e79bb",
+    "tollPaidByAUser": "683c7f0c56328554d810174b77e807d78be8262aec8a8ee7fcfb7ef24b5260a0",
+    "sponsorPayment": "13d334288f6ef832433eb11f9b53b670f3ae865ef1858f5b93fc0fd05ba3075a"
+  },
+  "earlierVersions": [
+    {
+      "rentTank": "CA3FBO42S5AWSAW2ZTXQPLTI6PUL6BZT5CB5QLNNVVFB6B2W7LJAHXBK",
+      "proof": {
+        "tollOnAnUnchangedContract": "bfcee93c330b5cf7aa62a3d211ca9d35bc0aed62450c917a28b391c3c0782fc0",
+        "oneTimeAccountPayment": "eaf9c558cdc37fc02dcbe757ea33eef63144cc64d2b52964a851767cb91e7ef4",
+        "savingsWithdrawn": "400d6b4349e438811209a765e4426f65ecdb18077a45398962b342289b4cd749"
+      }
+    },
+    {
+      "rentTank": "CBGHMPFG5AZD4PFEKODAGUKEJNP336JDGNX3XQF2MKEK6SQNXVVU3PU4",
+      "proof": {
+        "registryRenewedByAStranger": "c383cae573ceb2e1a35d569f9863e2251880a49260ebb8b35a06fccd8dad9160",
+        "fixedFee": "0f1a4d7dd1c3cd6ee40e3f9f3a1edda7e6c11a934ffbffbf9fe5d21d87666b7d",
+        "contribution": "f8a59e11f03149c4f41d072252f0fc4a975b785f16b93d154d4c72320e2f6bc1",
+        "upgradeThatPausedTheTank": "a71b6360e376ed5a10c8c1e48d8ef44982d3163ecaafefd3e85e1617b1e53e7f",
+        "fundersApprovedTheNewCode": "a57c20fa3dc44508b59a65234140758921d56f854930f5e51fda1870905c9f17"
+      }
+    }
+  ]
 }

@@ -314,7 +314,8 @@ fn keep(env: &Env, key: &DataKey, period: u32) {
 fn save(env: &Env, id: u64, tank: &Tank) {
     let key = DataKey::Tank(id);
     env.storage().persistent().set(&key, tank);
-    keep(env, &key, tank.period);
+    let until_due = tank.due_at.saturating_sub(env.ledger().sequence());
+    keep(env, &key, tank.period.max(until_due));
 }
 
 /// The funder's current shares. Shares from a spent round are worth nothing.
@@ -450,15 +451,25 @@ impl RentTank {
     /// `period` is how many ledgers each renewal lasts, up to the network's
     /// maximum. A target can have several tanks, so opening one with bad terms
     /// does not stop anybody from opening another.
+    ///
+    /// `live_until` is the ledger the target expires at now, which sets when
+    /// the first renewal falls due. A contract cannot check it: too early and
+    /// the first renewal buys little time for its price, too late and the
+    /// target expires first. 0 makes the first renewal due at once.
     pub fn open(
         env: Env,
         owner: Address,
         target: Address,
         period: u32,
         max_reward: i128,
+        live_until: u32,
     ) -> Result<u64, Error> {
         owner.require_auth();
         check_terms(&env, period, max_reward)?;
+        let now = env.ledger().sequence();
+        if live_until > now.saturating_add(env.storage().max_ttl()) {
+            return Err(Error::InvalidPeriod);
+        }
         let code = code_of(&target)?;
 
         let id: u64 = env.storage().instance().get(&DataKey::NextId).unwrap();
@@ -475,8 +486,7 @@ impl RentTank {
             total_shares: 0,
             round: 0,
             code: code.clone(),
-            // A contract cannot read another entry's TTL, so assume it is due.
-            due_at: env.ledger().sequence(),
+            due_at: live_until.saturating_sub(lead(period)).max(now),
             renewals: 0,
             ballot: Ballot {
                 id: 0,
