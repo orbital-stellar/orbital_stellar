@@ -81,6 +81,8 @@ Two scripts run outside the site:
 
 - `scripts/rent-keeper.mjs` renews every tank that pays for its own renewal.
   Savings and tolls do nothing until somebody runs one.
+  `.github/workflows/rent-keeper.yml` runs it for the testnet tanks every six
+  hours.
 - `scripts/rent-receipts.mjs` sends a signed webhook for every payment and
   renewal of a tank.
 

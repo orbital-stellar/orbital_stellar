@@ -1,0 +1,45 @@
+name: Rent keeper
+
+# Renews the testnet rent tanks that pay for their own renewal. Anyone can run
+# the same script; this copy only makes sure somebody does.
+#
+# GitHub may start scheduled runs late, and turns them off after 60 days without
+# activity in the repository. Renewals are due days ahead, so late is fine.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only say what it would do
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Two runs would use the same account sequence number and fail each other.
+concurrency:
+  group: rent-keeper
+  cancel-in-progress: false
+
+jobs:
+  renew:
+    # Forks have no key to run it with.
+    if: github.repository == 'orbital-stellar/orbital_stellar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.0.10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter ./apps/web
+      - name: Renew what is due
+        run: node apps/web/scripts/rent-keeper.mjs ${{ inputs.dry-run && '--dry-run' || '' }}
+        env:
+          # A testnet account used only for this. It can spend nothing but its own XLM.
+          RENT_KEEPER_SECRET: ${{ secrets.RENT_KEEPER_SECRET }}

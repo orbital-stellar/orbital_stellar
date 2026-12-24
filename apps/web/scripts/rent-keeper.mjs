@@ -89,7 +89,11 @@ async function sweep() {
   const total = Number(scValToNative(count.result.retval));
   for (let id = 0; id < total; id++) {
     // One bad tank must not stop the others from being renewed.
-    await renew(id).catch((error) => console.error(`tank ${id}: ${error.message}`));
+    await renew(id).catch((error) => {
+      console.error(`tank ${id}: ${error.message}`);
+      // A scheduled run that could not check a tank should not look healthy.
+      process.exitCode = 1;
+    });
   }
 }
 
