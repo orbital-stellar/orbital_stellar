@@ -20,6 +20,14 @@
     "tollPaidByAUser": "683c7f0c56328554d810174b77e807d78be8262aec8a8ee7fcfb7ef24b5260a0",
     "sponsorPayment": "13d334288f6ef832433eb11f9b53b670f3ae865ef1858f5b93fc0fd05ba3075a"
   },
+  "upgradeAlarm": {
+    "note": "A second copy of the metered demo, upgraded twice while ContractMonitor watched it. Each upgrade was reported by a signed webhook.",
+    "contractId": "CAKLVKSPYSM3ODGEP6BRY6Q5ZVXIZSDLJFJQOUBP4VIE6FQBLRLBEHHT",
+    "proof": {
+      "compatibleUpgrade": "0fc74bca76306b6f0e5364a5ab976a7489c18fbaa44259e1590ac1734555d6a1",
+      "breakingUpgrade": "ef9e247654647ea48df791d1108ee69880db96d972a93d8d8344861cb9e19887"
+    }
+  },
   "earlierVersions": [
     {
       "rentTank": "CA3FBO42S5AWSAW2ZTXQPLTI6PUL6BZT5CB5QLNNVVFB6B2W7LJAHXBK",
