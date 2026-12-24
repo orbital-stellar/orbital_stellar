@@ -54,6 +54,7 @@ export const NAV_LINKS: NavLink[] = [
   { label: "SDKs", href: "/reference" },
   { label: "Demo", href: "/demo/contracts" },
   { label: "Registry", href: "/registry" },
+  { label: "Rent", href: "/rent" },
   { label: "Workers", href: "/workers" },
   { label: "Changelog", href: "/changelog" },
   { label: "GitHub", href: GITHUB_REPO, external: true },

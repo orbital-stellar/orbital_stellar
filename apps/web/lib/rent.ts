@@ -1,0 +1,535 @@
+import "server-only";
+
+import {
+  Account,
+  Address,
+  BASE_FEE,
+  Contract,
+  Keypair,
+  Operation,
+  SorobanDataBuilder,
+  StrKey,
+  Transaction,
+  TransactionBuilder,
+  nativeToScVal,
+  rpc,
+  scValToNative,
+  xdr,
+} from "@stellar/stellar-sdk";
+import {
+  ContractMonitor,
+  isContractAddress,
+  type ContractHealth,
+} from "@orbital-stellar/pulse-core";
+import { SOROBAN_RPC_URLS } from "@/lib/engine";
+import {
+  LEDGERS_PER_DAY,
+  MAX_LEDGERS,
+  NETWORK_PASSPHRASES,
+  RENT_CONTRACTS,
+  TANK_NETWORK,
+  type Receipt,
+  type ReceiptLine,
+  type RentAction,
+  type RentNetwork,
+} from "@/lib/rentShared";
+
+/** A problem worth showing to the person who caused it. */
+export class RentError extends Error {
+  constructor(
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message);
+  }
+}
+
+export type Tank = {
+  id: number;
+  owner: string;
+  target: string;
+  period: number;
+  maxReward: bigint;
+  /** Hash of the code the money may be spent on. */
+  code: string;
+  dueAt: number;
+  balance: bigint;
+  usage: bigint;
+  toll: bigint;
+  autopay: bigint;
+  totalShares: bigint;
+  renewals: number;
+};
+
+export type TankView = Tank & {
+  paused: boolean;
+  /** What renewing right now would pay. */
+  reward: bigint;
+  ownerSavings: bigint;
+};
+
+const servers = new Map<RentNetwork, rpc.Server>();
+
+function server(network: RentNetwork): rpc.Server {
+  let s = servers.get(network);
+  if (!s) servers.set(network, (s = new rpc.Server(SOROBAN_RPC_URLS[network])));
+  return s;
+}
+
+function tanksContract(): string {
+  const contracts = RENT_CONTRACTS[TANK_NETWORK];
+  if (!contracts) throw new RentError("Rent tanks are not available on this network yet.", 503);
+  return contracts.tanks;
+}
+
+/** `Error` in `contracts/rent/tank/src/lib.rs`, by number. */
+const CONTRACT_ERRORS: Record<number, string> = {
+  1: "There is no rent tank with that number.",
+  2: "The renewal period must be between 1 and 180 days.",
+  3: "That amount is not allowed.",
+  4: "Built-in asset contracts never expire, so this one does not need a tank.",
+  5: "This contract is not due for renewal yet.",
+  6: "The contract's code changed, so this tank is paused until the new code is approved.",
+  7: "Renewing pays less than you asked for.",
+  8: "The code has not changed, so there is nothing to approve.",
+  9: "The contract is running different code from what you reviewed.",
+  10: "Only people with money in this tank can do that.",
+  11: "You already approved this code.",
+  12: "The toll went up. Reload to see the new price.",
+  13: "Terms cannot change while other people have money in the tank.",
+  14: "That is more than your savings hold.",
+};
+
+/** Calls that move the caller's XLM in, and never fail with `NotAFunder`. */
+const PAYING_METHODS = new Set(["fund", "pay", "save"]);
+/** The XLM contract's `BalanceError`, which shares its number with `NotAFunder`. */
+const BALANCE_ERROR = 10;
+
+export function readableError(error: string, method: string): string {
+  const code = Number(/Error\(Contract, #(\d+)\)/.exec(error)?.[1]);
+  if (code === BALANCE_ERROR && PAYING_METHODS.has(method)) {
+    return "This account does not have enough XLM.";
+  }
+  return CONTRACT_ERRORS[code] ?? "The network rejected this. Check the amount and your balance.";
+}
+
+/** Throwaway source for reads: simulation never checks that it exists. */
+function reader(): Account {
+  return new Account(Keypair.random().publicKey(), "0");
+}
+
+async function view(method: string, ...args: xdr.ScVal[]): Promise<unknown> {
+  const tx = new TransactionBuilder(reader(), {
+    fee: BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASES[TANK_NETWORK],
+  })
+    .addOperation(new Contract(tanksContract()).call(method, ...args))
+    .setTimeout(60)
+    .build();
+  const result = await server(TANK_NETWORK).simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(result)) throw new RentError(readableError(result.error, method));
+  return result.result ? scValToNative(result.result.retval) : undefined;
+}
+
+const u64 = (value: number): xdr.ScVal => nativeToScVal(value, { type: "u64" });
+const u32 = (value: number): xdr.ScVal => nativeToScVal(value, { type: "u32" });
+const i128 = (value: bigint): xdr.ScVal => nativeToScVal(value, { type: "i128" });
+const address = (value: string): xdr.ScVal => Address.fromString(value).toScVal();
+
+function toTank(id: number, raw: Record<string, unknown>): Tank {
+  return {
+    id,
+    owner: raw.owner as string,
+    target: raw.target as string,
+    period: raw.period as number,
+    maxReward: raw.max_reward as bigint,
+    code: Buffer.from(raw.code as Uint8Array).toString("hex"),
+    dueAt: raw.due_at as number,
+    balance: raw.balance as bigint,
+    usage: raw.usage as bigint,
+    toll: raw.toll as bigint,
+    autopay: raw.autopay as bigint,
+    totalShares: raw.total_shares as bigint,
+    renewals: raw.renewals as number,
+  };
+}
+
+export async function getTank(id: number): Promise<TankView> {
+  const raw = (await view("tank", u64(id))) as Record<string, unknown>;
+  const tank = toTank(id, raw);
+  const [status, savings] = await Promise.all([
+    view("status", u64(id)) as Promise<{ paused: boolean; reward: bigint }>,
+    view("savings", address(tank.owner)) as Promise<bigint>,
+  ]);
+  return { ...tank, paused: status.paused, reward: status.reward, ownerSavings: savings };
+}
+
+const MAX_KEYS = 200;
+/** Newest tanks searched. An index replaces this once there are more. */
+const MAX_TANKS_SEARCHED = 1_000;
+
+/** Every tank, newest first, read straight from storage in a few requests. */
+export async function listTanks(): Promise<Tank[]> {
+  const count = Number(await view("count"));
+  const ids: number[] = [];
+  for (let id = count - 1; id >= Math.max(0, count - MAX_TANKS_SEARCHED); id--) ids.push(id);
+  const contract = address(tanksContract());
+  const pages: number[][] = [];
+  for (let i = 0; i < ids.length; i += MAX_KEYS) pages.push(ids.slice(i, i + MAX_KEYS));
+  const found = await Promise.all(
+    pages.map((page) =>
+      server(TANK_NETWORK).getLedgerEntries(
+        ...page.map((id) =>
+          xdr.LedgerKey.contractData(
+            new xdr.LedgerKeyContractData({
+              contract: Address.fromScVal(contract).toScAddress(),
+              key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Tank"), u64(id)]),
+              durability: xdr.ContractDataDurability.persistent(),
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  return found
+    .flatMap((r) => r.entries)
+    .map((entry) => {
+      const data = entry.val.contractData();
+      const id = Number((scValToNative(data.key()) as [string, bigint])[1]);
+      return toTank(id, scValToNative(data.val()) as Record<string, unknown>);
+    })
+    .sort((a, b) => b.id - a.id);
+}
+
+/** A single reading, or `null` if there is no such contract. */
+export async function getHealth(
+  network: RentNetwork,
+  contractId: string,
+): Promise<ContractHealth | null> {
+  if (!isContractAddress(contractId)) {
+    throw new RentError("That is not a contract ID. They start with C and are 56 characters long.");
+  }
+  const monitor = new ContractMonitor({ rpcUrl: SOROBAN_RPC_URLS[network] });
+  monitor.watch(contractId);
+  try {
+    await monitor.poll();
+  } catch {
+    throw new RentError(`Could not read ${network} right now. Try again shortly.`, 502);
+  }
+  const health = monitor.health(contractId) ?? null;
+  monitor.stop();
+  return health;
+}
+
+/**
+ * What keeping a contract live for `days` costs at today's network prices, in
+ * stroops. `null` when it cannot be priced: the contract has already expired,
+ * or it is paid up nearly as far ahead as the network allows.
+ */
+export async function quote(
+  network: RentNetwork,
+  health: ContractHealth,
+  days: number,
+): Promise<bigint | null> {
+  if (health.status === "expired") return null;
+  const keys = [new Contract(health.contractId).getFootprint()];
+  if (health.wasmHash) {
+    keys.push(
+      xdr.LedgerKey.contractCode(
+        new xdr.LedgerKeyContractCode({ hash: Buffer.from(health.wasmHash, "hex") }),
+      ),
+    );
+  }
+  const entries = [health.instance, health.code];
+  const costs = await Promise.all(
+    keys.map(async (key, i) => {
+      const left = entries[i]!.ledgersRemaining;
+      const extendTo = Math.min(left + days * LEDGERS_PER_DAY, MAX_LEDGERS);
+      const added = extendTo - left;
+      if (added < LEDGERS_PER_DAY) return null;
+      const tx = new TransactionBuilder(reader(), {
+        fee: BASE_FEE,
+        networkPassphrase: NETWORK_PASSPHRASES[network],
+      })
+        .addOperation(Operation.extendFootprintTtl({ extendTo }))
+        .setSorobanData(new SorobanDataBuilder().setReadOnly([key]).build())
+        .setTimeout(60)
+        .build();
+      const result = await server(network).simulateTransaction(tx);
+      if (rpc.Api.isSimulationError(result)) return null;
+      // Rent grows in step with time, so scale up if the network's limit cut it short.
+      return (BigInt(result.minResourceFee) * BigInt(days * LEDGERS_PER_DAY)) / BigInt(added);
+    }),
+  );
+  return costs.some((c) => c === null) ? null : costs.reduce<bigint>((sum, c) => sum + c!, 0n);
+}
+
+function parseTankId(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new RentError("There is no rent tank with that number.");
+  }
+  return value;
+}
+
+function parseStroops(value: unknown, allowZero = false): bigint {
+  if (typeof value !== "string" || !/^\d{1,19}$/.test(value)) {
+    throw new RentError("Enter an amount in XLM.");
+  }
+  const amount = BigInt(value);
+  if (amount === 0n && !allowZero) throw new RentError("Enter an amount above zero.");
+  return amount;
+}
+
+function parsePeriod(days: unknown): number {
+  if (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > 180) {
+    throw new RentError("The renewal period must be between 1 and 180 days.");
+  }
+  return Math.min(days * LEDGERS_PER_DAY, MAX_LEDGERS);
+}
+
+/** The ledger a contract stops working at, so a new tank starts paying just before. */
+async function expiryOf(contractId: string): Promise<number> {
+  const health = await getHealth(TANK_NETWORK, contractId);
+  if (!health) throw new RentError(`There is no contract with this ID on ${TANK_NETWORK}.`, 404);
+  const entries = [health.instance, health.code, health.reference].filter((e) => e !== undefined);
+  return Math.max(0, Math.min(...entries.map((e) => e.liveUntilLedger)));
+}
+
+/** The contract call for an action taken by `source`. */
+export async function toCall(
+  source: string,
+  a: RentAction,
+): Promise<{ method: string; args: xdr.ScVal[] }> {
+  const from = address(source);
+  switch (a.action) {
+    case "open": {
+      if (!isContractAddress(a.target)) throw new RentError("That is not a contract ID.");
+      const terms = [u32(parsePeriod(a.periodDays)), i128(parseStroops(a.maxReward))];
+      const liveUntil = u32(await expiryOf(a.target));
+      return { method: "open", args: [from, address(a.target), ...terms, liveUntil] };
+    }
+    case "set_terms":
+      return {
+        method: "set_terms",
+        args: [
+          u64(parseTankId(a.tank)),
+          u32(parsePeriod(a.periodDays)),
+          i128(parseStroops(a.maxReward)),
+        ],
+      };
+    case "set_toll":
+      return {
+        method: "set_toll",
+        args: [u64(parseTankId(a.tank)), i128(parseStroops(a.toll, true))],
+      };
+    case "set_autopay":
+      return {
+        method: "set_autopay",
+        args: [u64(parseTankId(a.tank)), i128(parseStroops(a.limit, true))],
+      };
+    case "save":
+    case "withdraw":
+      return { method: a.action, args: [from, i128(parseStroops(a.amount))] };
+    case "fund":
+    case "pay":
+      return {
+        method: a.action,
+        args: [from, u64(parseTankId(a.tank)), i128(parseStroops(a.amount))],
+      };
+    case "refund":
+      return { method: "refund", args: [from, u64(parseTankId(a.tank))] };
+    case "renew":
+      return { method: "renew", args: [u64(parseTankId(a.tank)), from, i128(0n)] };
+    case "approve": {
+      if (typeof a.code !== "string" || !/^[0-9a-f]{64}$/.test(a.code)) {
+        throw new RentError("That is not a code hash.");
+      }
+      const code = xdr.ScVal.scvBytes(Buffer.from(a.code, "hex"));
+      return { method: "approve", args: [from, u64(parseTankId(a.tank)), code] };
+    }
+    default:
+      throw new RentError("Unknown action.");
+  }
+}
+
+/** An unsigned transaction, ready for the person's own wallet. */
+export async function prepare(source: string, action: RentAction): Promise<string> {
+  if (!StrKey.isValidEd25519PublicKey(source))
+    throw new RentError("That is not a Stellar account.");
+  const { method, args } = await toCall(source, action);
+  let account: Account;
+  try {
+    account = await server(TANK_NETWORK).getAccount(source);
+  } catch {
+    throw new RentError(`This account has no XLM on ${TANK_NETWORK} yet.`);
+  }
+  const tx = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASES[TANK_NETWORK],
+  })
+    .addOperation(new Contract(tanksContract()).call(method, ...args))
+    .setTimeout(300)
+    .build();
+  const simulated = await server(TANK_NETWORK).simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(simulated))
+    throw new RentError(readableError(simulated.error, method));
+  return rpc.assembleTransaction(tx, simulated).build().toXDR();
+}
+
+/** Only relays calls to the rent contract, so this is not an open relay. */
+function assertRentCall(tx: Transaction): void {
+  const [op, ...others] = tx.operations;
+  if (op?.type === "invokeHostFunction" && others.length === 0) {
+    const fn = op.func;
+    if (
+      fn.switch().value === xdr.HostFunctionType.hostFunctionTypeInvokeContract().value &&
+      Address.fromScAddress(fn.invokeContract().contractAddress()).toString() === tanksContract()
+    ) {
+      return;
+    }
+  }
+  throw new RentError("Only rent transactions can be sent here.");
+}
+
+const CONFIRM_ATTEMPTS = 20;
+const CONFIRM_INTERVAL_MS = 1_000;
+
+export async function submit(signedXdr: string): Promise<{ hash: string; result: string | null }> {
+  let tx: Transaction;
+  try {
+    tx = new Transaction(signedXdr, NETWORK_PASSPHRASES[TANK_NETWORK]);
+  } catch {
+    throw new RentError("That transaction could not be read.");
+  }
+  assertRentCall(tx);
+  const rpcServer = server(TANK_NETWORK);
+  const sent = await rpcServer.sendTransaction(tx);
+  if (sent.status === "ERROR") throw new RentError("The network rejected this transaction.");
+  if (sent.status === "TRY_AGAIN_LATER") {
+    throw new RentError("The network is busy. Nothing was sent; try again.", 503);
+  }
+  for (let i = 0; i < CONFIRM_ATTEMPTS; i++) {
+    const found = await rpcServer.getTransaction(sent.hash);
+    if (found.status === "SUCCESS") {
+      const value = found.returnValue ? scValToNative(found.returnValue) : null;
+      return { hash: sent.hash, result: value === null ? null : String(value) };
+    }
+    if (found.status === "FAILED") throw new RentError("The transaction failed. Nothing was paid.");
+    await new Promise((resolve) => setTimeout(resolve, CONFIRM_INTERVAL_MS));
+  }
+  // Unknown, not failed: a retry could pay twice.
+  throw new RentError(
+    `Still waiting for the network. Check transaction ${sent.hash} before trying again.`,
+    504,
+  );
+}
+
+/** One rent event as a receipt line, or `null` for other events. */
+export function toReceiptLine(topics: xdr.ScVal[], value: xdr.ScVal): ReceiptLine | null {
+  const [name, first, second] = topics.map((t) => scValToNative(t) as unknown);
+  const data = scValToNative(value) as Record<string, string | bigint | number>;
+  const tank = typeof first === "bigint" ? Number(first) : undefined;
+  switch (name) {
+    case "renewed":
+      return {
+        kind: "renewed",
+        tank,
+        target: second as string,
+        account: data.keeper as string,
+        amount: String(data.reward),
+        sources: {
+          usage: String(data.from_usage),
+          funders: String(data.from_funders),
+          savings: String(data.from_savings),
+        },
+        renewedAt: Number(data.renewed_at),
+        liveUntil: Number(data.live_until),
+      };
+    case "funded":
+    case "paid":
+    case "refunded":
+      return { kind: name, tank, account: second as string, amount: String(data.amount) };
+    case "saved":
+    case "withdrawn":
+      return { kind: name, account: first as string, amount: String(data.amount) };
+    case "opened":
+      return { kind: "opened", tank, target: second as string, account: data.owner as string };
+    case "code_approved":
+      return { kind: "code_approved", tank, target: second as string };
+    default:
+      return null;
+  }
+}
+
+/** The receipt for a transaction, or `null` if the network no longer has it. */
+export async function getReceipt(hash: string): Promise<Receipt | null> {
+  if (!/^[0-9a-f]{64}$/.test(hash)) return null;
+  const found = await server(TANK_NETWORK).getTransaction(hash);
+  if (found.status !== "SUCCESS") return null;
+  const lines: ReceiptLine[] = [];
+  for (const event of found.events.contractEventsXdr.flat()) {
+    const id = event.contractId();
+    if (!id || StrKey.encodeContract(id as unknown as Buffer) !== tanksContract()) continue;
+    const body = event.body().v0();
+    const line = toReceiptLine(body.topics(), body.data());
+    if (line) lines.push(line);
+  }
+  if (lines.length === 0) return null;
+  // Payment events carry the tank, not the contract it is for.
+  for (const line of lines) {
+    if (!line.target && line.tank !== undefined) line.target = (await getTank(line.tank)).target;
+  }
+  return {
+    hash,
+    network: TANK_NETWORK,
+    ledger: found.ledger,
+    paidAt: new Date(Number(found.createdAt) * 1000).toISOString(),
+    lines,
+  };
+}
+
+export type TankEvent = ReceiptLine & { hash: string; at: string };
+
+const EVENT_WINDOW = 10_000;
+const EVENT_WINDOWS = 12;
+
+/** A tank's payments and renewals over about the last week, newest first. */
+export async function getTankEvents(tank: number): Promise<TankEvent[]> {
+  const rpcServer = server(TANK_NETWORK);
+  const { sequence: latest } = await rpcServer.getLatestLedger();
+  const id = u64(tank).toXDR("base64");
+  const windows = Array.from({ length: EVENT_WINDOWS }, (_, i) => latest - (i + 1) * EVENT_WINDOW);
+  const pages = await Promise.allSettled(
+    windows.map((startLedger) =>
+      rpcServer.getEvents({
+        startLedger,
+        endLedger: startLedger + EVENT_WINDOW,
+        filters: [{ type: "contract", contractIds: [tanksContract()], topics: [["*", id, "**"]] }],
+        limit: 100,
+      }),
+    ),
+  );
+  // Older windows fall outside what the node keeps; the newest must be readable.
+  if (pages[0]!.status === "rejected") {
+    throw new RentError("Could not read recent payments. Try again shortly.", 502);
+  }
+  return pages
+    .flatMap((p) => (p.status === "fulfilled" ? p.value.events : []))
+    .flatMap((e) => {
+      const line = toReceiptLine(e.topic, e.value);
+      return line ? [{ ...line, hash: e.txHash, at: e.ledgerClosedAt }] : [];
+    })
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** Stroops an account holds, or 0 if it does not exist yet. */
+export async function getBalance(account: string): Promise<bigint> {
+  if (!StrKey.isValidEd25519PublicKey(account)) {
+    throw new RentError("That is not a Stellar account.");
+  }
+  const key = xdr.LedgerKey.account(
+    new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(account).xdrAccountId() }),
+  );
+  const { entries } = await server(TANK_NETWORK).getLedgerEntries(key);
+  return entries[0] ? BigInt(entries[0].val.account().balance().toString()) : 0n;
+}

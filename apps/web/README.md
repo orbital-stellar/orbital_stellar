@@ -36,6 +36,8 @@ the public testnet registry with the defaults below.
 | `ORBITAL_REGISTRY_TESTNET_CONTRACT_ID` | no | contract ID | `CDJGK3KJMLQK6EVGOMIOQT35IFT2BTDVWC4ICEAXR7WBFTDGOP7FGXCV` | Registry contract for the spec route and `@orbital-stellar/abi-registry`'s default client. Read as `process.env[name]`, not `process.env.NAME`. |
 | `ORBITAL_REGISTRY_PUBLISHER_ADDRESS` | no | Stellar account | `GBBHYIMKT43UAFUG2F4QHSJK25Q2AZSA3RRB6JSHUABDAXMQARGJZYHG` | Publisher whose registry entries are trusted, for the same two readers. |
 | `ORBITAL_HOSTED_REGISTRY_BASE_URL` | no | URL | empty, hosted lookup skipped | Read by `@orbital-stellar/abi-registry`'s default client. When set, it tries the hosted registry before the chain. |
+| `MOONPAY_PUBLISHABLE_KEY` | for paying rent by card | `pk_test_...` while tanks are on testnet, `pk_live_...` on mainnet | none, the card button is hidden | MoonPay key in the checkout link (`lib/rentCard.ts`). A key for the wrong network counts as unset. |
+| `MOONPAY_SECRET_KEY` | for paying rent by card | matching `sk_test_...` or `sk_live_...` | none, the card button is hidden | **Secret.** Signs the checkout link. |
 | `GITHUB_TOKEN` | no | token | none, no-op reporter | **Secret.** With `GITHUB_REPO`, lets the spec verification job open issues for failed checks (`lib/registry.ts`, `getIssueReporter()`). |
 | `GITHUB_REPO` | no | `owner/name` | none, no-op reporter | Repository those issues are opened in. Needs `GITHUB_TOKEN`. |
 
@@ -60,6 +62,27 @@ made the demo report itself unconfigured with nothing logged (#1030). In product
 | `ok` | Contract ID and secret both resolved. |
 | `unconfigured` | Nothing is set — the feature is deliberately off in this environment. |
 | `unreadable` | A deployment manifest exists but could not be read or parsed. |
+
+## Rent
+
+`/rent` checks any contract's remaining time and price, and manages rent tanks
+(`contracts/rent`). The browser only signs: `/api/rent/prepare` builds each
+transaction and `/api/rent/submit` relays it, refusing anything but calls to the
+rent contract.
+
+Card providers cannot pay a contract, so `/rent/<tank>/pay` makes a one-time
+account in the sponsor's browser. MoonPay delivers XLM to it and the page
+forwards the money to the tank. This server never has the key, so if the sponsor
+clears their browser data before the money arrives, it is lost.
+
+Two scripts run outside the site:
+
+- `scripts/rent-keeper.mjs` renews every tank that pays for its own renewal.
+  Savings and tolls do nothing until somebody runs one.
+- `scripts/rent-receipts.mjs` sends a signed webhook for every payment and
+  renewal of a tank.
+
+Receipt pages read the network's own record, which it keeps for about seven days.
 
 ## Client identification
 

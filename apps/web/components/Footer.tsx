@@ -46,13 +46,13 @@ function FooterLink({ label, href, external }: NavLink) {
 
 export default function Footer() {
   return (
-    <footer style={{ borderTop: "1px solid var(--border)", padding: "80px 52px 0" }}>
+    <footer style={{ borderTop: "1px solid var(--border)", padding: "80px clamp(20px, 5vw, 52px) 0" }}>
       <div>
         {/* 4-column grid */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(4, 1fr)",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(210px, 100%), 1fr))",
             gap: "48px",
             paddingBottom: "64px",
           }}
