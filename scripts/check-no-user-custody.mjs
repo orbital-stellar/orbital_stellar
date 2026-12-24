@@ -45,6 +45,7 @@ const COVERED = [
   "contracts/vault",
   "contracts/payroll",
   "contracts/registry",
+  "contracts/rent",
   "scripts",
 ];
 

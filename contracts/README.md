@@ -33,6 +33,32 @@ only globs `packages/*` and `apps/*`); it has its own toolchain and CI job.
   introspection path (`discoverContract` -> `parseContractSpec`) rather than
   needing a hand-maintained copy. A bundled well-known entry, which needs the
   deployed contract id, is added alongside the deployment.
+- **`rent/tank`** (`orbital-rent-tank`) - prepaid rent for other people's
+  contracts. A tank holds XLM for one target. Anyone may call `renew()`: it
+  extends the target's ledger entries and repays the caller from the tank in the
+  same transaction, so no key can spend a tank and no particular keeper has to
+  stay online.
+
+  | Way to pay | Call | Refundable |
+  | --- | --- | --- |
+  | Fixed fee for N renewals | `prepay` | Whatever is unspent |
+  | Contribution of any size, by anyone | `fund` | The funder's share of what is unspent |
+  | Charge per use, added by the target | `pay` | No |
+
+  The repayment is an auction: it starts at a fifth of the tank's maximum when
+  the target becomes due and climbs to the maximum, because a contract cannot see
+  what a renewal really cost. A tank also pins the code it was funded for. If the
+  target is upgraded, directly or through a CAP-85 shared reference, renewals
+  stop until funders holding more than half the shares approve the new code.
+
+  `rent/` is its own workspace on a newer SDK. Build it with
+  `stellar contract build` (stellar-cli 30 or newer) from `contracts/rent`.
+
+  Known limits: a tank cannot read the target's real expiry, so its first renewal
+  may come before it is needed; only the instance and code are extended, not the
+  target's own data entries; and it has not been audited.
+- **`rent/metered-demo`** (`orbital-metered-demo`) - a counter that charges each
+  caller a little rent through the tank's `pay`.
 - **`vault`** (`orbital-vault`) - **placeholder only, not a working contract.**
   Empty crate (`src/lib.rs` is a doc comment, no `#[contract]`) that exists so
   `tests/property.rs` and `tests/fuzz.rs` - `#[ignore]`d specifications of the

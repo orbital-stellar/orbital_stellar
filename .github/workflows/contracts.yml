@@ -65,6 +65,10 @@ jobs:
       - name: Build contract WASM (pinned toolchain, paths remapped)
         run: ./contracts/build-wasm.sh
 
+      - name: cargo test (rent workspace)
+        working-directory: contracts/rent
+        run: cargo test --locked
+
   verify-provenance:
     needs: test
     runs-on: ubuntu-latest

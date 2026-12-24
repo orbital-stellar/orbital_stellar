@@ -1,0 +1,20 @@
+# Separate from the parent workspace on purpose. These contracts need
+# soroban-sdk 30 (CAP-85 shared code references), which must be built with
+# `stellar contract build`. Sharing a lockfile would also change the recorded
+# hashes of the contracts already deployed from the parent.
+[workspace]
+resolver = "2"
+members = ["tank", "metered-demo"]
+
+[workspace.dependencies]
+soroban-sdk = "30.1.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
