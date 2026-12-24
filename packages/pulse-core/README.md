@@ -64,6 +64,38 @@ Once a watcher has been stopped, it will not accept new listeners. Calling `watc
 
 Stops and removes the watcher for the given address.
 
+### `new ContractMonitor(config)`
+
+Watches deployed contracts for the two changes the event stream does not reliably show: their code being upgraded, and their ledger entries expiring.
+
+```ts
+import { ContractMonitor } from "@orbital-stellar/pulse-core";
+import { WebhookDelivery } from "@orbital-stellar/pulse-webhooks";
+
+const monitor = new ContractMonitor({ rpcUrl: "https://mainnet.sorobanrpc.com" });
+
+monitor.watch("CBQD...").on("contract.upgraded", (event) => {
+  if (event.impact === "breaking") console.error(event.changes[0]?.detail);
+});
+
+// `monitor.all` carries every watched contract's events, signed and retried as usual.
+new WebhookDelivery(monitor.all, { url: "https://example.com/hooks", secret });
+monitor.start();
+```
+
+| Event | When |
+|---|---|
+| `contract.upgraded` | The running code changed. `impact` is `compatible`, `review`, `breaking` or `unknown`; `changes` says why |
+| `contract.expiring` | An entry has less than `expiringWithinLedgers` left (about seven days by default) |
+| `contract.expired` | An entry is no longer live |
+| `contract.renewed` | An entry is healthy again after either |
+
+- Contracts running CAP-85 shared code are followed through the reference. When its owner updates it, every watched contract using it is reported, with `externalRef` set so they can be grouped.
+- The monitor polls (`pollIntervalMs`, 30 seconds by default), so `ledger` is when a change was observed. Two upgrades inside one interval are reported as one.
+- The first poll sets the baseline and baselines are in memory: an upgrade that happens while the process is down is not reported.
+- `compatible` describes the interface only, not what the new code does.
+- `monitor.health(contractId)` returns the latest snapshot.
+
 ### Network passphrases and asset format
 
 `pulse-core` exports `NETWORK_PASSPHRASES` as the source of truth for the supported Stellar network passphrases:

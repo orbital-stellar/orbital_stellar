@@ -54,6 +54,10 @@ export function assertExhaustive(event: NormalizedEvent): string {
     case "fee.incurred":
     case "contract.invoked":
     case "contract.emitted":
+    case "contract.upgraded":
+    case "contract.expiring":
+    case "contract.expired":
+    case "contract.renewed":
     case "anchor.transaction_status_changed":
     case "anchor.deposit.initiated":
     case "anchor.deposit.pending":
@@ -132,6 +136,10 @@ export function assertExhaustiveNoDefault(event: NormalizedEvent): string {
     case "fee.incurred":
     case "contract.invoked":
     case "contract.emitted":
+    case "contract.upgraded":
+    case "contract.expiring":
+    case "contract.expired":
+    case "contract.renewed":
     case "anchor.transaction_status_changed":
     case "anchor.deposit.initiated":
     case "anchor.deposit.pending":

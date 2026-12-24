@@ -21,6 +21,8 @@ import type {
   FeeIncurredEvent,
   ContractInvokedEvent,
   ContractEmittedEvent,
+  ContractUpgradedEvent,
+  ContractExpiryEvent,
 } from "./index.js";
 
 type WatcherEvent =
@@ -55,6 +57,10 @@ export type WatcherEventMap = {
   "lp.withdrawn": LiquidityPoolWithdrawEvent & { readonly timestampDate: Date };
   "contract.invoked": ContractInvokedEvent & { readonly timestampDate: Date };
   "contract.emitted": ContractEmittedEvent & { readonly timestampDate: Date };
+  "contract.upgraded": ContractUpgradedEvent & { readonly timestampDate: Date };
+  "contract.expiring": ContractExpiryEvent & { readonly timestampDate: Date };
+  "contract.expired": ContractExpiryEvent & { readonly timestampDate: Date };
+  "contract.renewed": ContractExpiryEvent & { readonly timestampDate: Date };
   "engine.reconnecting": WatcherNotification;
   "engine.reconnected": WatcherNotification;
   "engine.rate_limited": WatcherNotification;

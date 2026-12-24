@@ -255,6 +255,46 @@ const classicTaxonomy = [
     source: "soroban-rpc",
   },
   {
+    id: "contract.upgraded",
+    name: "Contract Upgraded",
+    type: "soroban",
+    category: "soroban",
+    eventType: "contract.upgraded",
+    description:
+      "A watched contract started running different code, directly or through a CAP-85 shared code reference; carries an interface compatibility verdict.",
+    source: "soroban-rpc",
+  },
+  {
+    id: "contract.expiring",
+    name: "Contract Expiring",
+    type: "soroban",
+    category: "soroban",
+    eventType: "contract.expiring",
+    description:
+      "A ledger entry a watched contract depends on is close to the end of its time to live.",
+    source: "soroban-rpc",
+  },
+  {
+    id: "contract.expired",
+    name: "Contract Expired",
+    type: "soroban",
+    category: "soroban",
+    eventType: "contract.expired",
+    description:
+      "A ledger entry a watched contract depends on is no longer live.",
+    source: "soroban-rpc",
+  },
+  {
+    id: "contract.renewed",
+    name: "Contract Renewed",
+    type: "soroban",
+    category: "soroban",
+    eventType: "contract.renewed",
+    description:
+      "A ledger entry a watched contract depends on was extended or restored after expiring.",
+    source: "soroban-rpc",
+  },
+  {
     id: "anchor.transaction_status_changed",
     name: "Anchor Transaction Status Changed",
     type: "anchor",

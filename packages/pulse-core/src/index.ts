@@ -59,6 +59,14 @@ export type { HistoricalSource } from "./HistoricalSource.js";
 
 export { validateContractFilters } from "./contractFilters.js";
 export { Watcher } from "./Watcher.js";
+export { ContractMonitor } from "./ContractMonitor.js";
+export type {
+  ContractEntryHealth,
+  ContractHealth,
+  ContractHealthStatus,
+  ContractMonitorConfig,
+  ContractMonitorServer,
+} from "./ContractMonitor.js";
 export { toStellarAmount, toBigInt } from "./amount.js";
 export type { StellarAmount } from "./amount.js";
 export type { AccountAddress, MuxedAddress, ContractAddress } from "./address.js";
@@ -122,7 +130,12 @@ export * from "./claimPredicate.js";
 export * from "./raw-horizon.js";
 export * from "./raw-soroban.js";
 import type { RawSorobanEvent } from "./raw-soroban.js";
-import type { TaxonomyEntry, TaxonomyResolution } from "@orbital-stellar/abi-registry";
+import type {
+  SpecChange,
+  SpecImpact,
+  TaxonomyEntry,
+  TaxonomyResolution,
+} from "@orbital-stellar/abi-registry";
 
 import {
   RawHorizonPayment,
@@ -798,6 +811,7 @@ export type NormalizedEvent = (
   | AssetClawbackEvent
   | FeeIncurredEvent
   | ContractEvent
+  | ContractLifecycleEvent
   | AnchorTransactionEvent
   | AnchorFlowEvent
 ) & {
@@ -1162,6 +1176,80 @@ export type ContractEmittedEvent = {
 
 /** Discriminated union of every normalized Soroban contract event. */
 export type ContractEvent = ContractInvokedEvent | ContractEmittedEvent;
+
+// ---------------------------------------------------------------------------
+// Contract lifecycle events (ContractMonitor)
+// ---------------------------------------------------------------------------
+
+/** The CAP-85 shared code reference a contract runs, when it runs one. */
+export type ExternalCodeRef = {
+  /** Contract that owns the reference and can upgrade everyone using it. */
+  owner: string;
+  /** Name of the reference within the owner, decoded as UTF-8. */
+  tag: string;
+};
+
+/**
+ * How an upgrade affects existing integrations. `unknown` means the interfaces
+ * could not be compared (no embedded spec, or the old code is gone).
+ * `compatible` describes the interface only, not what the new code does.
+ */
+export type UpgradeImpact = SpecImpact | "unknown";
+
+/**
+ * A watched contract started running different code. Emitted by
+ * `ContractMonitor` for direct upgrades and for CAP-85 shared references,
+ * where updating the reference emits no event for the contracts using it.
+ */
+export type ContractUpgradedEvent = {
+  type: "contract.upgraded";
+  contractId: ContractAddress;
+  /** Hex hash of the code the contract ran before. */
+  previousWasmHash: string;
+  /** Hex hash of the code it runs now. */
+  wasmHash: string;
+  impact: UpgradeImpact;
+  /** Interface changes, most severe first. Empty when `impact` is `unknown`. */
+  changes: ReadonlyArray<SpecChange>;
+  /** Set when the contract runs shared code, so a fleet can be grouped. */
+  externalRef?: ExternalCodeRef;
+  /** Ledger at which the monitor observed the change, not when it happened. */
+  ledger: number;
+  timestamp: string;
+  /** Lazy, cached `Date` derived from `event.timestamp`. Non-enumerable; does not appear in JSON.stringify output. */
+  readonly timestampDate: Date;
+  raw: { source: "ledger_entries" };
+};
+
+/**
+ * Which ledger entry a contract's life depends on: its instance, its code, or
+ * the CAP-85 `reference` naming that code, which the reference's owner holds.
+ */
+export type ContractEntryKind = "instance" | "code" | "reference";
+
+/**
+ * An entry a watched contract depends on is close to expiry
+ * (`contract.expiring`), has expired (`contract.expired`), or was brought back
+ * to a healthy lifetime after either (`contract.renewed`).
+ */
+export type ContractExpiryEvent = {
+  type: "contract.expiring" | "contract.expired" | "contract.renewed";
+  contractId: ContractAddress;
+  entry: ContractEntryKind;
+  /** Last ledger the entry is live for; 0 once the network no longer holds it live. */
+  liveUntilLedger: number;
+  /** Ledgers left before expiry; 0 when expired. */
+  ledgersRemaining: number;
+  /** Ledger at which the monitor observed this. */
+  ledger: number;
+  timestamp: string;
+  /** Lazy, cached `Date` derived from `event.timestamp`. Non-enumerable; does not appear in JSON.stringify output. */
+  readonly timestampDate: Date;
+  raw: { source: "ledger_entries" };
+};
+
+/** Discriminated union of every event `ContractMonitor` emits. */
+export type ContractLifecycleEvent = ContractUpgradedEvent | ContractExpiryEvent;
 
 /**
  * Tells a contract subscriber that a `contract.emitted` event could not be

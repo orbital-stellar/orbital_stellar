@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-08-10T00:48:39.648Z",
-  "recordCount": 46,
+  "generatedAt": "2026-12-24T14:07:24.907Z",
+  "recordCount": 50,
   "records": [
     {
       "id": "payment.received",
@@ -226,6 +226,42 @@
       "category": "soroban",
       "eventType": "contract.emitted",
       "description": "Soroban smart contract topic-based event emission.",
+      "source": "soroban-rpc"
+    },
+    {
+      "id": "contract.upgraded",
+      "name": "Contract Upgraded",
+      "type": "soroban",
+      "category": "soroban",
+      "eventType": "contract.upgraded",
+      "description": "A watched contract started running different code, directly or through a CAP-85 shared code reference; carries an interface compatibility verdict.",
+      "source": "soroban-rpc"
+    },
+    {
+      "id": "contract.expiring",
+      "name": "Contract Expiring",
+      "type": "soroban",
+      "category": "soroban",
+      "eventType": "contract.expiring",
+      "description": "A ledger entry a watched contract depends on is close to the end of its time to live.",
+      "source": "soroban-rpc"
+    },
+    {
+      "id": "contract.expired",
+      "name": "Contract Expired",
+      "type": "soroban",
+      "category": "soroban",
+      "eventType": "contract.expired",
+      "description": "A ledger entry a watched contract depends on is no longer live.",
+      "source": "soroban-rpc"
+    },
+    {
+      "id": "contract.renewed",
+      "name": "Contract Renewed",
+      "type": "soroban",
+      "category": "soroban",
+      "eventType": "contract.renewed",
+      "description": "A ledger entry a watched contract depends on was extended or restored after expiring.",
       "source": "soroban-rpc"
     },
     {
