@@ -249,8 +249,11 @@ describe("useStellarEventSuspense", () => {
       address: "GCOMMITTED",
     });
 
-    act(() => MockEventSource.instances[0]?.emit(makeEvent("payment.received")));
-    await vi.waitFor(() => expect(screen.getByTestId("event")).toBeTruthy());
+    // An async act also runs the effect that claims the connection. Waiting for
+    // the text alone can return before that effect, and the jump below then
+    // looks like an abandoned render.
+    await act(async () => MockEventSource.instances[0]?.emit(makeEvent("payment.received")));
+    expect(screen.getByTestId("event")).toBeTruthy();
 
     act(() => {
       vi.advanceTimersByTime(60_000);
