@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { ContractEmittedEvent } from "@orbital-stellar/pulse-core";
-import { acquireEventConnection } from "./connectionPool.js";
+import { acquireContractEventConnection } from "./connectionPool.js";
 
 /**
  * Options for {@link useContractState}.
@@ -12,7 +12,7 @@ export type ContractStateOptions = {
   autoRefreshOn?: {
     /** Base URL of the pulse-notify server */
     serverUrl: string;
-    /** Contract address to subscribe to (used as the connection's address) */
+    /** Contract address to subscribe to */
     contractId: string;
     /** Only refetch for `contract.emitted` events this predicate accepts */
     filter?: (event: ContractEmittedEvent) => boolean;
@@ -30,7 +30,7 @@ export type ContractStateOptions = {
  *   passed through unvalidated, so narrow it yourself before relying on it.
  */
 export type ContractStateResult<T = unknown> = {
-  /** Latest ledger entry, or null before the first successful fetch */
+  /** Latest ledger entry, or null before the first fetch and when the entry does not exist */
   data: T | null;
   /** True while a fetch is in flight */
   loading: boolean;
@@ -55,8 +55,8 @@ async function getLedgerEntry(
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
-      method: "getLedgerEntry",
-      params: { key },
+      method: "getLedgerEntries",
+      params: { keys: [key] },
     }),
     signal,
   });
@@ -65,11 +65,12 @@ async function getLedgerEntry(
     throw new Error(`Soroban RPC request failed: ${response.status} ${response.statusText}`);
   }
 
-  const json: { result?: unknown; error?: { message?: string } } = await response.json();
+  const json: { result?: { entries?: unknown[] | null }; error?: { message?: string } } =
+    await response.json();
   if (json.error) {
     throw new Error(json.error.message ?? "Soroban RPC returned an error");
   }
-  return json.result;
+  return json.result?.entries?.[0] ?? null;
 }
 
 /**
@@ -79,7 +80,7 @@ async function getLedgerEntry(
  *
  * @param rpcUrl    - Base URL of the Soroban RPC endpoint.
  * @param contractId - Soroban contract address (C…) that owns the entry.
- * @param key       - Ledger key to fetch, sent verbatim as the RPC `key` param.
+ * @param key       - Base64 XDR `LedgerKey` to fetch, sent verbatim to `getLedgerEntries`.
  * @param options   - Poll interval, event-driven auto-refresh and extra RPC headers.
  * @returns The latest entry with loading/error flags and a `refetch()` trigger.
  *
@@ -153,10 +154,10 @@ export function useContractState<T = unknown>(
   useEffect(() => {
     if (!autoRefreshServerUrl || !autoRefreshContractId) return;
 
-    const connection = acquireEventConnection(
+    const connection = acquireContractEventConnection(
       {
         serverUrl: autoRefreshServerUrl,
-        address: autoRefreshContractId,
+        contractId: autoRefreshContractId,
         token: autoRefreshToken,
       },
       {
