@@ -54,6 +54,12 @@ only globs `packages/*` and `apps/*`); it has its own toolchain and CI job.
   `rent/` is its own workspace on a newer SDK. Build it with
   `stellar contract build` (stellar-cli 30 or newer) from `contracts/rent`.
 
+  **Price a tank from a simulation, never a guess.** Nearly all rent is for the
+  code, not the instance: about 9 to 18 XLM per 30 days for the two mainnet
+  contracts measured on 2026-12-24 (34 and 51 KB). A `max_reward` below the real
+  cost leaves keepers out of pocket, and terms cannot be changed after `open`.
+  Testnet ids and transactions are in `rent/testnet.json`.
+
   Known limits: a tank cannot read the target's real expiry, so its first renewal
   may come before it is needed; only the instance and code are extended, not the
   target's own data entries; and it has not been audited.

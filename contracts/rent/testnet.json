@@ -1,0 +1,17 @@
+{
+  "network": "testnet",
+  "note": "Built on Windows, so CI cannot yet reproduce these hashes; redeploy from a Linux build before adding them to deployed.testnet.json.",
+  "rentTank": {
+    "contractId": "CBGHMPFG5AZD4PFEKODAGUKEJNP336JDGNX3XQF2MKEK6SQNXVVU3PU4",
+    "wasmHash": "fa4bf61f140ccb9fefadc34aa0f6a2ec7b372680610aac66f6c017c12c80e39f"
+  },
+  "proof": {
+    "registryRenewedByAStranger": "c383cae573ceb2e1a35d569f9863e2251880a49260ebb8b35a06fccd8dad9160",
+    "fixedFee": "0f1a4d7dd1c3cd6ee40e3f9f3a1edda7e6c11a934ffbffbf9fe5d21d87666b7d",
+    "contribution": "f8a59e11f03149c4f41d072252f0fc4a975b785f16b93d154d4c72320e2f6bc1",
+    "chargePerUse": "27f3fa5dcbc4d91aa985ada0ceca6c66ddbd53bc61f84551da17a926bd15e422",
+    "profitableRenewal": "83b7d81e9d7d862d98873295bf320cf12e77948fee1b9aed459bd4bda338c4e1",
+    "upgradeThatPausedTheTank": "a71b6360e376ed5a10c8c1e48d8ef44982d3163ecaafefd3e85e1617b1e53e7f",
+    "fundersApprovedTheNewCode": "a57c20fa3dc44508b59a65234140758921d56f854930f5e51fda1870905c9f17"
+  }
+}
