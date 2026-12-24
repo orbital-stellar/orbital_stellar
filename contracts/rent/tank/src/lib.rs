@@ -8,15 +8,19 @@
 //! same transaction. Nobody holds a key that can spend a tank, so if every
 //! keeper vanished, the money would still be there and anyone could step in.
 //!
-//! Three ways to fill a tank:
+//! Ways to pay:
 //!
 //! - `prepay()` buys a fixed number of renewals at their worst-case price.
 //! - `fund()` is a contribution of any size, from anyone.
-//! - `pay()` is a small charge a contract adds to its own calls, so its users
-//!   keep it alive.
+//! - `charge()` collects the tank's toll from whoever uses the target. The
+//!   target can call it, or an unmodified target can be called through the
+//!   `toll-gate` contract, which does.
+//! - `save()` puts money in the caller's own account here. With `set_autopay()`
+//!   it covers renewals of every tank they own, and `withdraw()` takes it back.
+//! - `pay()` is a payment nobody gets back, such as a sponsor paying by card.
 //!
 //! Prepayments and contributions hold shares, and `refund()` returns a
-//! funder's share of what is unspent at any time. Usage charges are kept apart,
+//! funder's share of what is unspent at any time. Tolls and payments are kept apart,
 //! are spent first, and can only ever pay for renewals: if they joined the
 //! shared balance, a late funder could contribute a little and withdraw them.
 //!
@@ -46,8 +50,6 @@ pub const DUST: i128 = STROOPS_PER_XLM / 100;
 const REWARD_FLOOR_DIVISOR: i128 = 5;
 /// Tank and funder entries outlive the target's next renewal by this much.
 const STORAGE_MARGIN: u32 = 30 * DAY_IN_LEDGERS;
-/// How long each use keeps this contract itself live.
-const INSTANCE_TTL: u32 = 60 * DAY_IN_LEDGERS;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -77,13 +79,22 @@ pub enum Error {
     NotAFunder = 10,
     /// This funder already approved this code.
     AlreadyApproved = 11,
+    /// The toll is higher than the caller agreed to pay.
+    TollTooHigh = 12,
+    /// The terms cannot change while funders have money in the tank.
+    TermsLocked = 13,
+    /// The amount is more than the savings hold.
+    InsufficientSavings = 14,
 }
 
-/// Rent money for one target. The target and terms never change after
-/// `open()`, so nobody can redirect or reprice what others put in.
+/// Rent money for one target. The target never changes, and the terms cannot
+/// change while funders have money in it, so nobody can redirect or reprice
+/// what others put in.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Tank {
+    /// Who opened the tank. Sets the toll and autopay, never touches funds.
+    pub owner: Address,
     pub target: Address,
     /// Ledgers each renewal extends the target to.
     pub period: u32,
@@ -91,8 +102,12 @@ pub struct Tank {
     pub max_reward: i128,
     /// Unspent stroops belonging to funders.
     pub balance: i128,
-    /// Unspent stroops from per-use charges. Spent first, never refunded.
+    /// Unspent stroops from tolls and payments. Spent first, never refunded.
     pub usage: i128,
+    /// What `charge()` collects per use, in stroops.
+    pub toll: i128,
+    /// Most the owner's savings add to one renewal. Spent last; 0 is off.
+    pub autopay: i128,
     pub total_shares: i128,
     /// Which generation of shares is current; older ones were spent.
     pub round: u32,
@@ -140,6 +155,7 @@ enum DataKey {
     NextId,
     Tank(u64),
     Funder(u64, Address),
+    Savings(Address),
 }
 
 #[contractevent]
@@ -149,6 +165,7 @@ pub struct Opened {
     pub tank: u64,
     #[topic]
     pub target: Address,
+    pub owner: Address,
     pub period: u32,
     pub max_reward: i128,
     pub code: BytesN<32>,
@@ -164,10 +181,10 @@ pub struct Funded {
     pub amount: i128,
 }
 
-/// A per-use charge. Separate from `Funded` because it buys no shares.
+/// A toll or payment. Separate from `Funded` because it buys no shares.
 #[contractevent]
 #[derive(Clone, Debug)]
-pub struct UsagePaid {
+pub struct Paid {
     #[topic]
     pub tank: u64,
     #[topic]
@@ -175,6 +192,8 @@ pub struct UsagePaid {
     pub amount: i128,
 }
 
+/// Carries everything a receipt needs: what was bought, for how long, what it
+/// cost and whose money paid for it.
 #[contractevent]
 #[derive(Clone, Debug)]
 pub struct Renewed {
@@ -184,6 +203,10 @@ pub struct Renewed {
     pub target: Address,
     pub keeper: Address,
     pub reward: i128,
+    pub from_usage: i128,
+    pub from_funders: i128,
+    pub from_savings: i128,
+    pub renewed_at: u32,
     /// The target is live until at least this ledger.
     pub live_until: u32,
 }
@@ -197,6 +220,22 @@ pub struct CodeApproved {
     #[topic]
     pub target: Address,
     pub code: BytesN<32>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug)]
+pub struct Saved {
+    #[topic]
+    pub owner: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug)]
+pub struct Withdrawn {
+    #[topic]
+    pub owner: Address,
+    pub amount: i128,
 }
 
 #[contractevent]
@@ -267,10 +306,9 @@ fn keep(env: &Env, key: &DataKey, period: u32) {
     let ttl = period
         .saturating_add(STORAGE_MARGIN)
         .min(env.storage().max_ttl());
+    // Only the caller's own records. This contract's code costs far more than
+    // any single call, so it is kept live by a tank of its own, not by users.
     env.storage().persistent().extend_ttl(key, ttl / 2, ttl);
-    env.storage()
-        .instance()
-        .extend_ttl(INSTANCE_TTL / 2, INSTANCE_TTL);
 }
 
 fn save(env: &Env, id: u64, tank: &Tank) {
@@ -290,6 +328,58 @@ fn load_funder(env: &Env, id: u64, tank: &Tank, funder: &Address) -> Funder {
             round: tank.round,
             voted: None,
         })
+}
+
+fn load_savings(env: &Env, owner: &Address) -> i128 {
+    env.storage()
+        .persistent()
+        .get(&DataKey::Savings(owner.clone()))
+        .unwrap_or(0)
+}
+
+fn save_savings(env: &Env, owner: &Address, amount: i128) {
+    let key = DataKey::Savings(owner.clone());
+    env.storage().persistent().set(&key, &amount);
+    keep(env, &key, 0);
+}
+
+/// What the owner's savings may add to one renewal right now.
+fn autopay_available(env: &Env, tank: &Tank) -> i128 {
+    if tank.autopay == 0 {
+        return 0;
+    }
+    load_savings(env, &tank.owner).min(tank.autopay)
+}
+
+fn check_terms(env: &Env, period: u32, max_reward: i128) -> Result<(), Error> {
+    if period < MIN_PERIOD || period > env.storage().max_ttl() {
+        return Err(Error::InvalidPeriod);
+    }
+    if max_reward < REWARD_FLOOR_DIVISOR {
+        return Err(Error::InvalidAmount);
+    }
+    Ok(())
+}
+
+/// Whether anyone's refundable money is in the tank. Shares of a spent tank
+/// are worth nothing, so they decide nothing.
+fn has_funders(tank: &Tank) -> bool {
+    tank.total_shares > 0 && tank.balance >= DUST
+}
+
+/// Takes money that buys no shares.
+fn add_usage(env: &Env, id: u64, tank: &mut Tank, from: &Address, amount: i128) {
+    tank.usage += amount;
+    // No `save()`: extending storage would surprise one unlucky user with the
+    // tank's own rent.
+    env.storage().persistent().set(&DataKey::Tank(id), &*tank);
+    token_client(env).transfer(from, env.current_contract_address(), &amount);
+    Paid {
+        tank: id,
+        payer: from.clone(),
+        amount,
+    }
+    .publish(env);
 }
 
 fn token_client(env: &Env) -> token::TokenClient<'_> {
@@ -354,27 +444,34 @@ impl RentTank {
         env.storage().instance().set(&DataKey::NextId, &0u64);
     }
 
-    /// Open a tank for `target` and return its id. **Callable by anyone.**
+    /// Open a tank for `target` and return its id. The owner need not have
+    /// anything to do with the target.
     ///
-    /// The terms are fixed for good. A target can have several tanks, so
-    /// opening one with bad terms does not stop anybody from opening another.
-    pub fn open(env: Env, target: Address, period: u32, max_reward: i128) -> Result<u64, Error> {
-        if period < MIN_PERIOD || period > env.storage().max_ttl() {
-            return Err(Error::InvalidPeriod);
-        }
-        if max_reward < REWARD_FLOOR_DIVISOR {
-            return Err(Error::InvalidAmount);
-        }
+    /// `period` is how many ledgers each renewal lasts, up to the network's
+    /// maximum. A target can have several tanks, so opening one with bad terms
+    /// does not stop anybody from opening another.
+    pub fn open(
+        env: Env,
+        owner: Address,
+        target: Address,
+        period: u32,
+        max_reward: i128,
+    ) -> Result<u64, Error> {
+        owner.require_auth();
+        check_terms(&env, period, max_reward)?;
         let code = code_of(&target)?;
 
         let id: u64 = env.storage().instance().get(&DataKey::NextId).unwrap();
         env.storage().instance().set(&DataKey::NextId, &(id + 1));
         let tank = Tank {
+            owner: owner.clone(),
             target: target.clone(),
             period,
             max_reward,
             balance: 0,
             usage: 0,
+            toll: 0,
+            autopay: 0,
             total_shares: 0,
             round: 0,
             code: code.clone(),
@@ -391,12 +488,85 @@ impl RentTank {
         Opened {
             tank: id,
             target,
+            owner,
             period,
             max_reward,
             code,
         }
         .publish(&env);
         Ok(id)
+    }
+
+    /// Change how long each renewal lasts and the most it can cost.
+    ///
+    /// Only while no funder has money in the tank: they paid under the old
+    /// terms.
+    pub fn set_terms(env: Env, tank: u64, period: u32, max_reward: i128) -> Result<(), Error> {
+        let mut t = load(&env, tank)?;
+        t.owner.require_auth();
+        check_terms(&env, period, max_reward)?;
+        if has_funders(&t) {
+            return Err(Error::TermsLocked);
+        }
+        t.period = period;
+        t.max_reward = max_reward;
+        save(&env, tank, &t);
+        Ok(())
+    }
+
+    /// Set what `charge()` collects per use. 0 makes the target free to use.
+    pub fn set_toll(env: Env, tank: u64, toll: i128) -> Result<(), Error> {
+        let mut t = load(&env, tank)?;
+        t.owner.require_auth();
+        if toll < 0 {
+            return Err(Error::InvalidAmount);
+        }
+        t.toll = toll;
+        save(&env, tank, &t);
+        Ok(())
+    }
+
+    /// Let the owner's savings add up to `limit` to each renewal of this tank,
+    /// once its own money runs out. 0 switches it off.
+    pub fn set_autopay(env: Env, tank: u64, limit: i128) -> Result<(), Error> {
+        let mut t = load(&env, tank)?;
+        t.owner.require_auth();
+        if limit < 0 {
+            return Err(Error::InvalidAmount);
+        }
+        t.autopay = limit;
+        save(&env, tank, &t);
+        Ok(())
+    }
+
+    /// Put money aside in the caller's own account. One account can keep any
+    /// number of contracts live.
+    pub fn save(env: Env, owner: Address, amount: i128) -> Result<i128, Error> {
+        owner.require_auth();
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        let total = load_savings(&env, &owner) + amount;
+        save_savings(&env, &owner, total);
+        token_client(&env).transfer(&owner, env.current_contract_address(), &amount);
+        Saved { owner, amount }.publish(&env);
+        Ok(total)
+    }
+
+    /// Take savings back. Only ever pays the account they belong to.
+    pub fn withdraw(env: Env, owner: Address, amount: i128) -> Result<i128, Error> {
+        owner.require_auth();
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        let left = load_savings(&env, &owner) - amount;
+        if left < 0 {
+            return Err(Error::InsufficientSavings);
+        }
+        save_savings(&env, &owner, left);
+        token_client(&env).transfer(&env.current_contract_address(), &owner, &amount);
+        Withdrawn { owner, amount }.publish(&env);
+        Ok(left)
     }
 
     /// Contribute any amount from `MIN_FUNDING` up. Refundable until spent.
@@ -421,28 +591,33 @@ impl RentTank {
         Ok(fee)
     }
 
-    /// Add a per-use charge. Meant to be called by the target, with its user as
-    /// `from`. Buys no shares: it is a price for a service, not a deposit.
+    /// Collect the tank's toll from someone using the target, and return the
+    /// target. Buys no shares: it is a price for a service, not a deposit.
     ///
-    /// Accepted while the tank is paused, so an unapproved upgrade never stops
-    /// the target's own users from using it.
+    /// `max_toll` is the most `from` agreed to, in case the owner raises the
+    /// toll first. Works while the tank is paused, so an unapproved upgrade
+    /// never stops people from using the target.
+    pub fn charge(env: Env, from: Address, tank: u64, max_toll: i128) -> Result<Address, Error> {
+        from.require_auth();
+        let mut t = load(&env, tank)?;
+        if t.toll > max_toll {
+            return Err(Error::TollTooHigh);
+        }
+        if t.toll > 0 {
+            let toll = t.toll;
+            add_usage(&env, tank, &mut t, &from, toll);
+        }
+        Ok(t.target)
+    }
+
+    /// Pay any amount towards renewals, without a claim to get it back.
     pub fn pay(env: Env, from: Address, tank: u64, amount: i128) -> Result<(), Error> {
         from.require_auth();
         if amount <= 0 {
             return Err(Error::InvalidAmount);
         }
         let mut t = load(&env, tank)?;
-        t.usage += amount;
-        // No `save()`: extending storage would surprise one unlucky user with
-        // the tank's own rent.
-        env.storage().persistent().set(&DataKey::Tank(tank), &t);
-        token_client(&env).transfer(&from, env.current_contract_address(), &amount);
-        UsagePaid {
-            tank,
-            payer: from,
-            amount,
-        }
-        .publish(&env);
+        add_usage(&env, tank, &mut t, &from, amount);
         Ok(())
     }
 
@@ -460,7 +635,8 @@ impl RentTank {
         if code_of(&t.target)? != t.code {
             return Err(Error::CodeChanged);
         }
-        let reward = asking_price(&t, now).min(t.usage + t.balance);
+        let savings = autopay_available(&env, &t);
+        let reward = asking_price(&t, now).min(t.usage + t.balance + savings);
         if reward < min_reward {
             return Err(Error::RewardTooLow);
         }
@@ -468,8 +644,14 @@ impl RentTank {
         env.deployer()
             .extend_ttl(t.target.clone(), t.period, t.period);
         let from_usage = reward.min(t.usage);
+        let from_funders = (reward - from_usage).min(t.balance);
+        let from_savings = reward - from_usage - from_funders;
         t.usage -= from_usage;
-        t.balance -= reward - from_usage;
+        t.balance -= from_funders;
+        if from_savings > 0 {
+            let left = load_savings(&env, &t.owner) - from_savings;
+            save_savings(&env, &t.owner, left);
+        }
         t.due_at = now + t.period - lead(t.period);
         t.renewals += 1;
         save(&env, tank, &t);
@@ -482,6 +664,10 @@ impl RentTank {
             target: t.target,
             keeper,
             reward,
+            from_usage,
+            from_funders,
+            from_savings,
+            renewed_at: now,
             live_until: now + t.period,
         }
         .publish(&env);
@@ -492,6 +678,7 @@ impl RentTank {
     ///
     /// The funder names the hash they reviewed, so an upgrade that lands
     /// between their review and this call is rejected rather than approved.
+    /// While no funder has money in the tank, the owner decides alone.
     pub fn approve(env: Env, from: Address, tank: u64, code: BytesN<32>) -> Result<(), Error> {
         from.require_auth();
         let mut t = load(&env, tank)?;
@@ -501,6 +688,17 @@ impl RentTank {
         }
         if running != code {
             return Err(Error::HashMismatch);
+        }
+        if !has_funders(&t) && from == t.owner {
+            t.code = code.clone();
+            save(&env, tank, &t);
+            CodeApproved {
+                tank,
+                target: t.target,
+                code,
+            }
+            .publish(&env);
+            return Ok(());
         }
         let mut funder = load_funder(&env, tank, &t, &from);
         if funder.shares == 0 {
@@ -577,9 +775,15 @@ impl RentTank {
         let t = load(&env, tank)?;
         Ok(Status {
             due_at: t.due_at,
-            reward: asking_price(&t, env.ledger().sequence()).min(t.usage + t.balance),
+            reward: asking_price(&t, env.ledger().sequence())
+                .min(t.usage + t.balance + autopay_available(&env, &t)),
             paused: code_of(&t.target)? != t.code,
         })
+    }
+
+    /// Stroops `owner` has saved.
+    pub fn savings(env: Env, owner: Address) -> i128 {
+        load_savings(&env, &owner)
     }
 
     /// Stroops `refund()` would return to `funder` right now.

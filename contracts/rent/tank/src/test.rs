@@ -5,13 +5,12 @@ extern crate std;
 use super::*;
 use metered_demo::{Meter, MeteredDemo, MeteredDemoClient};
 use soroban_sdk::{
-    testutils::{
-        storage::{Instance as _, Persistent as _},
-        Address as _, Deployer as _, Ledger as _,
-    },
+    symbol_short,
+    testutils::{storage::Persistent as _, Address as _, Deployer as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
-    String,
+    vec, IntoVal, String, Val, Vec,
 };
+use toll_gate::{TollGate, TollGateClient};
 
 const XLM: i128 = STROOPS_PER_XLM;
 const PERIOD: u32 = 40 * DAY_IN_LEDGERS;
@@ -40,6 +39,8 @@ struct Fixture<'a> {
     xlm: TokenClient<'a>,
     mint: StellarAssetClient<'a>,
     owner: CodeOwnerClient<'a>,
+    /// Opens the tanks.
+    dev: Address,
     tag: String,
     code_a: BytesN<32>,
     code_b: BytesN<32>,
@@ -67,7 +68,7 @@ impl Fixture<'_> {
     }
 
     fn open(&self) -> u64 {
-        self.tanks.open(&self.target(), &PERIOD, &MAX_REWARD)
+        self.tanks.open(&self.dev, &self.target(), &PERIOD, &MAX_REWARD)
     }
 
     fn funder(&self, tank: u64, amount: i128) -> Address {
@@ -96,7 +97,8 @@ impl Fixture<'_> {
             .map(|id| self.tanks.tank(&id))
             .map(|t| t.balance + t.usage)
             .sum();
-        assert_eq!(self.xlm.balance(&self.tanks.address), owed);
+        let saved = self.tanks.savings(&self.dev);
+        assert_eq!(self.xlm.balance(&self.tanks.address), owed + saved);
     }
 }
 
@@ -120,6 +122,7 @@ fn setup<'a>() -> Fixture<'a> {
         xlm: TokenClient::new(&env, &asset.address()),
         mint: StellarAssetClient::new(&env, &asset.address()),
         owner,
+        dev: Address::generate(&env),
         tag,
         code_a,
         code_b,
@@ -150,7 +153,7 @@ fn renewing_really_extends_the_instance_and_the_code() {
     // Long enough that the default lifetime cannot satisfy it on its own.
     let target = f.target();
     let period = 170 * DAY_IN_LEDGERS;
-    let tank = f.tanks.open(&target, &period, &MAX_REWARD);
+    let tank = f.tanks.open(&f.dev, &target, &period, &MAX_REWARD);
     assert!(f.env.deployer().get_contract_instance_ttl(&target) < period);
     assert!(f.env.deployer().get_contract_code_ttl(&target) < period);
 
@@ -432,12 +435,13 @@ fn a_metered_contract_pays_its_own_rent() {
     let f = setup();
     let id = f.env.register(MeteredDemo, (f.stranger(),));
     let demo = MeteredDemoClient::new(&f.env, &id);
-    let tank = f.tanks.open(&id, &PERIOD, &MAX_REWARD);
+    let tank = f.tanks.open(&f.dev, &id, &PERIOD, &MAX_REWARD);
     demo.set_meter(&Meter {
         contract: f.tanks.address.clone(),
         tank,
-        charge: XLM / 10,
+        max_toll: XLM,
     });
+    f.tanks.set_toll(&tank, &(XLM / 10));
 
     let user = f.stranger();
     f.mint.mint(&user, &XLM);
@@ -455,17 +459,17 @@ fn terms_and_amounts_are_checked() {
     let too_long = 181 * DAY_IN_LEDGERS;
     for period in [0, MIN_PERIOD - 1, too_long] {
         assert_eq!(
-            f.tanks.try_open(&target, &period, &MAX_REWARD),
+            f.tanks.try_open(&f.dev, &target, &period, &MAX_REWARD),
             Err(Ok(Error::InvalidPeriod))
         );
     }
     assert_eq!(
-        f.tanks.try_open(&target, &PERIOD, &0),
+        f.tanks.try_open(&f.dev, &target, &PERIOD, &0),
         Err(Ok(Error::InvalidAmount))
     );
     for unsupported in [f.xlm.address.clone(), f.stranger()] {
         assert_eq!(
-            f.tanks.try_open(&unsupported, &PERIOD, &MAX_REWARD),
+            f.tanks.try_open(&f.dev, &unsupported, &PERIOD, &MAX_REWARD),
             Err(Ok(Error::UnsupportedTarget))
         );
     }
@@ -500,6 +504,12 @@ fn spending_someone_elses_money_needs_their_signature() {
     assert!(f.tanks.try_prepay(&funder, &tank, &1).is_err());
     assert!(f.tanks.try_pay(&funder, &tank, &XLM).is_err());
     assert!(f.tanks.try_refund(&funder, &tank).is_err());
+    assert!(f.tanks.try_save(&funder, &XLM).is_err());
+    assert!(f.tanks.try_charge(&funder, &tank, &XLM).is_err());
+    assert!(f.tanks.try_withdraw(&f.dev, &1).is_err());
+    assert!(f.tanks.try_set_autopay(&tank, &XLM).is_err());
+    assert!(f.tanks.try_set_toll(&tank, &XLM).is_err());
+    assert!(f.tanks.try_set_terms(&tank, &PERIOD, &XLM).is_err());
     f.upgrade_unsigned();
     assert!(f.tanks.try_approve(&funder, &tank, &f.code_b).is_err());
 }
@@ -519,6 +529,163 @@ fn tank_records_outlive_the_next_renewal() {
     f.env.as_contract(&f.tanks.address, || {
         let ttl = f.env.storage().persistent().get_ttl(&DataKey::Tank(tank));
         assert!(ttl > PERIOD);
-        assert!(f.env.storage().instance().get_ttl() >= INSTANCE_TTL);
     });
+}
+
+impl Fixture<'_> {
+    fn save(&self, amount: i128) {
+        self.mint.mint(&self.dev, &amount);
+        self.tanks.save(&self.dev, &amount);
+    }
+}
+
+#[test]
+fn savings_keep_several_contracts_live_and_can_be_taken_back() {
+    let f = setup();
+    f.save(10 * XLM);
+    let tanks = [f.open(), f.open()];
+    let keeper = f.stranger();
+    f.advance(LEAD);
+    for tank in tanks {
+        assert_eq!(f.tanks.status(&tank).reward, 0, "off until asked for");
+        f.tanks.set_autopay(&tank, &MAX_REWARD);
+        assert_eq!(f.tanks.renew(&tank, &keeper, &0), MAX_REWARD);
+    }
+    assert_eq!(f.tanks.savings(&f.dev), 10 * XLM - 2 * MAX_REWARD);
+    f.assert_solvent();
+
+    assert_eq!(f.tanks.withdraw(&f.dev, &(8 * XLM)), 0);
+    assert_eq!(f.xlm.balance(&f.dev), 8 * XLM);
+    assert_eq!(
+        f.tanks.try_withdraw(&f.dev, &1),
+        Err(Ok(Error::InsufficientSavings))
+    );
+}
+
+#[test]
+fn savings_are_spent_last_and_never_past_the_limit() {
+    let f = setup();
+    f.save(10 * XLM);
+    let tank = f.open();
+    f.tanks.set_autopay(&tank, &(XLM / 5));
+    let user = f.stranger();
+    f.mint.mint(&user, &XLM);
+    f.tanks.pay(&user, &tank, &(XLM / 2));
+    f.advance(LEAD);
+
+    // Half from the payment, a fifth from savings, and no more than that.
+    assert_eq!(f.tanks.renew(&tank, &f.stranger(), &0), XLM * 7 / 10);
+    assert_eq!(f.tanks.savings(&f.dev), 10 * XLM - XLM / 5);
+    f.assert_solvent();
+}
+
+#[test]
+fn savings_stop_paying_when_the_code_changes_until_the_owner_agrees() {
+    let f = setup();
+    f.save(10 * XLM);
+    let tank = f.open();
+    f.tanks.set_autopay(&tank, &MAX_REWARD);
+    f.upgrade();
+    assert_eq!(
+        f.tanks.try_renew(&tank, &f.stranger(), &0),
+        Err(Ok(Error::CodeChanged))
+    );
+    assert_eq!(
+        f.tanks.try_approve(&f.stranger(), &tank, &f.code_b),
+        Err(Ok(Error::NotAFunder))
+    );
+    f.tanks.approve(&f.dev, &tank, &f.code_b);
+    assert!(f.tanks.renew(&tank, &f.stranger(), &0) > 0);
+}
+
+#[test]
+fn the_owner_cannot_approve_new_code_for_other_peoples_money() {
+    let f = setup();
+    let tank = f.open();
+    f.funder(tank, XLM);
+    f.upgrade();
+    assert_eq!(
+        f.tanks.try_approve(&f.dev, &tank, &f.code_b),
+        Err(Ok(Error::NotAFunder))
+    );
+}
+
+#[test]
+fn the_owner_can_change_terms_only_while_nobody_else_has_money_in() {
+    let f = setup();
+    let tank = f.open();
+    f.tanks.set_terms(&tank, &(90 * DAY_IN_LEDGERS), &(3 * XLM));
+    assert_eq!(f.tanks.tank(&tank).period, 90 * DAY_IN_LEDGERS);
+    let funder = f.funder(tank, XLM);
+    assert_eq!(
+        f.tanks.try_set_terms(&tank, &PERIOD, &(9 * XLM)),
+        Err(Ok(Error::TermsLocked))
+    );
+    f.tanks.refund(&funder, &tank);
+    f.tanks.set_terms(&tank, &PERIOD, &XLM);
+    assert_eq!(
+        f.tanks.try_set_terms(&tank, &(181 * DAY_IN_LEDGERS), &XLM),
+        Err(Ok(Error::InvalidPeriod))
+    );
+}
+
+#[test]
+fn an_unmodified_contract_collects_a_toll_through_the_gate() {
+    let f = setup();
+    let gate = TollGateClient::new(
+        &f.env,
+        &f.env.register(TollGate, (f.tanks.address.clone(),)),
+    );
+    let tank = f.open();
+    f.tanks.set_toll(&tank, &(XLM / 4));
+    let user = f.stranger();
+    f.mint.mint(&user, &XLM);
+    let ping = symbol_short!("ping");
+
+    let result: Val = gate.call(&user, &tank, &XLM, &ping, &Vec::new(&f.env));
+    let count: u32 = result.into_val(&f.env);
+    assert_eq!(count, 1);
+    assert_eq!(f.tanks.tank(&tank).usage, XLM / 4);
+
+    // A call that fails takes no toll.
+    let missing = symbol_short!("missing");
+    assert!(gate
+        .try_call(&user, &tank, &XLM, &missing, &vec![&f.env])
+        .is_err());
+    assert_eq!(f.xlm.balance(&user), XLM * 3 / 4);
+    f.assert_solvent();
+}
+
+#[test]
+fn a_user_never_pays_more_than_they_agreed_to() {
+    let f = setup();
+    let tank = f.open();
+    f.tanks.set_toll(&tank, &XLM);
+    let user = f.stranger();
+    f.mint.mint(&user, &XLM);
+    assert_eq!(
+        f.tanks.try_charge(&user, &tank, &(XLM - 1)),
+        Err(Ok(Error::TollTooHigh))
+    );
+    f.tanks.set_toll(&tank, &0);
+    f.tanks.charge(&user, &tank, &0);
+    assert_eq!(f.xlm.balance(&user), XLM);
+}
+
+#[test]
+fn spent_funders_cannot_block_the_owners_savings() {
+    let f = setup();
+    f.save(10 * XLM);
+    let tank = f.open();
+    f.tanks.set_autopay(&tank, &MAX_REWARD);
+    f.funder(tank, XLM);
+    f.advance(LEAD);
+    // Uses up the whole contribution and part of the savings.
+    f.tanks.renew(&tank, &f.stranger(), &0);
+    assert_eq!(f.tanks.tank(&tank).balance, 0);
+    assert!(f.tanks.tank(&tank).total_shares > 0);
+
+    f.upgrade();
+    f.tanks.approve(&f.dev, &tank, &f.code_b);
+    assert!(!f.tanks.status(&tank).paused);
 }

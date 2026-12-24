@@ -13,4 +13,5 @@ soroban-sdk = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+toll-gate = { path = "../toll-gate", package = "orbital-toll-gate" }
 metered-demo = { path = "../metered-demo", package = "orbital-metered-demo" }

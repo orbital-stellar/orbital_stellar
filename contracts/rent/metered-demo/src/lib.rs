@@ -1,7 +1,7 @@
 #![no_std]
 
 //! The smallest contract that pays its own rent: a counter whose every use
-//! adds a small charge to its tank (see `contracts/rent/tank`).
+//! pays its tank's toll (see `contracts/rent/tank`).
 //!
 //! `upgrade()` exists so the tank's pause can be shown working.
 
@@ -13,7 +13,7 @@ use soroban_sdk::{
 /// imported so the tank's code is not compiled into this contract.
 #[contractclient(name = "TankClient")]
 pub trait TankInterface {
-    fn pay(env: Env, from: Address, tank: u64, amount: i128);
+    fn charge(env: Env, from: Address, tank: u64, max_toll: i128) -> Address;
 }
 
 #[contracttype]
@@ -23,13 +23,14 @@ enum DataKey {
     Uses,
 }
 
-/// Where the per-use charge goes and how much it is, in stroops.
+/// Which tank collects the toll, and the most this contract lets it take from
+/// a user per call, in stroops.
 #[contracttype]
 #[derive(Clone)]
 pub struct Meter {
     pub contract: Address,
     pub tank: u64,
-    pub charge: i128,
+    pub max_toll: i128,
 }
 
 #[contract]
@@ -57,7 +58,7 @@ impl MeteredDemo {
             .instance()
             .get::<DataKey, Meter>(&DataKey::Meter)
         {
-            TankClient::new(&env, &meter.contract).pay(&user, &meter.tank, &meter.charge);
+            TankClient::new(&env, &meter.contract).charge(&user, &meter.tank, &meter.max_toll);
         }
         let uses = Self::uses(env.clone()) + 1;
         env.storage().instance().set(&DataKey::Uses, &uses);
