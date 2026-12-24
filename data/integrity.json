@@ -1,14 +1,14 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-08-10T00:48:39.648Z",
+  "generatedAt": "2026-12-24T14:07:24.907Z",
   "files": {
     "taxonomy.json": {
-      "sha256": "0311a9a52250bdb549735b86b7e3d25e6d355e07dab659c4e6c3871ba646a251",
-      "bytes": 18409,
-      "recordCount": 46
+      "sha256": "29efd7794fde1ee846cc8a62c39742a9489451ce22f70af43e59d18f4373d33a",
+      "bytes": 19702,
+      "recordCount": 50
     },
     "labels.json": {
-      "sha256": "df6a9f443b5bd7e58a6d98adb7eace928f1e6a72dcfdf1e8c836ccc07f69b844",
+      "sha256": "500a20662f44f2102d8f1917fd828fca683b257dd29db65e3d074211e1a6ea8e",
       "bytes": 2624,
       "recordCount": 5
     },

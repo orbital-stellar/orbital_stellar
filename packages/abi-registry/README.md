@@ -226,6 +226,28 @@ const match = new TaxonomyResolver(SEP41_TAXONOMY).resolve({
 
 ## CLI
 
+### `abi-registry check-upgrade <contractId> --wasm <file>`
+
+Compares a new build against the code a contract runs today and says whether callers would break. Run it in CI before an upgrade ships:
+
+```bash
+abi-registry check-upgrade CBGPM7FU... --wasm target/wasm32v1-none/release/vault.wasm --network mainnet
+```
+
+```
+✗ breaking  CBGPM7FU...
+  ✗ deposit() takes different arguments
+  ✓ function pause was added
+```
+
+| Impact | Meaning |
+| --- | --- |
+| `compatible` | Nothing an existing integration uses changed |
+| `review` | Probably fine, but worth a look: a renamed argument, a new enum case, new event data |
+| `breaking` | An existing call or event decoder will fail or misread data |
+
+This compares the **interface**, not behaviour: an upgrade can keep every signature and still change what the code does. Exit codes are `0` pass, `1` impact reached `--fail-on` (`breaking` by default, or `review`), `2` no embedded spec to compare, `3` file or RPC error. `diffSpecs(before, after)` is the same check as a function.
+
 ### `abi-registry verify <contractId> --schema <file>`
 
 The one-command form of `verifySchema`: reads a submitted schema off disk, compares it against the deployed contract's on-chain spec, and prints the structured verdict.

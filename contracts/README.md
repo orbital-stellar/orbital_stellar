@@ -33,6 +33,51 @@ only globs `packages/*` and `apps/*`); it has its own toolchain and CI job.
   introspection path (`discoverContract` -> `parseContractSpec`) rather than
   needing a hand-maintained copy. A bundled well-known entry, which needs the
   deployed contract id, is added alongside the deployment.
+- **`rent/tank`** (`orbital-rent-tank`) - prepaid rent for other people's
+  contracts. A tank holds XLM for one target. Anyone may call `renew()`: it
+  extends the target's ledger entries and repays the caller from the tank in the
+  same transaction, so no key can spend a tank and no particular keeper has to
+  stay online.
+
+  | Way to pay | Call | Refundable |
+  | --- | --- | --- |
+  | Fixed fee for N renewals | `prepay` | Whatever is unspent |
+  | Contribution of any size, by anyone | `fund` | The funder's share of what is unspent |
+  | Toll on each call, set by the tank's owner | `charge`, or `rent/toll-gate` | No |
+  | Payment towards rent, such as a sponsor's card | `pay` | No |
+  | The owner's savings, shared by all their tanks | `save` and `set_autopay` | `withdraw` at any time |
+
+  Tolls and payments are spent first, then contributions, then savings, and
+  every `Renewed` event records how much came from each. The owner chooses how
+  long a renewal lasts, from 1 to 180 days, and can change it while no funder has
+  money in the tank.
+
+  The repayment is an auction: it starts at a fifth of the tank's maximum when
+  the target becomes due and climbs to the maximum, because a contract cannot see
+  what a renewal really cost. A tank also pins the code it was funded for. If the
+  target is upgraded, directly or through a CAP-85 shared reference, renewals
+  stop until funders holding more than half the shares approve the new code, or
+  the owner does when nobody else has money in the tank.
+
+  `rent/` is its own workspace on a newer SDK. Build it with
+  `stellar contract build` (stellar-cli 30 or newer) from `contracts/rent`.
+
+  **Price a tank from a simulation, never a guess.** Nearly all rent is for the
+  code, not the instance: about 9 to 18 XLM per 30 days for the two mainnet
+  contracts measured on 2026-12-24 (34 and 51 KB). A `max_reward` below the real
+  cost means nobody can afford to renew the target.
+  Testnet ids and transactions are in `rent/testnet.json`.
+
+  Known limits: a tank cannot read the target's real expiry, so whoever opens it
+  must pass the right `live_until`; a renewal needs somebody to send it, such as
+  `apps/web/scripts/rent-keeper.mjs`; only the instance and code are extended,
+  not the target's own data entries; and it has not been audited.
+- **`rent/toll-gate`** (`orbital-toll-gate`) - collects a tank's toll without
+  changing the target: it charges the caller, then makes the call, in one
+  transaction. Calls made directly to the target stay free. It holds nothing and
+  must stay separate from the tank, because it calls whatever it is told to.
+- **`rent/metered-demo`** (`orbital-metered-demo`) - a counter that charges each
+  caller its tank's toll.
 - **`vault`** (`orbital-vault`) - **placeholder only, not a working contract.**
   Empty crate (`src/lib.rs` is a doc comment, no `#[contract]`) that exists so
   `tests/property.rs` and `tests/fuzz.rs` - `#[ignore]`d specifications of the

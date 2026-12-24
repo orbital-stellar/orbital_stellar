@@ -124,6 +124,8 @@ export {
   generateContractHooks,
 } from "./generate.js";
 
+export { diffSpecs } from "./diffSpecs.js";
+export type { SpecChange, SpecDiff, SpecImpact } from "./diffSpecs.js";
 export { verifySchema } from "./verifySchema.js";
 export type {
   SchemaVerdict,

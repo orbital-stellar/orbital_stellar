@@ -17,7 +17,7 @@ import { relative } from "node:path";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 
-const ENTRIES = ["index", "devtools", "vitePlugin"];
+const ENTRIES = ["index", "contractHealth", "devtools", "vitePlugin"];
 const TOP_N = 15;
 
 const requested = process.argv.slice(2);

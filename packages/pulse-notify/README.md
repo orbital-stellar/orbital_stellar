@@ -226,6 +226,29 @@ The server must stream newline-delimited `data: <JSON>\n\n` frames (standard SSE
 
 Hook instances with the same `serverUrl`, `contractId`, `topics`, and `token` share one `EventSource` connection from the internal pool.
 
+### `useContractHealth(config)`
+
+Live upgrade and expiry status of one contract. Imported from its own entry point, so apps that do not use it do not ship it:
+
+```tsx
+"use client";
+import { useContractHealth } from "@orbital-stellar/pulse-notify/contract-health";
+
+export function ContractStatus({ contractId }: { contractId: string }) {
+  const { health, lastEvent } = useContractHealth({ serverUrl: "/api", contractId });
+  if (lastEvent?.type === "contract.upgraded" && lastEvent.impact === "breaking") {
+    return <p>Interface changed: {lastEvent.changes[0]?.detail}</p>;
+  }
+  return <p>{health?.status ?? "Checking"}</p>;
+}
+```
+
+The hook opens `GET {serverUrl}/contract_health/{contractId}` with optional `network` and `token` query parameters. The server streams `ContractHealth` snapshots and `ContractLifecycleEvent`s from pulse-core's `ContractMonitor`; `apps/web/app/api/contract_health` is a reference implementation. Pass `contractId: null` to stay disconnected.
+
+### `useContractState(rpcUrl, contractId, key, options?)`
+
+Reads one contract ledger entry through the RPC's `getLedgerEntries` and keeps it fresh. `key` is a base64 XDR `LedgerKey`; `data` is `null` when the entry does not exist. Set `autoRefreshOn: { serverUrl, contractId }` to also refetch when the contract emits an event, over the same `/contract_events` stream as `useContractEvent`.
+
 ### `<StellarConnectionStatus serverUrl address />`
 
 Small client-side status indicator for places that need connection health but do not need to wire `connected` and `error` state by hand.

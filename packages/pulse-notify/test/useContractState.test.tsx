@@ -27,7 +27,7 @@ const KEY = "AAAAAQAAAAU=";
 function mockFetchOnce(data: unknown) {
   return vi.fn().mockResolvedValueOnce({
     ok: true,
-    json: () => Promise.resolve({ result: data }),
+    json: () => Promise.resolve({ result: { entries: [data] } }),
   });
 }
 
@@ -81,7 +81,7 @@ describe("useContractState", () => {
 
     globalThis.fetch = vi.fn().mockReturnValueOnce({
       ok: true,
-      json: () => fetchPromise.then(() => ({ result: ledgerData })),
+      json: () => fetchPromise.then(() => ({ result: { entries: [ledgerData] } })),
     });
 
     const { result } = renderHook(() => useContractState(RPC_URL, CONTRACT_ID, KEY));
@@ -121,6 +121,19 @@ describe("useContractState", () => {
     expect(result.current.error).toBe("Invalid key");
   });
 
+  it("returns null without an error when the entry does not exist", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ result: { entries: [], latestLedger: 1 } }),
+    });
+
+    const { result } = renderHook(() => useContractState(RPC_URL, CONTRACT_ID, KEY));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.data).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
   it("returns data null and loading true initially", () => {
     globalThis.fetch = vi.fn().mockReturnValue(new Promise(() => {}));
 
@@ -156,11 +169,11 @@ describe("useContractState", () => {
       .fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: () => Promise.resolve({ result: { xdr: "AAAAAA==", seq: 1 } }),
+        json: () => Promise.resolve({ result: { entries: [{ xdr: "AAAAAA==", seq: 1 }] } }),
       })
       .mockResolvedValueOnce({
         ok: true,
-        json: () => Promise.resolve({ result: { xdr: "BBBBBB==", seq: 2 } }),
+        json: () => Promise.resolve({ result: { entries: [{ xdr: "BBBBBB==", seq: 2 }] } }),
       });
 
     globalThis.fetch = fetchFn;
@@ -203,8 +216,8 @@ describe("useContractState", () => {
       expect(call[0]).toBe(RPC_URL);
       const body = JSON.parse(call[1].body);
       expect(body.jsonrpc).toBe("2.0");
-      expect(body.method).toBe("getLedgerEntry");
-      expect(body.params.key).toBe(KEY);
+      expect(body.method).toBe("getLedgerEntries");
+      expect(body.params).toEqual({ keys: [KEY] });
     });
   });
 
@@ -225,7 +238,9 @@ describe("useContractState", () => {
 
       await waitFor(() => {
         expect(MockEventSource.instances.length).toBe(1);
-        expect(MockEventSource.instances[0]!.url).toContain(CONTRACT_ID);
+        expect(MockEventSource.instances[0]!.url).toBe(
+          `${EVENT_SERVER}/contract_events/${CONTRACT_ID}`,
+        );
       });
     });
 
@@ -244,11 +259,11 @@ describe("useContractState", () => {
         .fn()
         .mockResolvedValueOnce({
           ok: true,
-          json: () => Promise.resolve({ result: { xdr: "AAAAAA==", seq: 1 } }),
+          json: () => Promise.resolve({ result: { entries: [{ xdr: "AAAAAA==", seq: 1 }] } }),
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: () => Promise.resolve({ result: { xdr: "BBBBBB==", seq: 2 } }),
+          json: () => Promise.resolve({ result: { entries: [{ xdr: "BBBBBB==", seq: 2 }] } }),
         });
 
       globalThis.fetch = fetchFn;
@@ -291,7 +306,7 @@ describe("useContractState", () => {
     it("does not refetch on non-contract.emitted events", async () => {
       const fetchFn = vi.fn().mockResolvedValue({
         ok: true,
-        json: () => Promise.resolve({ result: { xdr: "AAAAAA==" } }),
+        json: () => Promise.resolve({ result: { entries: [{ xdr: "AAAAAA==" }] } }),
       });
 
       globalThis.fetch = fetchFn;
@@ -339,7 +354,7 @@ describe("useContractState", () => {
     it("uses filter to determine which events trigger refetch", async () => {
       const fetchFn = vi.fn().mockResolvedValue({
         ok: true,
-        json: () => Promise.resolve({ result: { xdr: "AAAAAA==" } }),
+        json: () => Promise.resolve({ result: { entries: [{ xdr: "AAAAAA==" }] } }),
       });
 
       globalThis.fetch = fetchFn;

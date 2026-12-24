@@ -1,0 +1,4 @@
+# data/integrity.json records SHA-256 digests of these files, so their bytes
+# must not depend on the platform they are checked out on.
+data/* text eol=lf
+apps/web/public/data/* text eol=lf

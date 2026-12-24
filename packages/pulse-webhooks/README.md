@@ -35,6 +35,17 @@ new WebhookDelivery(watcher, {
 });
 ```
 
+### Contract upgrade and expiry alerts
+
+`WebhookDelivery` accepts any `Watcher`, including `ContractMonitor.all` from `@orbital-stellar/pulse-core`. Upgrades, expiry and renewals are then signed, retried and dead-lettered like every other event:
+
+```ts
+const monitor = new ContractMonitor({ rpcUrl: "https://mainnet.sorobanrpc.com" });
+monitor.watch("CBQD...");
+new WebhookDelivery(monitor.all, { url: "https://example.com/hooks", secret });
+monitor.start();
+```
+
 ## Quickstart - receiver side
 
 ```ts

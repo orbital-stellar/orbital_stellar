@@ -62,7 +62,60 @@ async function main() {
         process.exitCode = result.exitCode;
       },
     )
-    .demandCommand(1, "Please provide a command (verify)")
+    .command(
+      "check-upgrade <contractId>",
+      "Checks whether a new WASM build would break callers of a deployed contract",
+      (yargs) =>
+        yargs
+          .positional("contractId", {
+            type: "string",
+            demandOption: true,
+            describe: "Deployed contract that would be upgraded (C...)",
+          })
+          .option("wasm", {
+            type: "string",
+            demandOption: true,
+            describe: "Path to the new WASM build",
+          })
+          .option("rpc-url", {
+            type: "string",
+            describe: "Soroban RPC endpoint. Defaults to the public endpoint for --network",
+          })
+          .option("network", {
+            type: "string",
+            choices: ["mainnet", "testnet", "futurenet"],
+            default: "testnet",
+            describe: "Network contractId is deployed on",
+          })
+          .option("fail-on", {
+            type: "string",
+            choices: ["breaking", "review"],
+            default: "breaking",
+            describe: "Lowest impact that exits 1",
+          })
+          .option("json", {
+            type: "boolean",
+            default: false,
+            describe: "Print the result as JSON instead of human-readable text",
+          }),
+      async (argv) => {
+        const { runCheckUpgrade } = await import("../dist/cli/checkUpgrade.js");
+
+        const result = await runCheckUpgrade({
+          contractId: argv.contractId,
+          wasmPath: argv.wasm,
+          rpcUrl: argv.rpcUrl,
+          network: argv.network,
+          failOn: argv.failOn,
+          json: argv.json,
+        });
+
+        if (result.stdout) console.log(result.stdout);
+        if (result.stderr) console.error(result.stderr);
+        process.exitCode = result.exitCode;
+      },
+    )
+    .demandCommand(1, "Please provide a command (verify, check-upgrade)")
     .strict()
     .help().argv;
 }

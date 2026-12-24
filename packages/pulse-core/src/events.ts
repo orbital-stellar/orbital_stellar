@@ -25,6 +25,9 @@ export type {
   ContractInvokedEvent,
   ContractEmittedEvent,
   ContractEvent,
+  ContractUpgradedEvent,
+  ContractExpiryEvent,
+  ContractLifecycleEvent,
   AnchorTransactionEvent,
   AnchorFlowEvent,
 } from "./index.js";

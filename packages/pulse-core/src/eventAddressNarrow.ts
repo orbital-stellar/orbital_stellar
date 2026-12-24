@@ -44,6 +44,12 @@ export function describeEvent(event: NormalizedEvent): string {
       return `Contract invoked ${event.contractId}`;
     case "contract.emitted":
       return `Contract emitted ${event.contractId}`;
+    case "contract.upgraded":
+      return `Contract upgraded ${event.contractId} (${event.impact})`;
+    case "contract.expiring":
+    case "contract.expired":
+    case "contract.renewed":
+      return `Contract ${event.entry} ${event.type.split(".")[1]} ${event.contractId}`;
     case "anchor.transaction_status_changed":
       return `Anchor transaction ${event.transaction_id} status changed to ${event.status}`;
     case "anchor.deposit.initiated":
