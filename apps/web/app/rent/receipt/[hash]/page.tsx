@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PrintButton } from "@/components/rent/actions";
+import { ForgetPaidCard, PrintButton } from "@/components/rent/actions";
 import styles from "@/components/rent/rent.module.css";
 import { getReceipt } from "@/lib/rent";
 import {
@@ -79,6 +79,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ hash: 
   const tank = receipt.lines.find((l) => l.tank !== undefined)?.tank;
   return (
     <div className={styles.narrow}>
+      {tank !== undefined && <ForgetPaidCard tank={tank} hash={receipt.hash} />}
       <article className={styles.receipt}>
         <p className={styles.note}>
           Orbital rent receipt, {receipt.paidAt.slice(0, 16).replace("T", " ")} UTC

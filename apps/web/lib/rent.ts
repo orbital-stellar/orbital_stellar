@@ -461,6 +461,19 @@ export function toReceiptLine(topics: xdr.ScVal[], value: xdr.ScVal): ReceiptLin
   }
 }
 
+/** What the network knows about a transaction, and the network's own clock. */
+export async function getTransactionStatus(
+  hash: string,
+): Promise<{ status: "success" | "failed" | "unknown"; networkTime: number }> {
+  if (!/^[0-9a-f]{64}$/.test(hash)) throw new RentError("That is not a transaction hash.");
+  const found = await server(TANK_NETWORK).getTransaction(hash);
+  return {
+    status:
+      found.status === "SUCCESS" ? "success" : found.status === "FAILED" ? "failed" : "unknown",
+    networkTime: Number(found.latestLedgerCloseTime),
+  };
+}
+
 /** The receipt for a transaction, or `null` if the network no longer has it. */
 export async function getReceipt(hash: string): Promise<Receipt | null> {
   if (!/^[0-9a-f]{64}$/.test(hash)) return null;

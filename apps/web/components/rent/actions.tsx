@@ -1,19 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import styles from "@/components/rent/rent.module.css";
 import {
-  call,
-  cardMoneyReady,
-  connectWallet,
   forgetCardAccount,
-  forwardCardMoney,
   openCardAccount,
-  runWithWallet,
   savedCardAccount,
   type CardAccount,
-} from "@/components/rent/client";
+} from "@/components/rent/cardAccount";
+import { call, connectWallet, runWithWallet, settleCardPayment } from "@/components/rent/client";
 import { suggestedLimit } from "@/lib/rentPlan";
 import {
   CARD_MIN_XLM,
@@ -299,29 +295,33 @@ function CardPayment({ tank, xlm }: { tank: number; xlm: string }) {
   const { busy, error, run } = useTask();
   const [account, setAccount] = useState<CardAccount | null>(null);
   const [checkout, setCheckout] = useState<string | null>(null);
-  const forwarding = useRef(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
-  useEffect(() => setAccount(savedCardAccount(tank)), [tank]);
+  useEffect(() => {
+    let stopped = false;
+    // No storage means no payment can be waiting either.
+    void savedCardAccount(tank)
+      .catch(() => null)
+      .then((saved) => {
+        if (!stopped) setAccount(saved);
+      });
+    return () => {
+      stopped = true;
+    };
+  }, [tank]);
 
   useEffect(() => {
     if (!account) return;
     let stopped = false;
     const check = async (): Promise<void> => {
-      if (forwarding.current) return;
-      const amount = await cardMoneyReady(account).catch(() => 0n);
-      if (stopped || amount === 0n || forwarding.current) return;
-      forwarding.current = true;
-      await run(async () => {
-        try {
-          const { hash } = await forwardCardMoney(account, tank, amount);
-          forgetCardAccount(tank);
-          router.push(`/rent/receipt/${hash}`);
-        } catch (e) {
-          // Keep the account: the next check retries with whatever is still there.
-          forwarding.current = false;
-          throw e;
-        }
-      });
+      try {
+        const hash = await settleCardPayment(tank);
+        if (stopped) return;
+        setProblem(null);
+        if (hash) router.push(`/rent/receipt/${hash}`);
+      } catch (e) {
+        if (!stopped) setProblem(e instanceof Error ? e.message : "Something went wrong.");
+      }
     };
     void check();
     const timer = setInterval(() => void check(), CARD_POLL_MS);
@@ -329,7 +329,7 @@ function CardPayment({ tank, xlm }: { tank: number; xlm: string }) {
       stopped = true;
       clearInterval(timer);
     };
-  }, [account, tank, router, run]);
+  }, [account, tank, router]);
 
   return (
     <div className={styles.form}>
@@ -364,9 +364,9 @@ function CardPayment({ tank, xlm }: { tank: number; xlm: string }) {
           ? "Waiting for your card payment. This page finishes on its own when it arrives. If you close it, come back in this same browser."
           : `Cards start at ${CARD_MIN_XLM} XLM. You buy about 2 XLM more than that to cover network costs, and MoonPay adds its own fee.`}
       </p>
-      {error && (
+      {(error ?? problem) && (
         <p className={styles.error} role="alert">
-          {error}
+          {error ?? problem}
         </p>
       )}
     </div>
@@ -430,6 +430,16 @@ export function PayPanel({
       )}
     </div>
   );
+}
+
+/** Drops the one-time key, now that the receipt it was kept for is on screen. */
+export function ForgetPaidCard({ tank, hash }: { tank: number; hash: string }) {
+  useEffect(() => {
+    void savedCardAccount(tank)
+      .then((account) => (account?.sent?.hash === hash ? forgetCardAccount(tank) : undefined))
+      .catch(() => undefined);
+  }, [tank, hash]);
+  return null;
 }
 
 export function PrintButton() {

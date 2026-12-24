@@ -72,8 +72,10 @@ rent contract.
 
 Card providers cannot pay a contract, so `/rent/<tank>/pay` makes a one-time
 account in the sponsor's browser. MoonPay delivers XLM to it and the page
-forwards the money to the tank. This server never has the key, so if the sponsor
-clears their browser data before the money arrives, it is lost.
+forwards the money to the tank. The page can be closed and reopened at any point
+without losing the payment or paying twice. The key cannot be read or copied,
+even by the page, and this server never has it, so if the sponsor clears their
+browser data before the money is forwarded, it is lost.
 
 Two scripts run outside the site:
 

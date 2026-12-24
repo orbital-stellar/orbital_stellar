@@ -1,6 +1,13 @@
 "use client";
 
 import {
+  forgetCardAccount,
+  rememberSent,
+  savedCardAccount,
+  signWithCardAccount,
+  type CardAccount,
+} from "@/components/rent/cardAccount";
+import {
   CARD_OVERHEAD_STROOPS,
   NETWORK_PASSPHRASES,
   RENT_CONTRACTS,
@@ -55,53 +62,46 @@ export async function runWithWallet(source: string, action: RentAction): Promise
   return call<Submitted>("submit", { xdr: signed.signedTxXdr });
 }
 
-/**
- * A one-time account that receives card money and pays it into one tank.
- *
- * Its key is made here and never leaves this browser, so nobody running this
- * site can touch the payment. It stays in local storage until the payment is
- * through: losing it in between would lose the money.
- */
-export type CardAccount = { address: string; secret: string };
-
-const storageKey = (tank: number): string => `orbital-rent-card:${TANK_NETWORK}:${tank}`;
-
-export function savedCardAccount(tank: number): CardAccount | null {
-  try {
-    const raw = localStorage.getItem(storageKey(tank));
-    return raw ? (JSON.parse(raw) as CardAccount) : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function openCardAccount(tank: number): Promise<CardAccount> {
-  const saved = savedCardAccount(tank);
-  if (saved) return saved;
-  const { Keypair } = await import("@stellar/stellar-sdk");
-  const pair = Keypair.random();
-  const account = { address: pair.publicKey(), secret: pair.secret() };
-  localStorage.setItem(storageKey(tank), JSON.stringify(account));
-  // Refuse to take money this browser would forget how to spend.
-  if (savedCardAccount(tank)?.address !== account.address) {
-    throw new Error("This browser blocks storage, which card payments need. Try another browser.");
-  }
-  return account;
-}
-
-export function forgetCardAccount(tank: number): void {
-  localStorage.removeItem(storageKey(tank));
-}
-
 /** What is left for the tank after the costs of the one-time account. */
-export async function cardMoneyReady(account: CardAccount): Promise<bigint> {
+async function cardMoneyReady(account: CardAccount): Promise<bigint> {
   const { balance } = await call<{ balance: string }>(`account/${account.address}`);
   const spendable = BigInt(balance) - CARD_OVERHEAD_STROOPS;
   return spendable > 0n ? spendable : 0n;
 }
 
+/**
+ * Takes a tank's card payment one step further: call it until it returns the
+ * hash of the payment into the tank. Safe to call from a page that was closed
+ * and reopened at any point, or from two tabs, without paying twice.
+ */
+export async function settleCardPayment(tank: number): Promise<string | null> {
+  return navigator.locks.request(`rent-card-${tank}`, { ifAvailable: true }, async (lock) => {
+    const account = lock && (await savedCardAccount(tank));
+    if (!account) return null;
+    const { sent } = account;
+    let lost = false;
+    if (sent) {
+      const { status, networkTime } = await call<{
+        status: "success" | "failed" | "unknown";
+        networkTime: number;
+      }>(`transaction/${sent.hash}`);
+      if (status === "success") return sent.hash;
+      if (status === "unknown" && networkTime <= sent.expiresAt) {
+        return (await call<Submitted>("submit", { xdr: sent.xdr })).hash;
+      }
+      lost = status === "unknown";
+    }
+    const amount = await cardMoneyReady(account);
+    if (amount > 0n) return (await forwardCardMoney(account, tank, amount)).hash;
+    if (!sent || !lost) return null;
+    // The money left, but too long ago for the network to still show how.
+    await forgetCardAccount(tank);
+    return sent.hash;
+  });
+}
+
 /** Forwards everything that arrived to the tank. */
-export async function forwardCardMoney(
+async function forwardCardMoney(
   account: CardAccount,
   tank: number,
   amount: bigint,
@@ -112,7 +112,7 @@ export async function forwardCardMoney(
     tank,
     amount: amount.toString(),
   });
-  const { Address, Keypair, Transaction, scValToNative } = await import("@stellar/stellar-sdk");
+  const { Address, Transaction, scValToNative } = await import("@stellar/stellar-sdk");
   const tx = new Transaction(xdr, PASSPHRASE);
   // Signed without a wallet showing it to anyone, so check it says what we asked.
   const [op, ...others] = tx.operations;
@@ -130,6 +130,13 @@ export async function forwardCardMoney(
   ) {
     throw new Error("Unexpected payment.");
   }
-  tx.sign(Keypair.fromSecret(account.secret));
-  return call<Submitted>("submit", { xdr: tx.toXDR() });
+  tx.addSignature(account.address, await signWithCardAccount(account, tx.hash()));
+  const sent = {
+    hash: Buffer.from(tx.hash()).toString("hex"),
+    xdr: tx.toXDR(),
+    expiresAt: Number(tx.timeBounds?.maxTime),
+  };
+  if (!(sent.expiresAt > 0)) throw new Error("Unexpected payment.");
+  await rememberSent(tank, account, sent);
+  return call<Submitted>("submit", { xdr: sent.xdr });
 }
