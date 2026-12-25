@@ -85,6 +85,10 @@ export function explorerUrl(network: RentNetwork, kind: "tx" | "contract", id: s
   return `https://stellar.expert/explorer/${network === "mainnet" ? "public" : "testnet"}/${kind}/${id}`;
 }
 
+export function receiptPath(hash: string, network: RentNetwork): string {
+  return `/rent/receipt/${hash}${network === TANK_NETWORK ? "" : `?network=${network}`}`;
+}
+
 /** Amounts are stroops as decimal strings, so they survive JSON. */
 export type RentAction =
   | { action: "open"; target: string; periodDays: number; maxReward: string }
@@ -94,11 +98,28 @@ export type RentAction =
   | { action: "save" | "withdraw"; amount: string }
   | { action: "fund" | "pay"; tank: number; amount: string }
   | { action: "refund" | "renew"; tank: number }
-  | { action: "approve"; tank: number; code: string };
+  | { action: "approve"; tank: number; code: string }
+  | ExtendAction;
+
+/** Buys time for a contract directly from the network, without a tank. */
+export type ExtendAction = {
+  action: "extend";
+  contract: string;
+  days: number;
+  network: RentNetwork;
+};
 
 export type ReceiptLine = {
   kind:
-    "renewed" | "funded" | "paid" | "saved" | "withdrawn" | "refunded" | "opened" | "code_approved";
+    | "renewed"
+    | "extended"
+    | "funded"
+    | "paid"
+    | "saved"
+    | "withdrawn"
+    | "refunded"
+    | "opened"
+    | "code_approved";
   tank?: number;
   /** The contract the money was for. */
   target?: string;
@@ -121,6 +142,7 @@ export type Receipt = {
 
 export const RECEIPT_TITLES: Record<ReceiptLine["kind"], string> = {
   renewed: "Contract renewed",
+  extended: "Contract extended",
   funded: "Refundable contribution",
   paid: "Rent payment",
   saved: "Added to savings",

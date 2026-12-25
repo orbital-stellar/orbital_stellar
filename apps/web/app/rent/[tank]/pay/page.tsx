@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import HealthPanel from "@/components/rent/HealthPanel";
 import { PayPanel } from "@/components/rent/actions";
 import styles from "@/components/rent/rent.module.css";
-import { getHealth, getTank, quote } from "@/lib/rent";
+import { entryPrices, getHealth, getTank } from "@/lib/rent";
 import { cardPaymentsEnabled } from "@/lib/rentCard";
-import { priceFor } from "@/lib/rentPlan";
+import { monthlyPrice, priceFor } from "@/lib/rentPlan";
 import { LEDGERS_PER_DAY, TANK_NETWORK, formatXlm, parseXlm, shortId } from "@/lib/rentShared";
 import { getLabelRecords } from "@/lib/registryData";
 
@@ -28,7 +28,8 @@ export default async function PayPage({
   const tank = await getTank(Number(raw)).catch(() => null);
   if (!tank) notFound();
   const health = await getHealth(TANK_NETWORK, tank.target).catch(() => null);
-  const monthly = health ? await quote(TANK_NETWORK, health, 30).catch(() => null) : null;
+  const prices = health ? await entryPrices(TANK_NETWORK, health).catch(() => null) : null;
+  const monthly = prices && monthlyPrice(prices);
   const days = Math.round(tank.period / LEDGERS_PER_DAY);
   const price = monthly === null ? null : priceFor(monthly, days);
 
