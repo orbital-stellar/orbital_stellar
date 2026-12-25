@@ -22,12 +22,14 @@ import {
   type ContractHealth,
 } from "@orbital-stellar/pulse-core";
 import { SOROBAN_RPC_URLS } from "@/lib/engine";
+import { extensionTarget, type EntryPrice } from "@/lib/rentPlan";
 import {
   LEDGERS_PER_DAY,
   MAX_LEDGERS,
   NETWORK_PASSPHRASES,
   RENT_CONTRACTS,
   TANK_NETWORK,
+  type ExtendAction,
   type Receipt,
   type ReceiptLine,
   type RentAction,
@@ -221,47 +223,81 @@ export async function getHealth(
   return health;
 }
 
+type Entry = { key: xdr.LedgerKey; left: number };
+
+/** Every ledger entry the contract stops working without. */
+function entriesOf(health: ContractHealth): Entry[] {
+  const entries = [
+    { key: new Contract(health.contractId).getFootprint(), left: health.instance.ledgersRemaining },
+  ];
+  if (health.code && health.wasmHash) {
+    const hash = Buffer.from(health.wasmHash, "hex");
+    entries.push({
+      key: xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash })),
+      left: health.code.ledgersRemaining,
+    });
+  }
+  if (health.reference && health.externalRef) {
+    entries.push({
+      key: xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: Address.fromString(health.externalRef.owner).toScAddress(),
+          key: xdr.ScVal.scvExecutableTag(health.externalRef.tag),
+          durability: xdr.ContractDataDurability.persistent(),
+        }),
+      ),
+      left: health.reference.ledgersRemaining,
+    });
+  }
+  return entries;
+}
+
+/** Most to bid for a place in a ledger. The network charges less when it can. */
+const MAX_INCLUSION_FEE = "10000";
+
+function extension(
+  network: RentNetwork,
+  source: Account,
+  keys: xdr.LedgerKey[],
+  extendTo: number,
+): Transaction {
+  return new TransactionBuilder(source, {
+    fee: MAX_INCLUSION_FEE,
+    networkPassphrase: NETWORK_PASSPHRASES[network],
+  })
+    .addOperation(Operation.extendFootprintTtl({ extendTo }))
+    .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
+    .setTimeout(300)
+    .build();
+}
+
+const PRICED_LEDGERS = 30 * LEDGERS_PER_DAY;
+
 /**
- * What keeping a contract live for `days` costs at today's network prices, in
- * stroops. `null` when it cannot be priced: the contract has already expired,
- * or it is paid up nearly as far ahead as the network allows.
+ * What each of a contract's entries costs at today's network prices, or `null`
+ * when that cannot be read or the contract has already expired. Simulated
+ * prices include a margin, so the network usually charges less.
  */
-export async function quote(
+export async function entryPrices(
   network: RentNetwork,
   health: ContractHealth,
-  days: number,
-): Promise<bigint | null> {
+): Promise<EntryPrice[] | null> {
   if (health.status === "expired") return null;
-  const keys = [new Contract(health.contractId).getFootprint()];
-  if (health.wasmHash) {
-    keys.push(
-      xdr.LedgerKey.contractCode(
-        new xdr.LedgerKeyContractCode({ hash: Buffer.from(health.wasmHash, "hex") }),
-      ),
-    );
-  }
-  const entries = [health.instance, health.code];
-  const costs = await Promise.all(
-    keys.map(async (key, i) => {
-      const left = entries[i]!.ledgersRemaining;
-      const extendTo = Math.min(left + days * LEDGERS_PER_DAY, MAX_LEDGERS);
-      const added = extendTo - left;
-      if (added < LEDGERS_PER_DAY) return null;
-      const tx = new TransactionBuilder(reader(), {
-        fee: BASE_FEE,
-        networkPassphrase: NETWORK_PASSPHRASES[network],
-      })
-        .addOperation(Operation.extendFootprintTtl({ extendTo }))
-        .setSorobanData(new SorobanDataBuilder().setReadOnly([key]).build())
-        .setTimeout(60)
-        .build();
-      const result = await server(network).simulateTransaction(tx);
+  const prices = await Promise.all(
+    entriesOf(health).map(async ({ key, left }): Promise<EntryPrice | null> => {
+      const extendTo = extensionTarget([left], 30);
+      if (extendTo === null) return { left, monthly: null };
+      const result = await server(network).simulateTransaction(
+        extension(network, reader(), [key], extendTo),
+      );
       if (rpc.Api.isSimulationError(result)) return null;
       // Rent grows in step with time, so scale up if the network's limit cut it short.
-      return (BigInt(result.minResourceFee) * BigInt(days * LEDGERS_PER_DAY)) / BigInt(added);
+      const monthly =
+        (BigInt(result.minResourceFee) * BigInt(PRICED_LEDGERS)) / BigInt(extendTo - left);
+      return { left, monthly };
     }),
   );
-  return costs.some((c) => c === null) ? null : costs.reduce<bigint>((sum, c) => sum + c!, 0n);
+  return prices.some((p) => p === null) ? null : (prices as EntryPrice[]);
 }
 
 function parseTankId(value: unknown): number {
@@ -298,7 +334,7 @@ async function expiryOf(contractId: string): Promise<number> {
 /** The contract call for an action taken by `source`. */
 export async function toCall(
   source: string,
-  a: RentAction,
+  a: Exclude<RentAction, ExtendAction>,
 ): Promise<{ method: string; args: xdr.ScVal[] }> {
   const from = address(source);
   switch (a.action) {
@@ -352,17 +388,64 @@ export async function toCall(
   }
 }
 
+async function payer(network: RentNetwork, source: string): Promise<Account> {
+  try {
+    return await server(network).getAccount(source);
+  } catch {
+    throw new RentError(`This account has no XLM on ${network} yet.`);
+  }
+}
+
+export function parseNetwork(value: unknown): RentNetwork {
+  if (value !== "testnet" && value !== "mainnet") throw new RentError("Choose a network.");
+  return value;
+}
+
+/**
+ * Extends every entry a contract needs, whenever the payer likes. The payment
+ * is the transaction's own fee, so it never passes through a contract of ours.
+ */
+async function prepareExtension(source: string, action: ExtendAction): Promise<string> {
+  const network = parseNetwork(action.network);
+  const { days } = action;
+  if (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > 180) {
+    throw new RentError("Choose between 1 and 180 days.");
+  }
+  const health = await getHealth(network, action.contract);
+  if (!health) throw new RentError(`There is no contract with this ID on ${network}.`, 404);
+  if (health.status === "expired") {
+    throw new RentError(
+      "This contract has expired. It has to be restored before it can be extended.",
+    );
+  }
+  const entries = entriesOf(health);
+  const extendTo = extensionTarget(
+    entries.map((e) => e.left),
+    days,
+  );
+  if (extendTo === null) {
+    throw new RentError("This contract is already paid up as far ahead as the network allows.");
+  }
+  const tx = extension(
+    network,
+    await payer(network, source),
+    entries.map((e) => e.key),
+    extendTo,
+  );
+  const simulated = await server(network).simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(simulated)) {
+    throw new RentError("The network could not price this extension. Try again shortly.", 502);
+  }
+  return rpc.assembleTransaction(tx, simulated).build().toXDR();
+}
+
 /** An unsigned transaction, ready for the person's own wallet. */
 export async function prepare(source: string, action: RentAction): Promise<string> {
   if (!StrKey.isValidEd25519PublicKey(source))
     throw new RentError("That is not a Stellar account.");
+  if (action.action === "extend") return prepareExtension(source, action);
   const { method, args } = await toCall(source, action);
-  let account: Account;
-  try {
-    account = await server(TANK_NETWORK).getAccount(source);
-  } catch {
-    throw new RentError(`This account has no XLM on ${TANK_NETWORK} yet.`);
-  }
+  const account = await payer(TANK_NETWORK, source);
   const tx = new TransactionBuilder(account, {
     fee: BASE_FEE,
     networkPassphrase: NETWORK_PASSPHRASES[TANK_NETWORK],
@@ -376,10 +459,11 @@ export async function prepare(source: string, action: RentAction): Promise<strin
   return rpc.assembleTransaction(tx, simulated).build().toXDR();
 }
 
-/** Only relays calls to the rent contract, so this is not an open relay. */
-function assertRentCall(tx: Transaction): void {
+/** Only relays rent payments, so this is not an open relay. */
+function assertRentCall(tx: Transaction, network: RentNetwork): void {
   const [op, ...others] = tx.operations;
-  if (op?.type === "invokeHostFunction" && others.length === 0) {
+  if (op?.type === "extendFootprintTtl" && others.length === 0) return;
+  if (network === TANK_NETWORK && op?.type === "invokeHostFunction" && others.length === 0) {
     const fn = op.func;
     if (
       fn.switch().value === xdr.HostFunctionType.hostFunctionTypeInvokeContract().value &&
@@ -394,17 +478,26 @@ function assertRentCall(tx: Transaction): void {
 const CONFIRM_ATTEMPTS = 20;
 const CONFIRM_INTERVAL_MS = 1_000;
 
-export async function submit(signedXdr: string): Promise<{ hash: string; result: string | null }> {
+export async function submit(
+  signedXdr: string,
+  network: RentNetwork = TANK_NETWORK,
+): Promise<{ hash: string; result: string | null }> {
   let tx: Transaction;
   try {
-    tx = new Transaction(signedXdr, NETWORK_PASSPHRASES[TANK_NETWORK]);
+    tx = new Transaction(signedXdr, NETWORK_PASSPHRASES[network]);
   } catch {
     throw new RentError("That transaction could not be read.");
   }
-  assertRentCall(tx);
-  const rpcServer = server(TANK_NETWORK);
+  assertRentCall(tx, network);
+  const rpcServer = server(network);
   const sent = await rpcServer.sendTransaction(tx);
-  if (sent.status === "ERROR") throw new RentError("The network rejected this transaction.");
+  if (sent.status === "ERROR") {
+    throw new RentError(
+      sent.errorResult?.result().switch().name === "txInsufficientBalance"
+        ? "This account does not have enough XLM."
+        : "The network rejected this transaction. Nothing was paid.",
+    );
+  }
   if (sent.status === "TRY_AGAIN_LATER") {
     throw new RentError("The network is busy. Nothing was sent; try again.", 503);
   }
@@ -414,7 +507,9 @@ export async function submit(signedXdr: string): Promise<{ hash: string; result:
       const value = found.returnValue ? scValToNative(found.returnValue) : null;
       return { hash: sent.hash, result: value === null ? null : String(value) };
     }
-    if (found.status === "FAILED") throw new RentError("The transaction failed. Nothing was paid.");
+    if (found.status === "FAILED") {
+      throw new RentError("The transaction failed. Only the network fee was charged.");
+    }
     await new Promise((resolve) => setTimeout(resolve, CONFIRM_INTERVAL_MS));
   }
   // Unknown, not failed: a retry could pay twice.
@@ -474,15 +569,58 @@ export async function getTransactionStatus(
   };
 }
 
+/** A direct extension as a receipt line, or `null` for other transactions. */
+export function toExtensionLine(
+  envelope: xdr.TransactionEnvelope,
+  meta: xdr.TransactionMeta,
+  ledger: number,
+  network: RentNetwork,
+): ReceiptLine | null {
+  if (envelope.switch().name !== "envelopeTypeTx") return null;
+  const tx = new Transaction(envelope, NETWORK_PASSPHRASES[network]);
+  const [op, ...others] = tx.operations;
+  if (op?.type !== "extendFootprintTtl" || others.length > 0) return null;
+  const instance = envelope
+    .v1()
+    .tx()
+    .ext()
+    .sorobanData()
+    .resources()
+    .footprint()
+    .readOnly()
+    .find(
+      (key) =>
+        key.switch().name === "contractData" &&
+        key.contractData().key().switch().name === "scvLedgerKeyContractInstance",
+    );
+  if (!instance) return null;
+  const ext = meta.switch() === 4 ? meta.v4().sorobanMeta()?.ext() : undefined;
+  return {
+    kind: "extended",
+    target: Address.fromScAddress(instance.contractData().contract()).toString(),
+    account: tx.source,
+    ...(ext?.switch() === 1 ? { amount: ext.v1().rentFeeCharged().toString() } : {}),
+    renewedAt: ledger,
+    liveUntil: ledger + op.extendTo,
+  };
+}
+
 /** The receipt for a transaction, or `null` if the network no longer has it. */
-export async function getReceipt(hash: string): Promise<Receipt | null> {
+export async function getReceipt(
+  hash: string,
+  network: RentNetwork = TANK_NETWORK,
+): Promise<Receipt | null> {
   if (!/^[0-9a-f]{64}$/.test(hash)) return null;
-  const found = await server(TANK_NETWORK).getTransaction(hash);
+  const found = await server(network).getTransaction(hash);
   if (found.status !== "SUCCESS") return null;
   const lines: ReceiptLine[] = [];
+  const extended = toExtensionLine(found.envelopeXdr, found.resultMetaXdr, found.ledger, network);
+  if (extended) lines.push(extended);
   for (const event of found.events.contractEventsXdr.flat()) {
     const id = event.contractId();
-    if (!id || StrKey.encodeContract(id as unknown as Buffer) !== tanksContract()) continue;
+    if (!id || StrKey.encodeContract(id as unknown as Buffer) !== RENT_CONTRACTS[network]?.tanks) {
+      continue;
+    }
     const body = event.body().v0();
     const line = toReceiptLine(body.topics(), body.data());
     if (line) lines.push(line);
@@ -494,7 +632,7 @@ export async function getReceipt(hash: string): Promise<Receipt | null> {
   }
   return {
     hash,
-    network: TANK_NETWORK,
+    network,
     ledger: found.ledger,
     paidAt: new Date(Number(found.createdAt) * 1000).toISOString(),
     lines,

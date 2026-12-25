@@ -159,6 +159,7 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: flex-end;
+  align-content: flex-start;
 }
 .field {
   display: flex;

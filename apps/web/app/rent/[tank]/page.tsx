@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import HealthPanel from "@/components/rent/HealthPanel";
 import { RenewButton, SavingsForms, SponsorLink, TollForm } from "@/components/rent/actions";
 import styles from "@/components/rent/rent.module.css";
-import { getHealth, getTank, getTankEvents, quote } from "@/lib/rent";
-import { priceFor, renewalsCovered } from "@/lib/rentPlan";
+import { entryPrices, getHealth, getTank, getTankEvents } from "@/lib/rent";
+import { monthlyPrice, priceFor, renewalsCovered } from "@/lib/rentPlan";
 import {
   LEDGERS_PER_DAY,
   RECEIPT_TITLES,
@@ -30,7 +30,8 @@ export default async function TankPage({ params }: { params: Promise<{ tank: str
     getHealth(TANK_NETWORK, tank.target).catch(() => null),
     getTankEvents(tank.id).catch(() => null),
   ]);
-  const monthly = health ? await quote(TANK_NETWORK, health, 30).catch(() => null) : null;
+  const prices = health ? await entryPrices(TANK_NETWORK, health).catch(() => null) : null;
+  const monthly = prices && monthlyPrice(prices);
 
   const days = Math.round(tank.period / LEDGERS_PER_DAY);
   const price = monthly === null ? null : priceFor(monthly, days);
@@ -141,7 +142,14 @@ export default async function TankPage({ params }: { params: Promise<{ tank: str
               Anyone can.{" "}
               {due
                 ? `The tank repays ${formatXlm(tank.reward)} XLM right now, and the offer rises as expiry gets closer.`
-                : `It can next be renewed around ${health ? dateOfLedger(tank.dueAt, health.ledger) : "its due date"}.`}
+                : `The tank next pays around ${health ? dateOfLedger(tank.dueAt, health.ledger) : "its due date"}.`}{" "}
+              <Link
+                className={styles.link}
+                href={`/rent?contract=${tank.target}&network=${TANK_NETWORK}`}
+              >
+                Add time from your own wallet
+              </Link>{" "}
+              whenever you like.
             </p>
           </div>
           {due && !tank.paused && <RenewButton tank={tank.id} />}

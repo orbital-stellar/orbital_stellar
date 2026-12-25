@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import HealthPanel from "@/components/rent/HealthPanel";
-import { OpenTank } from "@/components/rent/actions";
+import { ExtendForm, OpenTank } from "@/components/rent/actions";
 import styles from "@/components/rent/rent.module.css";
-import { RentError, getHealth, listTanks, quote, type Tank } from "@/lib/rent";
-import { priceFor } from "@/lib/rentPlan";
+import { RentError, entryPrices, getHealth, listTanks, type Tank } from "@/lib/rent";
+import { extensionTarget, monthlyPrice, priceFor } from "@/lib/rentPlan";
 import {
   LEDGERS_PER_DAY,
   TANK_NETWORK,
@@ -61,14 +61,21 @@ async function Result({ contract, network }: { contract: string; network: RentNe
       </p>
     );
   }
-  const [monthly, tanks] = await Promise.all([
-    quote(network, health, 30).catch(() => null),
+  const [prices, tanks] = await Promise.all([
+    entryPrices(network, health).catch(() => null),
     network === TANK_NETWORK
       ? listTanks()
           .then((all) => all.filter((t) => t.target === contract))
           .catch(() => null)
       : [],
   ]);
+  const monthly = prices && monthlyPrice(prices);
+  const canExtend =
+    prices !== null &&
+    extensionTarget(
+      prices.map((p) => p.left),
+      1,
+    ) !== null;
   const label = getLabelRecords().find((l) => l.contractId === contract);
 
   return (
@@ -100,6 +107,24 @@ async function Result({ contract, network }: { contract: string; network: RentNe
       </div>
 
       <div className={styles.sections}>
+        {prices && canExtend && (
+          <section className={`${styles.section} ${styles.option}`}>
+            <div>
+              <h2 className={styles.heading}>Extend it now</h2>
+              <p className={styles.note}>
+                Add time whenever you like, up to 180 days ahead. Anyone can pay, not only the
+                owner, and the money goes straight to the network.
+              </p>
+              {tanks && tanks.length > 0 && (
+                <p className={styles.note}>
+                  This contract has a rent tank. The tank keeps to its own schedule, so it may pay
+                  for a renewal before the time you add runs out.
+                </p>
+              )}
+            </div>
+            <ExtendForm contract={contract} network={network} entries={prices} />
+          </section>
+        )}
         {tanks === null && (
           <p className={styles.error}>Could not read this contract&apos;s rent tanks right now.</p>
         )}
@@ -120,7 +145,7 @@ async function Result({ contract, network }: { contract: string; network: RentNe
           {network !== TANK_NETWORK ? (
             <p className={styles.note}>
               Tanks run on {TANK_NETWORK} for now, because the rent contract has not been audited.
-              The days and prices above are live from {network}.
+              You can still extend this contract yourself above.
             </p>
           ) : monthly === null ? (
             <p className={styles.note}>A tank can be opened once this contract can be priced.</p>
@@ -144,7 +169,7 @@ export default async function RentPage({ searchParams }: { searchParams: Search 
       <h1 className={styles.title}>Don&apos;t let your contract expire</h1>
       <p className={styles.lead}>
         Stellar contracts pay rent, and they stop working when it runs out. See how long yours has
-        left, then choose who pays: you, your users, or a sponsor with a card.
+        left, add more whenever you want, or choose who pays from now on.
       </p>
       <form className={styles.search} action="/rent">
         <input

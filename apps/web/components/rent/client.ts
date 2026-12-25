@@ -13,6 +13,7 @@ import {
   RENT_CONTRACTS,
   TANK_NETWORK,
   type RentAction,
+  type RentNetwork,
 } from "@/lib/rentShared";
 
 type Submitted = { hash: string; result: string | null };
@@ -35,7 +36,7 @@ export async function call<T>(path: string, body?: unknown): Promise<T> {
 const PASSPHRASE = NETWORK_PASSPHRASES[TANK_NETWORK];
 
 /** Asks Freighter for the account to use. */
-export async function connectWallet(): Promise<string> {
+export async function connectWallet(expected: RentNetwork = TANK_NETWORK): Promise<string> {
   const freighter = await import("@stellar/freighter-api");
   const { isConnected } = await freighter.isConnected();
   if (!isConnected) {
@@ -44,22 +45,23 @@ export async function connectWallet(): Promise<string> {
   const access = await freighter.requestAccess();
   if (access.error || !access.address) throw new Error("The wallet did not share an account.");
   const network = await freighter.getNetworkDetails();
-  if (network.networkPassphrase !== PASSPHRASE) {
-    throw new Error(`Switch Freighter to ${TANK_NETWORK}, then try again.`);
+  if (network.networkPassphrase !== NETWORK_PASSPHRASES[expected]) {
+    throw new Error(`Switch Freighter to ${expected}, then try again.`);
   }
   return access.address;
 }
 
 /** Builds an action, has the wallet sign it, and waits for confirmation. */
 export async function runWithWallet(source: string, action: RentAction): Promise<Submitted> {
+  const network = action.action === "extend" ? action.network : TANK_NETWORK;
   const { xdr } = await call<{ xdr: string }>("prepare", { source, ...action });
   const freighter = await import("@stellar/freighter-api");
   const signed = await freighter.signTransaction(xdr, {
-    networkPassphrase: PASSPHRASE,
+    networkPassphrase: NETWORK_PASSPHRASES[network],
     address: source,
   });
   if (signed.error || !signed.signedTxXdr) throw new Error("Not signed, so nothing was paid.");
-  return call<Submitted>("submit", { xdr: signed.signedTxXdr });
+  return call<Submitted>("submit", { xdr: signed.signedTxXdr, network });
 }
 
 /** What is left for the tank after the costs of the one-time account. */

@@ -22,6 +22,7 @@ export const metadata: Metadata = {
 
 const ACCOUNT_LABELS: Record<ReceiptLine["kind"], string> = {
   renewed: "Renewed by",
+  extended: "Paid by",
   funded: "Paid by",
   paid: "Paid by",
   saved: "Paid by",
@@ -45,14 +46,22 @@ function detailsOf(line: ReceiptLine, receipt: Receipt): [string, string][] {
     if (savings !== "0") rows.push(["From the owner's savings", `${formatXlm(savings)} XLM`]);
   }
   if (line.account) rows.push([ACCOUNT_LABELS[line.kind], line.account]);
+  if (line.kind === "extended") rows.push(["Paid to", "The Stellar network, as rent"]);
   if (line.kind === "paid") rows.push(["Used for", "This contract's future rent only"]);
   if (line.kind === "saved") rows.push(["Used for", "Rent of the tanks this account owns"]);
   return rows;
 }
 
-export default async function ReceiptPage({ params }: { params: Promise<{ hash: string }> }) {
+export default async function ReceiptPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ hash: string }>;
+  searchParams: Promise<{ network?: string | string[] }>;
+}) {
   const { hash } = await params;
-  const receipt = await getReceipt(hash).catch(() => null);
+  const network = (await searchParams).network === "mainnet" ? "mainnet" : TANK_NETWORK;
+  const receipt = await getReceipt(hash, network).catch(() => null);
   const isHash = /^[0-9a-f]{64}$/.test(hash);
 
   if (!receipt) {
@@ -65,7 +74,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ hash: 
             <>
               {" "}
               An older payment can still be{" "}
-              <a className={styles.link} href={explorerUrl(TANK_NETWORK, "tx", hash)}>
+              <a className={styles.link} href={explorerUrl(network, "tx", hash)}>
                 looked up on stellar.expert
               </a>
               .
@@ -117,6 +126,14 @@ export default async function ReceiptPage({ params }: { params: Promise<{ hash: 
         {tank !== undefined && (
           <Link className={styles.quiet} href={`/rent/${tank}`}>
             View the rent tank
+          </Link>
+        )}
+        {receipt.lines[0]?.kind === "extended" && (
+          <Link
+            className={styles.quiet}
+            href={`/rent?contract=${receipt.lines[0].target}&network=${network}`}
+          >
+            View the contract
           </Link>
         )}
       </div>

@@ -10,14 +10,18 @@ import {
   type CardAccount,
 } from "@/components/rent/cardAccount";
 import { call, connectWallet, runWithWallet, settleCardPayment } from "@/components/rent/client";
-import { suggestedLimit } from "@/lib/rentPlan";
+import { extensionPrice, extensionTarget, suggestedLimit, type EntryPrice } from "@/lib/rentPlan";
 import {
   CARD_MIN_XLM,
   PERIOD_CHOICES_DAYS,
+  dateOfLedger,
+  describeDays,
   formatXlm,
   parseXlm,
+  receiptPath,
   shortId,
   type RentAction,
+  type RentNetwork,
 } from "@/lib/rentShared";
 
 type Work = () => Promise<void>;
@@ -113,6 +117,70 @@ function AmountForm({
       </button>
       {children}
       {done && <p className={styles.message}>Saved.</p>}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** Adds time to any contract, at any moment, from the visitor's own wallet. */
+export function ExtendForm({
+  contract,
+  network,
+  entries,
+}: {
+  contract: string;
+  network: RentNetwork;
+  entries: EntryPrice[];
+}) {
+  const router = useRouter();
+  const { busy, error, run } = useTask();
+  const [value, setValue] = useState("30");
+  const days = /^\d{1,3}$/.test(value.trim()) ? Number(value) : 0;
+  const valid = days >= 1 && days <= 180;
+  const target = valid
+    ? extensionTarget(
+        entries.map((e) => e.left),
+        days,
+      )
+    : null;
+  return (
+    <form
+      className={styles.form}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(async () => {
+          const account = await connectWallet(network);
+          const { hash } = await runWithWallet(account, {
+            action: "extend",
+            contract,
+            days,
+            network,
+          });
+          router.push(receiptPath(hash, network));
+        });
+      }}
+    >
+      <label className={styles.field}>
+        Days to add
+        <input
+          className={styles.input}
+          inputMode="numeric"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </label>
+      <button className={styles.button} disabled={busy || target === null}>
+        {busy ? "Waiting for wallet" : "Extend now"}
+      </button>
+      <p className={styles.message} aria-live="polite">
+        {target === null
+          ? "Enter between 1 and 180 days."
+          : `Costs up to ${formatXlm(extensionPrice(entries, target))} XLM on ${network}. It will then have ${describeDays(target)} left, until about ${dateOfLedger(target, 0)}.`}
+      </p>
       {error && (
         <p className={styles.error} role="alert">
           {error}

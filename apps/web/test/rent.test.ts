@@ -11,10 +11,18 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readableError, submit, toCall, toReceiptLine } from "@/lib/rent";
+import { prepare, readableError, submit, toCall, toExtensionLine, toReceiptLine } from "@/lib/rent";
 import { cardCheckoutUrl, cardPaymentsEnabled, signMoonPayUrl } from "@/lib/rentCard";
-import { priceFor, renewalsCovered, suggestedLimit } from "@/lib/rentPlan";
-import { describeDays, formatXlm, parseXlm } from "@/lib/rentShared";
+import {
+  extensionPrice,
+  extensionTarget,
+  monthlyPrice,
+  priceFor,
+  renewalsCovered,
+  suggestedLimit,
+} from "@/lib/rentPlan";
+import { MAX_LEDGERS, describeDays, formatXlm, parseXlm } from "@/lib/rentShared";
+import EXTENSION from "./fixtures/rentExtension.json";
 
 const XLM = 10_000_000n;
 const ACCOUNT = "GBQ52NQ4SWIX3MH74WVLNY6ACJWFUOWJZX57DPJ3BJYG3GNXOS337LMF";
@@ -51,6 +59,26 @@ describe("planning", () => {
     expect(renewalsCovered({ ...saving, autopay: 4n * XLM }, 10n * XLM)).toBe(0);
   });
 
+  it("adds time to what is left, and stops at the network's limit", () => {
+    const day = 17_280;
+    expect(extensionTarget([40 * day, 28 * day], 30)).toBe(58 * day);
+    expect(extensionTarget([28 * day], 180)).toBe(MAX_LEDGERS);
+    expect(extensionTarget([MAX_LEDGERS - day + 1], 30)).toBeNull();
+  });
+
+  it("charges only for the entries an extension reaches", () => {
+    const day = 17_280;
+    const entries = [
+      { left: 10 * day, monthly: 3n * XLM },
+      { left: 25 * day, monthly: 30n * XLM },
+      { left: MAX_LEDGERS, monthly: null },
+    ];
+    expect(extensionPrice(entries, 20 * day)).toBe(1n * XLM);
+    expect(extensionPrice(entries, 40 * day)).toBe(18n * XLM);
+    expect(monthlyPrice(entries)).toBeNull();
+    expect(monthlyPrice(entries.slice(0, 2))).toBe(33n * XLM);
+  });
+
   it("never rounds the time left up", () => {
     expect(describeDays(17_280 * 2 - 1)).toBe("1 day");
     expect(describeDays(17_279)).toBe("less than a day");
@@ -66,12 +94,23 @@ describe("rent transactions", () => {
     await expect(toCall(ACCOUNT, { action: "steal" } as never)).rejects.toThrow("Unknown action");
   });
 
-  it("only relays calls to the rent contract", async () => {
+  it("refuses an extension it cannot make sense of", async () => {
+    const good = { action: "extend", contract: TARGET, days: 30, network: "mainnet" } as const;
+    for (const days of [0, 181, 1.5, "30"]) {
+      const bad = { ...good, days } as typeof good;
+      await expect(prepare(ACCOUNT, bad)).rejects.toThrow("between 1 and 180 days");
+    }
+    const elsewhere = { ...good, network: "futurenet" } as never;
+    await expect(prepare(ACCOUNT, elsewhere)).rejects.toThrow("Choose a network");
+    await expect(prepare(ACCOUNT, { ...good, contract: ACCOUNT })).rejects.toThrow("contract ID");
+  });
+
+  it("only relays rent payments", async () => {
     const pair = Keypair.random();
-    const build = (op: xdr.Operation): string => {
+    const build = (op: xdr.Operation, networkPassphrase = Networks.TESTNET): string => {
       const tx = new TransactionBuilder(new Account(pair.publicKey(), "1"), {
         fee: BASE_FEE,
-        networkPassphrase: Networks.TESTNET,
+        networkPassphrase,
       })
         .addOperation(op)
         .setTimeout(60)
@@ -82,6 +121,8 @@ describe("rent transactions", () => {
     const payment = Operation.payment({ destination: ACCOUNT, asset: Asset.native(), amount: "1" });
     for (const op of [payment, new Contract(TARGET).call("renew")]) {
       await expect(submit(build(op))).rejects.toThrow("Only rent transactions");
+      const onMainnet = submit(build(op, Networks.PUBLIC), "mainnet");
+      await expect(onMainnet).rejects.toThrow("Only rent transactions");
     }
     await expect(submit("not xdr")).rejects.toThrow("could not be read");
   });
@@ -124,6 +165,20 @@ describe("receipts", () => {
       sources: { usage: "5000000", funders: "0", savings: "95152116" },
       renewedAt: 6_423_059,
       liveUntil: 7_459_859,
+    });
+  });
+
+  it("shows the rent really charged for a direct extension", () => {
+    // Testnet transaction 3051cd1af7be67387b964f78f677b02d1cdfb7f251f68aaca10645a84986ba40.
+    const envelope = xdr.TransactionEnvelope.fromXDR(EXTENSION.envelope, "base64");
+    const meta = xdr.TransactionMeta.fromXDR(EXTENSION.meta, "base64");
+    expect(toExtensionLine(envelope, meta, 6435597, "testnet")).toEqual({
+      kind: "extended",
+      target: "CB6OWQZG6MUYGKAVPZ3FSK7KTD4RBIOEBXYKST3QXBEV5CNDLKZZDSIH",
+      account: "GDTJGHCBWR4SVYPCTAWFUYTE5GU77G67QIH7GS6XIQH7C4PUGWTQVXIA",
+      amount: "431872",
+      renewedAt: 6435597,
+      liveUntil: 7477465,
     });
   });
 
