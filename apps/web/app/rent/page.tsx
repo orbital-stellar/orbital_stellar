@@ -3,11 +3,20 @@ import Link from "next/link";
 import HealthPanel from "@/components/rent/HealthPanel";
 import { ExtendForm, OpenTank } from "@/components/rent/actions";
 import styles from "@/components/rent/rent.module.css";
-import { RentError, entryPrices, getHealth, listTanks, type Tank } from "@/lib/rent";
+import {
+  RentError,
+  countExtensions,
+  entryPrices,
+  getHealth,
+  listTanks,
+  type Tank,
+} from "@/lib/rent";
 import { extensionTarget, monthlyPrice, priceFor } from "@/lib/rentPlan";
 import {
   LEDGERS_PER_DAY,
+  RENT_EXTENDERS,
   TANK_NETWORK,
+  explorerUrl,
   formatXlm,
   shortId,
   type RentNetwork,
@@ -23,6 +32,9 @@ export const metadata: Metadata = {
 type Search = Promise<{ contract?: string | string[]; network?: string | string[] }>;
 
 const EXAMPLE = "CDJGK3KJMLQK6EVGOMIOQT35IFT2BTDVWC4ICEAXR7WBFTDGOP7FGXCV";
+
+/** Real money counts once Orbital's contract is on mainnet. */
+const EXTENSIONS_SHOWN: RentNetwork = RENT_EXTENDERS.mainnet ? "mainnet" : "testnet";
 
 function TankRows({ tanks, name }: { tanks: Tank[]; name: (tank: Tank) => string }) {
   return (
@@ -76,6 +88,7 @@ async function Result({ contract, network }: { contract: string; network: RentNe
       prices.map((p) => p.left),
       1,
     ) !== null;
+  const extender = RENT_EXTENDERS[network];
   const label = getLabelRecords().find((l) => l.contractId === contract);
 
   return (
@@ -115,6 +128,15 @@ async function Result({ contract, network }: { contract: string; network: RentNe
                 Add time whenever you like, up to 180 days ahead. Anyone can pay, not only the
                 owner, and the money goes straight to the network.
               </p>
+              {extender && (
+                <p className={styles.note}>
+                  Orbital&apos;s contract makes the extension and{" "}
+                  <a className={styles.link} href={explorerUrl(network, "contract", extender)}>
+                    records it publicly
+                  </a>
+                  , so anyone can check it went through Orbital.
+                </p>
+              )}
               {tanks && tanks.length > 0 && (
                 <p className={styles.note}>
                   This contract has a rent tank. The tank keeps to its own schedule, so it may pay
@@ -162,7 +184,13 @@ export default async function RentPage({ searchParams }: { searchParams: Search 
   const params = await searchParams;
   const contract = typeof params.contract === "string" ? params.contract.trim() : "";
   const network: RentNetwork = params.network === "mainnet" ? "mainnet" : "testnet";
-  const recent = contract ? null : await listTanks().catch(() => null);
+  const [recent, extensions] = contract
+    ? [null, null]
+    : await Promise.all([
+        listTanks().catch(() => null),
+        countExtensions(EXTENSIONS_SHOWN).catch(() => null),
+      ]);
+  const extender = RENT_EXTENDERS[EXTENSIONS_SHOWN];
 
   return (
     <div className={styles.inner}>
@@ -203,6 +231,15 @@ export default async function RentPage({ searchParams }: { searchParams: Search 
               Check our own registry
             </Link>
           </p>
+          {extensions !== null && extensions > 0 && extender && (
+            <p className={styles.note} style={{ marginTop: 12 }}>
+              {extensions.toLocaleString("en-US")} {extensions === 1 ? "extension" : "extensions"}{" "}
+              made through Orbital on {EXTENSIONS_SHOWN}.{" "}
+              <a className={styles.link} href={explorerUrl(EXTENSIONS_SHOWN, "contract", extender)}>
+                See them on stellar.expert
+              </a>
+            </p>
+          )}
           {recent && recent.length > 0 && (
             <section className={styles.sections}>
               <h2 className={styles.heading}>Contracts kept alive here</h2>

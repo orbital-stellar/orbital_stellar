@@ -72,6 +72,13 @@ only globs `packages/*` and `apps/*`); it has its own toolchain and CI job.
   must pass the right `live_until`; a renewal needs somebody to send it, such as
   `apps/web/scripts/rent-keeper.mjs`; only the instance and code are extended,
   not the target's own data entries; and it has not been audited.
+- **`rent/extender`** (`orbital-rent-extender`) - extends any contract at any
+  time and publishes an `Extended` event naming the target and the payer, so
+  anyone can see the extension was made through Orbital. The network's own
+  operation leaves no such trace and refuses memos. It holds no money, has no
+  owner and never calls the target. `count()` is the number of successful
+  calls, including any that added no time because the target already lived
+  longer. Like every contract it needs rent itself, and can extend itself.
 - **`rent/toll-gate`** (`orbital-toll-gate`) - collects a tank's toll without
   changing the target: it charges the caller, then makes the call, in one
   transaction. Calls made directly to the target stay free. It holds nothing and

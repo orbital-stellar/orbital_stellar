@@ -16,6 +16,16 @@ export const RENT_CONTRACTS: Record<RentNetwork, { tanks: string; tollGate: stri
   mainnet: null,
 };
 
+/**
+ * The contract that extensions go through, so that anyone can see Orbital made
+ * them (`contracts/rent/extender`). `null` until it is on that network;
+ * extensions there use the network's own operation and carry no such proof.
+ */
+export const RENT_EXTENDERS: Record<RentNetwork, string | null> = {
+  testnet: "CA2UEIJ5D4S2DDFMEIS24LGEXZUGAQWP7GOZTREJRAGN6KNOBYW3GYSO",
+  mainnet: null,
+};
+
 /** Where tanks can be opened and paid today. */
 export const TANK_NETWORK: RentNetwork = "testnet";
 
@@ -137,6 +147,8 @@ export type Receipt = {
   network: RentNetwork;
   ledger: number;
   paidAt: string;
+  /** Whether one of Orbital's contracts recorded it, rather than only the network. */
+  throughOrbital: boolean;
   lines: ReceiptLine[];
 };
 

@@ -91,7 +91,8 @@ export default async function ReceiptPage({
       {tank !== undefined && <ForgetPaidCard tank={tank} hash={receipt.hash} />}
       <article className={styles.receipt}>
         <p className={styles.note}>
-          Orbital rent receipt, {receipt.paidAt.slice(0, 16).replace("T", " ")} UTC
+          {receipt.throughOrbital ? "Orbital rent receipt" : "Stellar rent payment"},{" "}
+          {receipt.paidAt.slice(0, 16).replace("T", " ")} UTC
         </p>
         {receipt.lines.map((line, i) => (
           <section key={i} style={{ marginTop: 28 }}>
@@ -119,6 +120,10 @@ export default async function ReceiptPage({
         </dl>
         <p className={styles.note} style={{ marginTop: 20 }}>
           Network fees are separate and not included.
+          {receipt.lines[0]?.kind === "extended" &&
+            (receipt.throughOrbital
+              ? " Made through Orbital: its contract recorded this extension in the same transaction."
+              : " Paid with the network's own operation, which does not record the site or tool that was used.")}
         </p>
       </article>
       <div className={styles.actions}>

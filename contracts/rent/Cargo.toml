@@ -4,7 +4,7 @@
 # hashes of the contracts already deployed from the parent.
 [workspace]
 resolver = "2"
-members = ["tank", "toll-gate", "metered-demo"]
+members = ["tank", "extender", "toll-gate", "metered-demo"]
 
 [workspace.dependencies]
 soroban-sdk = "30.1.0"
