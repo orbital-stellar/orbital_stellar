@@ -28,6 +28,7 @@ import {
   MAX_LEDGERS,
   NETWORK_PASSPHRASES,
   RENT_CONTRACTS,
+  RENT_EXTENDERS,
   TANK_NETWORK,
   type ExtendAction,
   type Receipt,
@@ -120,17 +121,32 @@ function reader(): Account {
   return new Account(Keypair.random().publicKey(), "0");
 }
 
-async function view(method: string, ...args: xdr.ScVal[]): Promise<unknown> {
+async function read(
+  network: RentNetwork,
+  contract: string,
+  method: string,
+  ...args: xdr.ScVal[]
+): Promise<unknown> {
   const tx = new TransactionBuilder(reader(), {
     fee: BASE_FEE,
-    networkPassphrase: NETWORK_PASSPHRASES[TANK_NETWORK],
+    networkPassphrase: NETWORK_PASSPHRASES[network],
   })
-    .addOperation(new Contract(tanksContract()).call(method, ...args))
+    .addOperation(new Contract(contract).call(method, ...args))
     .setTimeout(60)
     .build();
-  const result = await server(TANK_NETWORK).simulateTransaction(tx);
+  const result = await server(network).simulateTransaction(tx);
   if (rpc.Api.isSimulationError(result)) throw new RentError(readableError(result.error, method));
   return result.result ? scValToNative(result.result.retval) : undefined;
+}
+
+async function view(method: string, ...args: xdr.ScVal[]): Promise<unknown> {
+  return read(TANK_NETWORK, tanksContract(), method, ...args);
+}
+
+/** Extensions made through Orbital, or `null` where its contract is not deployed. */
+export async function countExtensions(network: RentNetwork): Promise<number | null> {
+  const extender = RENT_EXTENDERS[network];
+  return extender ? Number(await read(network, extender, "count")) : null;
 }
 
 const u64 = (value: number): xdr.ScVal => nativeToScVal(value, { type: "u64" });
@@ -271,6 +287,30 @@ function extension(
     .build();
 }
 
+/** The same extension through Orbital's contract, which publishes that it did it. */
+function recordedExtension(
+  network: RentNetwork,
+  extender: string,
+  source: Account,
+  target: string,
+  extendTo: number,
+): Transaction {
+  return new TransactionBuilder(source, {
+    fee: MAX_INCLUSION_FEE,
+    networkPassphrase: NETWORK_PASSPHRASES[network],
+  })
+    .addOperation(
+      new Contract(extender).call(
+        "extend",
+        address(source.accountId()),
+        address(target),
+        u32(extendTo),
+      ),
+    )
+    .setTimeout(300)
+    .build();
+}
+
 const PRICED_LEDGERS = 30 * LEDGERS_PER_DAY;
 
 /**
@@ -403,7 +443,7 @@ export function parseNetwork(value: unknown): RentNetwork {
 
 /**
  * Extends every entry a contract needs, whenever the payer likes. The payment
- * is the transaction's own fee, so it never passes through a contract of ours.
+ * is the transaction's own fee, so no contract of ours ever holds it.
  */
 async function prepareExtension(source: string, action: ExtendAction): Promise<string> {
   const network = parseNetwork(action.network);
@@ -426,12 +466,16 @@ async function prepareExtension(source: string, action: ExtendAction): Promise<s
   if (extendTo === null) {
     throw new RentError("This contract is already paid up as far ahead as the network allows.");
   }
-  const tx = extension(
-    network,
-    await payer(network, source),
-    entries.map((e) => e.key),
-    extendTo,
-  );
+  const account = await payer(network, source);
+  const extender = RENT_EXTENDERS[network];
+  const tx = extender
+    ? recordedExtension(network, extender, account, health.contractId, extendTo)
+    : extension(
+        network,
+        account,
+        entries.map((e) => e.key),
+        extendTo,
+      );
   const simulated = await server(network).simulateTransaction(tx);
   if (rpc.Api.isSimulationError(simulated)) {
     throw new RentError("The network could not price this extension. Try again shortly.", 502);
@@ -459,19 +503,25 @@ export async function prepare(source: string, action: RentAction): Promise<strin
   return rpc.assembleTransaction(tx, simulated).build().toXDR();
 }
 
+/** The contract a transaction calls, if a call is all it does. */
+function calledContract(tx: Transaction): string | null {
+  const [op, ...others] = tx.operations;
+  if (op?.type !== "invokeHostFunction" || others.length > 0) return null;
+  if (op.func.switch().name !== "hostFunctionTypeInvokeContract") return null;
+  return Address.fromScAddress(op.func.invokeContract().contractAddress()).toString();
+}
+
+/** Orbital's own rent contracts on a network. */
+function ownContracts(network: RentNetwork): (string | null | undefined)[] {
+  return [RENT_CONTRACTS[network]?.tanks, RENT_EXTENDERS[network]];
+}
+
 /** Only relays rent payments, so this is not an open relay. */
 function assertRentCall(tx: Transaction, network: RentNetwork): void {
   const [op, ...others] = tx.operations;
   if (op?.type === "extendFootprintTtl" && others.length === 0) return;
-  if (network === TANK_NETWORK && op?.type === "invokeHostFunction" && others.length === 0) {
-    const fn = op.func;
-    if (
-      fn.switch().value === xdr.HostFunctionType.hostFunctionTypeInvokeContract().value &&
-      Address.fromScAddress(fn.invokeContract().contractAddress()).toString() === tanksContract()
-    ) {
-      return;
-    }
-  }
+  const called = calledContract(tx);
+  if (called && ownContracts(network).includes(called)) return;
   throw new RentError("Only rent transactions can be sent here.");
 }
 
@@ -519,7 +569,7 @@ export async function submit(
   );
 }
 
-/** One rent event as a receipt line, or `null` for other events. */
+/** One event of Orbital's rent contracts as a receipt line, or `null` for others. */
 export function toReceiptLine(topics: xdr.ScVal[], value: xdr.ScVal): ReceiptLine | null {
   const [name, first, second] = topics.map((t) => scValToNative(t) as unknown);
   const data = scValToNative(value) as Record<string, string | bigint | number>;
@@ -547,6 +597,14 @@ export function toReceiptLine(topics: xdr.ScVal[], value: xdr.ScVal): ReceiptLin
     case "saved":
     case "withdrawn":
       return { kind: name, account: first as string, amount: String(data.amount) };
+    case "extended":
+      return {
+        kind: "extended",
+        target: first as string,
+        account: second as string,
+        renewedAt: Number(data.extended_at),
+        liveUntil: Number(data.live_until),
+      };
     case "opened":
       return { kind: "opened", tank, target: second as string, account: data.owner as string };
     case "code_approved":
@@ -569,7 +627,16 @@ export async function getTransactionStatus(
   };
 }
 
-/** A direct extension as a receipt line, or `null` for other transactions. */
+/** Rent the network charged for a whole transaction, if it says. */
+function rentCharged(meta: xdr.TransactionMeta): string | undefined {
+  const ext = meta.switch() === 4 ? meta.v4().sorobanMeta()?.ext() : undefined;
+  return ext?.switch() === 1 ? ext.v1().rentFeeCharged().toString() : undefined;
+}
+
+/**
+ * An extension made with the network's own operation as a receipt line, or
+ * `null` for other transactions. Nothing in it says which site or tool was used.
+ */
 export function toExtensionLine(
   envelope: xdr.TransactionEnvelope,
   meta: xdr.TransactionMeta,
@@ -594,12 +661,11 @@ export function toExtensionLine(
         key.contractData().key().switch().name === "scvLedgerKeyContractInstance",
     );
   if (!instance) return null;
-  const ext = meta.switch() === 4 ? meta.v4().sorobanMeta()?.ext() : undefined;
   return {
     kind: "extended",
     target: Address.fromScAddress(instance.contractData().contract()).toString(),
     account: tx.source,
-    ...(ext?.switch() === 1 ? { amount: ext.v1().rentFeeCharged().toString() } : {}),
+    amount: rentCharged(meta),
     renewedAt: ledger,
     liveUntil: ledger + op.extendTo,
   };
@@ -614,18 +680,31 @@ export async function getReceipt(
   const found = await server(network).getTransaction(hash);
   if (found.status !== "SUCCESS") return null;
   const lines: ReceiptLine[] = [];
-  const extended = toExtensionLine(found.envelopeXdr, found.resultMetaXdr, found.ledger, network);
-  if (extended) lines.push(extended);
   for (const event of found.events.contractEventsXdr.flat()) {
     const id = event.contractId();
-    if (!id || StrKey.encodeContract(id as unknown as Buffer) !== RENT_CONTRACTS[network]?.tanks) {
+    if (!id || !ownContracts(network).includes(StrKey.encodeContract(id as unknown as Buffer))) {
       continue;
     }
     const body = event.body().v0();
     const line = toReceiptLine(body.topics(), body.data());
     if (line) lines.push(line);
   }
-  if (lines.length === 0) return null;
+  const throughOrbital = lines.length > 0;
+  if (throughOrbital) {
+    // The event cannot know the price. The transaction's rent is the price
+    // only when the extension is all it did.
+    const [line] = lines;
+    if (line?.kind === "extended" && found.envelopeXdr.switch().name === "envelopeTypeTx") {
+      const tx = new Transaction(found.envelopeXdr, NETWORK_PASSPHRASES[network]);
+      if (calledContract(tx) === RENT_EXTENDERS[network]) {
+        line.amount = rentCharged(found.resultMetaXdr);
+      }
+    }
+  } else {
+    const line = toExtensionLine(found.envelopeXdr, found.resultMetaXdr, found.ledger, network);
+    if (!line) return null;
+    lines.push(line);
+  }
   // Payment events carry the tank, not the contract it is for.
   for (const line of lines) {
     if (!line.target && line.tank !== undefined) line.target = (await getTank(line.tank)).target;
@@ -635,6 +714,7 @@ export async function getReceipt(
     network,
     ledger: found.ledger,
     paidAt: new Date(Number(found.createdAt) * 1000).toISOString(),
+    throughOrbital,
     lines,
   };
 }

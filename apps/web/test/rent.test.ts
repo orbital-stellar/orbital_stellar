@@ -8,10 +8,19 @@ import {
   Operation,
   TransactionBuilder,
   nativeToScVal,
+  rpc,
   xdr,
 } from "@stellar/stellar-sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { prepare, readableError, submit, toCall, toExtensionLine, toReceiptLine } from "@/lib/rent";
+import {
+  getReceipt,
+  prepare,
+  readableError,
+  submit,
+  toCall,
+  toExtensionLine,
+  toReceiptLine,
+} from "@/lib/rent";
 import { cardCheckoutUrl, cardPaymentsEnabled, signMoonPayUrl } from "@/lib/rentCard";
 import {
   extensionPrice,
@@ -21,7 +30,7 @@ import {
   renewalsCovered,
   suggestedLimit,
 } from "@/lib/rentPlan";
-import { MAX_LEDGERS, describeDays, formatXlm, parseXlm } from "@/lib/rentShared";
+import { MAX_LEDGERS, RENT_EXTENDERS, describeDays, formatXlm, parseXlm } from "@/lib/rentShared";
 import EXTENSION from "./fixtures/rentExtension.json";
 
 const XLM = 10_000_000n;
@@ -124,6 +133,10 @@ describe("rent transactions", () => {
       const onMainnet = submit(build(op, Networks.PUBLIC), "mainnet");
       await expect(onMainnet).rejects.toThrow("Only rent transactions");
     }
+    // The testnet contract means nothing on mainnet.
+    const extend = new Contract(RENT_EXTENDERS.testnet!).call("extend");
+    const elsewhere = submit(build(extend, Networks.PUBLIC), "mainnet");
+    await expect(elsewhere).rejects.toThrow("Only rent transactions");
     await expect(submit("not xdr")).rejects.toThrow("could not be read");
   });
 
@@ -135,6 +148,53 @@ describe("rent transactions", () => {
 });
 
 describe("receipts", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("credits Orbital only when Orbital's own contract recorded the extension", async () => {
+    const entry = (key: string, value: number) =>
+      new xdr.ScMapEntry({
+        key: xdr.ScVal.scvSymbol(key),
+        val: nativeToScVal(value, { type: "u32" }),
+      });
+    const extendedBy = (contract: string) =>
+      new xdr.ContractEvent({
+        ext: new xdr.ExtensionPoint(0),
+        contractId: new Contract(contract).address().toScAddress().contractId(),
+        type: xdr.ContractEventType.contract(),
+        body: new xdr.ContractEventBody(
+          0,
+          new xdr.ContractEventV0({
+            topics: [
+              xdr.ScVal.scvSymbol("extended"),
+              nativeToScVal(TARGET, { type: "address" }),
+              nativeToScVal(ACCOUNT, { type: "address" }),
+            ],
+            data: xdr.ScVal.scvMap([entry("extended_at", 100), entry("live_until", 200)]),
+          }),
+        ),
+      });
+    const receiptFor = async (events: xdr.ContractEvent[]) => {
+      vi.spyOn(rpc.Server.prototype, "getTransaction").mockResolvedValue({
+        status: "SUCCESS",
+        ledger: 100,
+        createdAt: 0,
+        envelopeXdr: xdr.TransactionEnvelope.fromXDR(EXTENSION.envelope, "base64"),
+        resultMetaXdr: xdr.TransactionMeta.fromXDR(EXTENSION.meta, "base64"),
+        events: { contractEventsXdr: [events] },
+      } as never);
+      return getReceipt("0".repeat(64), "testnet");
+    };
+
+    const ours = await receiptFor([extendedBy(RENT_EXTENDERS.testnet!)]);
+    expect(ours?.throughOrbital).toBe(true);
+    expect(ours?.lines).toEqual([
+      { kind: "extended", target: TARGET, account: ACCOUNT, renewedAt: 100, liveUntil: 200 },
+    ]);
+    // A copy of the event from someone else's contract, and no event at all.
+    expect((await receiptFor([extendedBy(TARGET)]))?.throughOrbital).toBe(false);
+    expect((await receiptFor([]))?.throughOrbital).toBe(false);
+  });
+
   it("shows whose money paid for a renewal", () => {
     const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
     const u32 = (v: number) => nativeToScVal(v, { type: "u32" });

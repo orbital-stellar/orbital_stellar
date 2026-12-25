@@ -67,14 +67,19 @@ made the demo report itself unconfigured with nothing logged (#1030). In product
 
 `/rent` checks any contract's remaining time and price, and manages rent tanks
 (`contracts/rent`). The browser only signs: `/api/rent/prepare` builds each
-transaction and `/api/rent/submit` relays it, refusing anything but calls to the
-rent contract and direct extensions.
+transaction and `/api/rent/submit` relays it, refusing anything but calls to
+Orbital's rent contracts and direct extensions.
 
 **Extend it now** adds time to any contract at any moment, on testnet or mainnet.
-It does not use a tank: the visitor's own wallet signs the network's
-`ExtendFootprintTTL` operation for the contract's instance and code (and its
-shared code reference, if it has one). The site never holds the money. Days are
-added to whatever is left, up to 180 in total. Prices shown include the margin
+It does not use a tank: the visitor's own wallet pays the network to extend the
+contract's instance and code (and its shared code reference, if it has one). The
+site never holds the money. On networks listed in `RENT_EXTENDERS`
+(`lib/rentShared.ts`, testnet for now) the extension goes through Orbital's
+`rent/extender` contract, whose event proves it went through Orbital. Elsewhere it uses
+the network's `ExtendFootprintTTL` operation, which carries no such proof, and
+the receipt says so.
+
+Days are added to whatever is left, up to 180 in total. Prices shown include the margin
 the network's simulation adds; the receipt shows the rent really charged. A tank
 does not notice time added this way and still renews on its own schedule.
 
