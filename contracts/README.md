@@ -78,7 +78,8 @@ only globs `packages/*` and `apps/*`); it has its own toolchain and CI job.
   operation leaves no such trace and refuses memos. It holds no money, has no
   owner and never calls the target. `count()` is the number of successful
   calls, including any that added no time because the target already lived
-  longer. Like every contract it needs rent itself, and can extend itself.
+  longer. Like every contract it needs rent itself, and can extend itself. See
+  [how to verify an extension](#verify-an-extension-yourself).
 - **`rent/toll-gate`** (`orbital-toll-gate`) - collects a tank's toll without
   changing the target: it charges the caller, then makes the call, in one
   transaction. Calls made directly to the target stay free. It holds nothing and
@@ -94,6 +95,62 @@ only globs `packages/*` and `apps/*`); it has its own toolchain and CI job.
   replaces this crate entirely. See [`SECURITY.md`'s no-custodial-contract
   policy](../SECURITY.md#no-custodial-contract-phase-4-worker-layer) for the
   mainnet-deployment policy.
+
+## Verify an extension yourself
+
+Nothing here uses Orbital's site or takes its word. You need
+[stellar-cli 30.1.0](https://github.com/stellar/stellar-cli/releases/tag/v30.1.0)
+and the hash of a transaction, which is on every receipt. Orbital's extender on
+testnet is `CCRZGKZPQEIW56MRMWHHXOA2GPPFBUSCSBM5HM4MDPGFZQHY6HQF4OCU`.
+
+**1. Did it go through Orbital, and who paid?**
+
+```bash
+stellar tx fetch events --network testnet --output json-formatted --hash <transaction hash>
+```
+
+Look for an `extended` event whose `contract_id` is the extender. Only that
+contract can publish under its own ID. The two addresses are the contract that
+was extended and the account that paid. The payer is whoever signed: Orbital
+makes the extension, and does not pay for it.
+
+**2. Did it really add time?**
+
+```bash
+stellar tx fetch meta --network testnet --output json-formatted --hash <transaction hash> | grep live_until_ledger_seq
+```
+
+This is the network's record, not the contract's. Each extended entry appears
+twice: the ledger it would have expired at, then the new one. 17,280 ledgers is
+about a day. To see when a contract expires now, read `liveUntilLedgerSeq` in:
+
+```bash
+stellar ledger entry fetch contract-data --network testnet --output json-formatted --instance --contract <contract ID>
+```
+
+**3. Is the extender the code in this repository?**
+
+```bash
+./contracts/rent/verify-extender.sh
+```
+
+It builds the extender from source and compares it with what testnet runs. CI
+does the same on every change to `contracts/` and once a week
+(`verify-rent-extender` in `.github/workflows/contracts.yml`), and GitHub signs a
+statement of the commit each build on `main` came from. To check that signature
+without building anything, using the GitHub CLI:
+
+```bash
+stellar contract fetch --network testnet --id CCRZGKZPQEIW56MRMWHHXOA2GPPFBUSCSBM5HM4MDPGFZQHY6HQF4OCU --out-file extender.wasm
+gh attestation verify extender.wasm --repo orbital-stellar/orbital_stellar
+```
+
+Public nodes keep transactions for about seven days. After that, use the
+extender's Events list on
+[stellar.expert](https://stellar.expert/explorer/testnet/contract/CCRZGKZPQEIW56MRMWHHXOA2GPPFBUSCSBM5HM4MDPGFZQHY6HQF4OCU).
+An earlier copy,
+[`CA2UEI…W3GYSO`](https://stellar.expert/explorer/testnet/contract/CA2UEIJ5D4S2DDFMEIS24LGEXZUGAQWP7GOZTREJRAGN6KNOBYW3GYSO),
+made five extensions on 2026-12-25 and 26, before CI built the contract.
 
 ## Registry durability (entry TTL)
 

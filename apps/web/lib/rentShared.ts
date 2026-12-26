@@ -22,9 +22,19 @@ export const RENT_CONTRACTS: Record<RentNetwork, { tanks: string; tollGate: stri
  * extensions there use the network's own operation and carry no such proof.
  */
 export const RENT_EXTENDERS: Record<RentNetwork, string | null> = {
-  testnet: "CA2UEIJ5D4S2DDFMEIS24LGEXZUGAQWP7GOZTREJRAGN6KNOBYW3GYSO",
+  testnet: "CCRZGKZPQEIW56MRMWHHXOA2GPPFBUSCSBM5HM4MDPGFZQHY6HQF4OCU",
   mainnet: null,
 };
+
+/** Deployed before the current extender. Still ours, so their receipts stay valid. */
+export const EARLIER_EXTENDERS: Record<RentNetwork, string[]> = {
+  testnet: ["CA2UEIJ5D4S2DDFMEIS24LGEXZUGAQWP7GOZTREJRAGN6KNOBYW3GYSO"],
+  mainnet: [],
+};
+
+/** How to check an extension without trusting this site. */
+export const VERIFY_URL =
+  "https://github.com/orbital-stellar/orbital_stellar/blob/main/contracts/README.md#verify-an-extension-yourself";
 
 /** Where tanks can be opened and paid today. */
 export const TANK_NETWORK: RentNetwork = "testnet";
@@ -140,6 +150,8 @@ export type ReceiptLine = {
   sources?: { usage: string; funders: string; savings: string };
   renewedAt?: number;
   liveUntil?: number;
+  /** Ledgers gained, from the network's own record of the change. */
+  added?: number;
 };
 
 export type Receipt = {

@@ -10,6 +10,7 @@ import {
   explorerUrl,
   formatXlm,
   TANK_NETWORK,
+  VERIFY_URL,
   type Receipt,
   type ReceiptLine,
 } from "@/lib/rentShared";
@@ -39,6 +40,7 @@ function detailsOf(line: ReceiptLine, receipt: Receipt): [string, string][] {
     const until = dateOfLedger(line.liveUntil, line.renewedAt, Date.parse(receipt.paidAt));
     rows.push(["Runs until", `${until}, ${describeDays(line.liveUntil - line.renewedAt)} on`]);
   }
+  if (line.added !== undefined) rows.push(["Time added", describeDays(line.added)]);
   if (line.sources) {
     const { usage, funders, savings } = line.sources;
     if (usage !== "0") rows.push(["From fees and payments", `${formatXlm(usage)} XLM`]);
@@ -128,6 +130,11 @@ export default async function ReceiptPage({
       </article>
       <div className={styles.actions}>
         <PrintButton />
+        {receipt.throughOrbital && receipt.lines[0]?.kind === "extended" && (
+          <a className={styles.quiet} href={VERIFY_URL}>
+            Verify it yourself
+          </a>
+        )}
         {tank !== undefined && (
           <Link className={styles.quiet} href={`/rent/${tank}`}>
             View the rent tank

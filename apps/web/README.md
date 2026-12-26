@@ -77,7 +77,9 @@ site never holds the money. On networks listed in `RENT_EXTENDERS`
 (`lib/rentShared.ts`, testnet for now) the extension goes through Orbital's
 `rent/extender` contract, whose event proves it went through Orbital. Elsewhere it uses
 the network's `ExtendFootprintTTL` operation, which carries no such proof, and
-the receipt says so.
+the receipt says so. The page lists a contract's extensions through Orbital over
+the last week, with the time added read from the network's own record. Anyone can
+[check one without this site](../../contracts/README.md#verify-an-extension-yourself).
 
 Days are added to whatever is left, up to 180 in total. Prices shown include the margin
 the network's simulation adds; the receipt shows the rent really charged. A tank
