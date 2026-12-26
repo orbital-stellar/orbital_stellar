@@ -14,5 +14,6 @@ export interface RawSorobanEvent {
   topic: string[];
   value: string | { xdr: string } | Record<string, unknown>;
   txHash: string;
-  inSuccessfulContractCall: boolean;
+  /** Not sent by Stellar RPC v30 and later. */
+  inSuccessfulContractCall?: boolean;
 }

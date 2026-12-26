@@ -2,7 +2,7 @@ import { appendFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, it, expect, afterEach } from "vitest";
 import { Contract, Keypair, nativeToScVal, rpc as SorobanRpc } from "@stellar/stellar-sdk";
-import { createDefaultAbiRegistryClient } from "@orbital-stellar/abi-registry";
+import { canonicalizeSpec, createDefaultAbiRegistryClient } from "@orbital-stellar/abi-registry";
 import { EventEngine } from "../../src/EventEngine.js";
 import type { ContractEmittedEvent } from "../../src/index.js";
 import { submitContractCall } from "./fixtures/submitContractCall.js";
@@ -93,7 +93,8 @@ async function publishDemoEmitterSpec(opts: {
     types: {},
   };
 
-  const blob = JSON.stringify(spec);
+  // Clients check the hash of the canonical form, not of the bytes as written.
+  const blob = canonicalizeSpec(spec);
   const specHash = createHash("sha256").update(blob).digest();
   const pointer = `data:application/json;base64,${Buffer.from(blob).toString("base64")}`;
 

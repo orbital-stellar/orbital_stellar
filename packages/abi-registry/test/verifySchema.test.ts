@@ -542,6 +542,38 @@ describe("verifySchema", () => {
       }
     });
 
+    // stellar-sdk 16.4.1 rejects with plain objects, not Errors. Both were
+    // copied from live lookups.
+    it.each([
+      {
+        code: 400,
+        message:
+          "Contract CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75 is a Stellar Asset Contract (SAC), which has no Wasm bytecode. Use contract.Client.from() to build a client from the built-in SAC spec instead.",
+      },
+      { code: 404, message: "Could not obtain contract instance from server" },
+    ])("returns unverifiable when the SDK rejects with code $code", async (rejection) => {
+      installMockServer(vi.fn().mockRejectedValue(rejection));
+
+      const verdict = await verifySchema(CONTRACT_ID, getDemoEmitterSpec(), {
+        rpcUrl: "https://mainnet.sorobanrpc.com",
+        network: "mainnet",
+      });
+
+      expect(verdict.status).toBe("unverifiable");
+    });
+
+    it("throws a readable Error for any other plain-object rejection", async () => {
+      installMockServer(vi.fn().mockRejectedValue({ code: -32603, message: "internal error" }));
+
+      const check = verifySchema(CONTRACT_ID, getDemoEmitterSpec(), {
+        rpcUrl: "https://mainnet.sorobanrpc.com",
+        network: "mainnet",
+      });
+
+      await expect(check).rejects.toBeInstanceOf(Error);
+      await expect(check).rejects.toThrow("internal error");
+    });
+
     it("includes helpful reason message", async () => {
       const emptyWasm = Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
       installMockServer(vi.fn().mockResolvedValue(emptyWasm));

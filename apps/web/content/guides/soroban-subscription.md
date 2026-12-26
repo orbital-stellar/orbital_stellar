@@ -107,7 +107,7 @@ type ContractEmittedEvent = {
   ledger?: number;             // ledger sequence number
   eventId?: string;            // unique ID from the Soroban RPC
   txHash?: string;             // containing transaction hash
-  inSuccessfulContractCall?: boolean;
+  inSuccessfulContractCall?: boolean; // absent with Stellar RPC v30 and later
   timestamp: string;           // ISO 8601
   raw?: RawSorobanEvent;
 };
@@ -127,7 +127,7 @@ type ContractInvokedEvent = {
   txHash?: string;
   timestamp: string;           // ISO 8601
   decodedData?: unknown;
-  inSuccessfulContractCall?: boolean;
+  inSuccessfulContractCall?: boolean; // absent with Stellar RPC v30 and later
   raw?: RawSorobanEvent;
 };
 ```

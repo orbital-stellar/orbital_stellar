@@ -6,6 +6,7 @@ import {
   NoopIssueReporter,
   NoopAlertManager,
   runVerificationJob,
+  verifySchema,
 } from "@orbital-stellar/abi-registry";
 import {
   OnChainAbiRegistryClient,
@@ -16,7 +17,13 @@ import {
   buildOfflineBlobs,
   wellKnownToContractSpec,
 } from "@orbital-stellar/abi-registry";
-import type { RegisteredSpec, ContractSpec, SpecRecord } from "@orbital-stellar/abi-registry";
+import type {
+  RegisteredSpec,
+  ContractSpec,
+  SpecRecord,
+  VerdictRecord,
+} from "@orbital-stellar/abi-registry";
+import { SOROBAN_RPC_URLS } from "@/lib/engine";
 import wellKnownIndex from "@orbital-stellar/abi-registry/specs/well-known/index.json";
 // Imported, not read off disk. `buildWellKnownOfflineBlobs` resolves these
 // relative to `import.meta.url`, which Turbopack rewrites into the bundle -
@@ -265,6 +272,41 @@ export async function getOnChainSpecs(): Promise<OnChainSpecsResult> {
   }
 
   return { specs, failures, configured: true };
+}
+
+const VERDICT_MAX_AGE_MS = 60 * 60_000;
+const VERDICT_TIMEOUT_MS = 8_000;
+
+/**
+ * Compares each spec with the code its contract runs, on the network it runs
+ * on. A contract that could not be read has no verdict, so the page says "not
+ * checked" rather than guessing. Kept in memory for an hour per server.
+ */
+export async function getVerdicts(specs: OnChainSpecView[]): Promise<Map<string, VerdictRecord>> {
+  const store = getVerdictStore();
+  const verdicts = await Promise.all(
+    specs.map(async ({ contractId, spec }) => {
+      const latest = await store.getLatest(contractId);
+      if (latest && Date.now() - Date.parse(latest.verifiedAt) < VERDICT_MAX_AGE_MS) return latest;
+      const network = spec.network === "mainnet" ? "mainnet" : "testnet";
+      const verdict = await Promise.race([
+        verifySchema(contractId, spec, { rpcUrl: SOROBAN_RPC_URLS[network], network }),
+        new Promise<null>((resolve) => setTimeout(resolve, VERDICT_TIMEOUT_MS, null)),
+      ]).catch(() => null);
+      if (!verdict) return latest;
+      const record: VerdictRecord = {
+        contractId,
+        status: verdict.status === "match" ? "verified" : verdict.status,
+        verifiedAt: new Date().toISOString(),
+        specVersion: spec.version,
+        ...(verdict.status === "unverifiable" ? { reason: verdict.reason } : {}),
+        ...(verdict.status === "mismatch" ? { diffs: verdict.diffs } : {}),
+      };
+      await store.record(record);
+      return record;
+    }),
+  );
+  return new Map(verdicts.flatMap((v) => (v ? [[v.contractId, v]] : [])));
 }
 
 /** What the registry explorer's per-contract detail page (#913) got for one contractId. */

@@ -438,6 +438,10 @@ function collectDiffs(
  *   a typed "not a WASM contract" error. {@link discoverContractSpec} documents
  *   the same SDK behaviour and treats any WASM-fetch failure as "nothing to
  *   discover" for this reason.
+ * - `is a Stellar Asset Contract` - the same case in stellar-sdk 16.4, which
+ *   does have its own message for it.
+ * - `Could not obtain contract` - what the SDK says when the network answers
+ *   and has no such contract or code.
  *
  * Anything else - connection refused, HTTP 5xx, timeouts - propagates, so a
  * broken RPC endpoint is never silently reported as `unverifiable`.
@@ -445,6 +449,8 @@ function collectDiffs(
 const NO_WASM_ERROR_PATTERNS: readonly RegExp[] = [
   /not found/i,
   /Cannot destructure property 'length'/i,
+  /is a Stellar Asset Contract/i,
+  /Could not obtain contract/i,
 ];
 
 function isNoWasmFailure(error: Error): boolean {
