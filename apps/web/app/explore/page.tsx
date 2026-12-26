@@ -114,8 +114,8 @@ export default function ExplorePage() {
               maxWidth: "640px",
             }}
           >
-            Look up a contract's resolved ABI spec - bundled well-known specs today, the on-chain
-            registry once it's deployed - plus its entity-label attribution, if any.
+            Look up a contract's resolved ABI spec, from the bundled well-known specs or the on-chain
+            testnet registry, plus its entity-label attribution, if any.
           </p>
 
           <div

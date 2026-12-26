@@ -76,11 +76,9 @@ async function renew(id) {
   checked.ready.sign(keeper);
   const sent = await server.sendTransaction(checked.ready);
   const done = await server.pollTransaction(sent.hash, { attempts: 30 });
-  console.log(
-    done.status === "SUCCESS"
-      ? `tank ${id}: renewed for ${xlm(checked.reward)}, ${sent.hash}`
-      : `tank ${id}: ${done.status}, ${sent.hash}`,
-  );
+  // Thrown so that the scheduled run shows as failed and somebody looks.
+  if (done.status !== "SUCCESS") throw new Error(`renewal ${done.status}, ${sent.hash}`);
+  console.log(`tank ${id}: renewed for ${xlm(checked.reward)}, ${sent.hash}`);
 }
 
 async function sweep() {
