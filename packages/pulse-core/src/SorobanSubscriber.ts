@@ -35,7 +35,8 @@ export type CursorStoreLike = CursorStore;
 /** A single event returned by the Soroban RPC. */
 export interface SorobanEvent {
   id: string;
-  pagingToken: string;
+  /** Not sent by current Stellar RPC, where `id` is also the event's position. */
+  pagingToken?: string;
   topic: string[];
   value: unknown;
   contractId?: string;
@@ -47,6 +48,11 @@ export interface SorobanEvent {
   inSuccessfulContractCall?: boolean;
   function?: string;
   args?: unknown[];
+}
+
+/** Where an event sits in the stream. Sorts as text, and works as a cursor. */
+function positionOf(event: SorobanEvent): string {
+  return event.pagingToken ?? event.id;
 }
 
 /** Minimal interface for a Soroban RPC client. */
@@ -558,7 +564,7 @@ export class SorobanSubscriber extends EventEmitter {
     const uniqueEvents = Array.from(allEventsMap.values());
 
     if (rpcCalls.length > 1) {
-      uniqueEvents.sort((a, b) => a.pagingToken.localeCompare(b.pagingToken));
+      uniqueEvents.sort((a, b) => positionOf(a).localeCompare(positionOf(b)));
     }
 
     // A bounded replay that fetched no further events has exhausted the stream
@@ -599,7 +605,8 @@ export class SorobanSubscriber extends EventEmitter {
       }
 
       const responseCursor = results.find((result) => result.cursor !== undefined)?.cursor;
-      const fallbackCursor = uniqueEvents[uniqueEvents.length - 1]?.pagingToken;
+      const lastEvent = uniqueEvents[uniqueEvents.length - 1];
+      const fallbackCursor = lastEvent && positionOf(lastEvent);
       const nextCursor = responseCursor ?? fallbackCursor;
       if (nextCursor !== undefined) {
         if (this.isReplayMode) {

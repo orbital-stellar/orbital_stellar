@@ -34,6 +34,25 @@ describe("Soroban Event Normalizer Utility Suite", () => {
     expect(emittedEvent.raw).toStrictEqual(mockTestnetEvent);
   });
 
+  it("does not call an event failed when the RPC did not say", () => {
+    const event = {
+      type: "contract",
+      ledger: 6449532,
+      ledgerClosedAt: "2026-12-26T07:48:40Z",
+      contractId: "CBGPM7FULEXM2WO4USIPC6XDJXKFUODU3EFAOVUZTJRAW4EJ2ZUA7PBJ",
+      id: "0027700529014542336-0000000000",
+      pagingToken: "0027700529014542336-0000000000",
+      topic: ["AAAADwAAAARwaW5n"],
+      value: "AAAAAwAAABM=",
+      txHash: "16b7fc46666b9412a1f76ce86e6301ca54125d038b632531036d1108ac2d1219",
+    };
+    expect(normalizeContractEvent(event)).not.toHaveProperty("inSuccessfulContractCall");
+    for (const reported of [true, false]) {
+      const result = normalizeContractEvent({ ...event, inSuccessfulContractCall: reported });
+      expect(result).toHaveProperty("inSuccessfulContractCall", reported);
+    }
+  });
+
   it("should output null and log a warning for broken payloads instead of throwing", () => {
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 

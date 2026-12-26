@@ -69,6 +69,35 @@ describe("SorobanSubscriber - coalescing and parallel filters", () => {
     cursorStore = new MemoryCursorStore();
   });
 
+  it("delivers in order across requests when the RPC sends no pagingToken", async () => {
+    // Stellar RPC identifies events by `id` alone, so six contracts, which
+    // take two requests, used to fail on the first poll with two events.
+    const live = (id: string, contractId: string) => {
+      const { pagingToken: _, ...event } = makeEvent(id, "", contractId);
+      return event as SorobanEvent;
+    };
+    const delivered: string[] = [];
+    const subscriber = new SorobanSubscriber({
+      rpc,
+      cursorStore,
+      onEvent: (event) => {
+        delivered.push(event.id);
+      },
+    });
+    subscriber.subscriptions = [1, 2, 3, 4, 5, 6].map((n) => ({
+      id: `sub${n}`,
+      filters: [{ contractIds: [`C${n}`] }],
+    }));
+    rpc.responseMap.set(JSON.stringify({ contractIds: ["C1"] }), [live("0002-0", "C1")]);
+    rpc.responseMap.set(JSON.stringify({ contractIds: ["C6"] }), [live("0001-0", "C6")]);
+
+    await subscriber.pollOnce();
+
+    expect(rpc.calls).toHaveLength(2);
+    expect(delivered).toEqual(["0001-0", "0002-0"]);
+    expect(await cursorStore.getCursor()).toBe("0002-0");
+  });
+
   it("coalesces up to 5 subscriptions into a single RPC call", async () => {
     const subscriber = new SorobanSubscriber({ rpc, cursorStore });
 

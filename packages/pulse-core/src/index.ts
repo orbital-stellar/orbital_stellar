@@ -1165,7 +1165,7 @@ export type ContractEmittedEvent = {
   eventId?: string;
   /** Transaction hash containing this event, when available. */
   txHash?: string;
-  /** Whether the emitting contract call succeeded, when available. */
+  /** Whether the emitting contract call succeeded. Absent with Stellar RPC v30 and later, which no longer reports it. */
   inSuccessfulContractCall?: boolean;
   timestamp: string;
   /** Lazy, cached `Date` derived from `event.timestamp`. Non-enumerable; does not appear in JSON.stringify output. */

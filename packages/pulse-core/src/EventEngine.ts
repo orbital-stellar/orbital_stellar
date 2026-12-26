@@ -3050,9 +3050,7 @@ export class EventEngine {
         : typeof r.tx_hash === "string"
           ? { txHash: r.tx_hash }
           : {}),
-      inSuccessfulContractCall: Boolean(
-        r.inSuccessfulContractCall ?? r.in_successful_contract_call,
-      ),
+      ...reportedSuccess(r.inSuccessfulContractCall ?? r.in_successful_contract_call),
       timestamp: r.created_at,
       raw: raw as RawSorobanEvent,
     };
@@ -3112,7 +3110,7 @@ export class EventEngine {
           ...(event.ledger !== undefined ? { ledger: event.ledger } : {}),
           eventId: event.id,
           ...(event.txHash !== undefined ? { txHash: event.txHash } : {}),
-          inSuccessfulContractCall: event.inSuccessfulContractCall ?? false,
+          ...reportedSuccess(event.inSuccessfulContractCall),
           timestamp,
           raw: event as RawSorobanEvent,
         }),
@@ -3554,7 +3552,7 @@ export interface RpcContractInvokedEvent {
   txHash: string;
   ledger: number;
   ledgerClosedAt: string;
-  inSuccessfulContractCall: boolean;
+  inSuccessfulContractCall?: boolean;
   raw: RawSorobanEvent;
   decodedData?: unknown;
 }
@@ -3570,9 +3568,17 @@ export interface RpcContractEmittedEvent {
   ledgerClosedAt: string;
   topics: string[];
   value: string;
-  inSuccessfulContractCall: boolean;
+  inSuccessfulContractCall?: boolean;
   raw: RawSorobanEvent;
   decodedData?: unknown;
+}
+
+/**
+ * Stellar RPC stopped sending `inSuccessfulContractCall` in v30. Leaving it out
+ * says "not reported"; `false` would say the call failed.
+ */
+function reportedSuccess(value: unknown): { inSuccessfulContractCall?: boolean } {
+  return typeof value === "boolean" ? { inSuccessfulContractCall: value } : {};
 }
 
 /**
@@ -3655,7 +3661,7 @@ export function normalizeContractEvent(
       timestamp: String(ledgerClosedAt),
       raw: rawRpcEvent,
       decodedData: rawRpcEvent.decodedData,
-      inSuccessfulContractCall: Boolean(inSuccessfulContractCall),
+      ...reportedSuccess(inSuccessfulContractCall),
       id: String(e.id),
       pagingToken: String(e.pagingToken),
     }) as unknown as ContractInvokedEvent;
@@ -3692,7 +3698,7 @@ export function normalizeContractEvent(
           ? rawRpcEvent.decodedData
           : value
         : undefined,
-      inSuccessfulContractCall: Boolean(inSuccessfulContractCall),
+      ...reportedSuccess(inSuccessfulContractCall),
       eventId: String(e.id),
       ledger: Number(ledger),
       txHash: String(txHash),
