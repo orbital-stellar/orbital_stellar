@@ -200,3 +200,55 @@ jobs:
           fi
 
           echo "Provenance verification passed! (All hashes match)"
+
+  # Anyone can check that extensions are made by the code in this repository:
+  # this builds it here and compares it with what testnet is running.
+  verify-rent-extender:
+    needs: changes
+    if: ${{ needs.changes.outputs.contracts == 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      # Pinned for the same reason as the test job above.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+          targets: wasm32v1-none
+
+      # Not the version the parent workspace uses: contracts/rent needs 30.
+      - uses: stellar/stellar-cli@v30.1.0
+
+      - name: Build the extender from source
+        run: ./contracts/rent/verify-extender.sh --build-only
+
+      # Uploaded before the comparison, so a new version can be deployed from
+      # the exact bytes built here.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rent-extender
+          path: contracts/rent/target/verified/orbital_rent_extender.wasm
+          if-no-files-found: error
+
+      - name: Compare it with testnet
+        run: ./contracts/rent/verify-extender.sh
+
+  # GitHub's signed statement of which commit the file was built from. Its own
+  # job, so that only code already on main runs with these permissions.
+  attest-rent-extender:
+    needs: verify-rent-extender
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rent-extender
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: orbital_rent_extender.wasm
