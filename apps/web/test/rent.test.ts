@@ -30,7 +30,14 @@ import {
   renewalsCovered,
   suggestedLimit,
 } from "@/lib/rentPlan";
-import { MAX_LEDGERS, RENT_EXTENDERS, describeDays, formatXlm, parseXlm } from "@/lib/rentShared";
+import {
+  EARLIER_EXTENDERS,
+  MAX_LEDGERS,
+  RENT_EXTENDERS,
+  describeDays,
+  formatXlm,
+  parseXlm,
+} from "@/lib/rentShared";
 import EXTENSION from "./fixtures/rentExtension.json";
 
 const XLM = 10_000_000n;
@@ -187,6 +194,9 @@ describe("receipts", () => {
 
     const ours = await receiptFor([extendedBy(RENT_EXTENDERS.testnet!)]);
     expect(ours?.throughOrbital).toBe(true);
+    // Orbital's earlier contract still counts, so its receipts stay valid.
+    const earlier = await receiptFor([extendedBy(EARLIER_EXTENDERS.testnet[0]!)]);
+    expect(earlier?.throughOrbital).toBe(true);
     expect(ours?.lines).toEqual([
       { kind: "extended", target: TARGET, account: ACCOUNT, renewedAt: 100, liveUntil: 200 },
     ]);
@@ -237,6 +247,7 @@ describe("receipts", () => {
       target: "CB6OWQZG6MUYGKAVPZ3FSK7KTD4RBIOEBXYKST3QXBEV5CNDLKZZDSIH",
       account: "GDTJGHCBWR4SVYPCTAWFUYTE5GU77G67QIH7GS6XIQH7C4PUGWTQVXIA",
       amount: "431872",
+      added: 17_281,
       renewedAt: 6435597,
       liveUntil: 7477465,
     });

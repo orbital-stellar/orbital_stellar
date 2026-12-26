@@ -7,6 +7,7 @@ import {
   RentError,
   countExtensions,
   entryPrices,
+  getExtensions,
   getHealth,
   listTanks,
   type Tank,
@@ -16,8 +17,11 @@ import {
   LEDGERS_PER_DAY,
   RENT_EXTENDERS,
   TANK_NETWORK,
+  VERIFY_URL,
+  describeDays,
   explorerUrl,
   formatXlm,
+  receiptPath,
   shortId,
   type RentNetwork,
 } from "@/lib/rentShared";
@@ -73,8 +77,9 @@ async function Result({ contract, network }: { contract: string; network: RentNe
       </p>
     );
   }
-  const [prices, tanks] = await Promise.all([
+  const [prices, extensions, tanks] = await Promise.all([
     entryPrices(network, health).catch(() => null),
+    getExtensions(network, contract).catch(() => null),
     network === TANK_NETWORK
       ? listTanks()
           .then((all) => all.filter((t) => t.target === contract))
@@ -145,6 +150,41 @@ async function Result({ contract, network }: { contract: string; network: RentNe
               )}
             </div>
             <ExtendForm contract={contract} network={network} entries={prices} />
+          </section>
+        )}
+        {extender && (
+          <section className={styles.section}>
+            <h2 className={styles.heading}>Extensions through Orbital in the last week</h2>
+            {extensions === null ? (
+              <p className={styles.note}>Could not read extensions right now.</p>
+            ) : extensions.length === 0 ? (
+              <p className={styles.note}>None yet.</p>
+            ) : (
+              <ul className={styles.rows}>
+                {extensions.map((e) => (
+                  <li key={e.hash}>
+                    <Link className={styles.row} href={receiptPath(e.hash, network)}>
+                      <span>
+                        {e.added === undefined ? "Extended" : `${describeDays(e.added)} added`}{" "}
+                        <span className={styles.note}>
+                          {e.account ? `by ${shortId(e.account)}` : ""}
+                        </span>
+                      </span>
+                      <span>
+                        {e.amount ? `${formatXlm(e.amount)} XLM` : ""}{" "}
+                        <span className={styles.note}>{e.at.slice(0, 10)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className={styles.note} style={{ marginTop: 12 }}>
+              These can be checked without this site.{" "}
+              <a className={styles.link} href={VERIFY_URL}>
+                Verify an extension yourself
+              </a>
+            </p>
           </section>
         )}
         {tanks === null && (

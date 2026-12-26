@@ -24,6 +24,7 @@ import {
 import { SOROBAN_RPC_URLS } from "@/lib/engine";
 import { extensionTarget, type EntryPrice } from "@/lib/rentPlan";
 import {
+  EARLIER_EXTENDERS,
   LEDGERS_PER_DAY,
   MAX_LEDGERS,
   NETWORK_PASSPHRASES,
@@ -512,8 +513,13 @@ function calledContract(tx: Transaction): string | null {
 }
 
 /** Orbital's own rent contracts on a network. */
-function ownContracts(network: RentNetwork): (string | null | undefined)[] {
-  return [RENT_CONTRACTS[network]?.tanks, RENT_EXTENDERS[network]];
+function ownContracts(network: RentNetwork): string[] {
+  return [RENT_CONTRACTS[network]?.tanks, ...extenders(network)].filter((id) => id != null);
+}
+
+function extenders(network: RentNetwork): string[] {
+  const current = RENT_EXTENDERS[network];
+  return [...(current ? [current] : []), ...EARLIER_EXTENDERS[network]];
 }
 
 /** Only relays rent payments, so this is not an open relay. */
@@ -634,6 +640,26 @@ function rentCharged(meta: xdr.TransactionMeta): string | undefined {
 }
 
 /**
+ * How many ledgers a transaction added to the life of what it extended. A
+ * contract stops with its first entry to expire, so that one decides.
+ */
+export function ledgersAdded(meta: xdr.TransactionMeta): number | undefined {
+  if (meta.switch() !== 4) return undefined;
+  const before: number[] = [];
+  const after: number[] = [];
+  for (const operation of meta.v4().operations()) {
+    for (const change of operation.changes()) {
+      const kind = change.switch().name;
+      if (kind !== "ledgerEntryState" && kind !== "ledgerEntryUpdated") continue;
+      const data = (kind === "ledgerEntryState" ? change.state() : change.updated()).data();
+      if (data.switch().name !== "ttl") continue;
+      (kind === "ledgerEntryState" ? before : after).push(data.ttl().liveUntilLedgerSeq());
+    }
+  }
+  return after.length === 0 ? 0 : Math.min(...after) - Math.min(...before);
+}
+
+/**
  * An extension made with the network's own operation as a receipt line, or
  * `null` for other transactions. Nothing in it says which site or tool was used.
  */
@@ -666,6 +692,7 @@ export function toExtensionLine(
     target: Address.fromScAddress(instance.contractData().contract()).toString(),
     account: tx.source,
     amount: rentCharged(meta),
+    added: ledgersAdded(meta),
     renewedAt: ledger,
     liveUntil: ledger + op.extendTo,
   };
@@ -691,13 +718,14 @@ export async function getReceipt(
   }
   const throughOrbital = lines.length > 0;
   if (throughOrbital) {
-    // The event cannot know the price. The transaction's rent is the price
-    // only when the extension is all it did.
+    // The event cannot know the price or the time gained. The transaction's
+    // record has both, but only when the extension is all it did.
     const [line] = lines;
     if (line?.kind === "extended" && found.envelopeXdr.switch().name === "envelopeTypeTx") {
       const tx = new Transaction(found.envelopeXdr, NETWORK_PASSPHRASES[network]);
-      if (calledContract(tx) === RENT_EXTENDERS[network]) {
+      if (extenders(network).includes(calledContract(tx) ?? "")) {
         line.amount = rentCharged(found.resultMetaXdr);
+        line.added = ledgersAdded(found.resultMetaXdr);
       }
     }
   } else {
@@ -719,23 +747,27 @@ export async function getReceipt(
   };
 }
 
-export type TankEvent = ReceiptLine & { hash: string; at: string };
+export type RentEvent = ReceiptLine & { hash: string; at: string };
 
 const EVENT_WINDOW = 10_000;
 const EVENT_WINDOWS = 12;
 
-/** A tank's payments and renewals over about the last week, newest first. */
-export async function getTankEvents(tank: number): Promise<TankEvent[]> {
-  const rpcServer = server(TANK_NETWORK);
+/** Events about `subject` over about the last week, newest first. */
+async function recentEvents(
+  network: RentNetwork,
+  contractIds: string[],
+  subject: xdr.ScVal,
+): Promise<RentEvent[]> {
+  const rpcServer = server(network);
   const { sequence: latest } = await rpcServer.getLatestLedger();
-  const id = u64(tank).toXDR("base64");
+  const topics = [["*", subject.toXDR("base64"), "**"]];
   const windows = Array.from({ length: EVENT_WINDOWS }, (_, i) => latest - (i + 1) * EVENT_WINDOW);
   const pages = await Promise.allSettled(
     windows.map((startLedger) =>
       rpcServer.getEvents({
         startLedger,
         endLedger: startLedger + EVENT_WINDOW,
-        filters: [{ type: "contract", contractIds: [tanksContract()], topics: [["*", id, "**"]] }],
+        filters: [{ type: "contract", contractIds, topics }],
         limit: 100,
       }),
     ),
@@ -751,6 +783,27 @@ export async function getTankEvents(tank: number): Promise<TankEvent[]> {
       return line ? [{ ...line, hash: e.txHash, at: e.ledgerClosedAt }] : [];
     })
     .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** A tank's payments and renewals over about the last week, newest first. */
+export async function getTankEvents(tank: number): Promise<RentEvent[]> {
+  return recentEvents(TANK_NETWORK, [tanksContract()], u64(tank));
+}
+
+const MAX_EXTENSIONS_SHOWN = 10;
+
+/** A contract's extensions through Orbital over about the last week, newest first. */
+export async function getExtensions(network: RentNetwork, target: string): Promise<RentEvent[]> {
+  const ids = extenders(network);
+  if (ids.length === 0) return [];
+  const events = await recentEvents(network, ids, address(target));
+  return Promise.all(
+    events.slice(0, MAX_EXTENSIONS_SHOWN).map(async (event) => {
+      const receipt = await getReceipt(event.hash, network).catch(() => null);
+      const line = receipt?.lines.find((l) => l.kind === "extended" && l.target === target);
+      return { ...event, ...line };
+    }),
+  );
 }
 
 /** Stroops an account holds, or 0 if it does not exist yet. */

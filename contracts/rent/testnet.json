@@ -1,13 +1,13 @@
 {
   "network": "testnet",
-  "note": "Built on Windows, so CI cannot yet reproduce these hashes; redeploy from a Linux build before adding them to deployed.testnet.json.",
+  "note": "CI rebuilds rentExtender and compares it with testnet (verify-extender.sh). The others were built on Windows and are not checked yet.",
   "rentTank": {
     "contractId": "CBYFNALAVVODT3HLTOTVQXW5SBSZ3GYPP5N747WXAF33XHGUO6LRNC3X",
     "wasmHash": "fd555b054aeb2d1af2bf1f4e825c5357bb59b8a2ab7ac5bf00a5579bdc589ba4"
   },
   "rentExtender": {
-    "contractId": "CA2UEIJ5D4S2DDFMEIS24LGEXZUGAQWP7GOZTREJRAGN6KNOBYW3GYSO",
-    "wasmHash": "a37f8ead5e7c888317a2ba8d3a659013519f1fb04971bf7d5802f18389f1a33f"
+    "contractId": "CCRZGKZPQEIW56MRMWHHXOA2GPPFBUSCSBM5HM4MDPGFZQHY6HQF4OCU",
+    "wasmHash": "485391ec2df207de98b7890daa79297be843d1cae0f8f105c15a96bbf189a298"
   },
   "tollGate": {
     "contractId": "CBQ5JYDD6BOEGB33YSCD5XHUIKX7CGDSPXD3IEFP6IA5RIDNLDKXP5ZV",
@@ -22,8 +22,8 @@
     "savingsAdded": "6ee9d9fe34051d9ad9f571ed4489dfc747c4ba4ea38beddb142daadca5f3f449",
     "renewedByTheBotFromSavings": "4a519841c941f9f13d78a904ac4272ddc6b4205a1b4d6ed5deadfade990e79bb",
     "tollPaidByAUser": "683c7f0c56328554d810174b77e807d78be8262aec8a8ee7fcfb7ef24b5260a0",
-    "extendedThroughOrbital": "3b41ba357d4d43f0ae3ca2fd15a47fef0762034142c4041efe09ea5319f7dbe4",
-    "extenderExtendedItself": "37263e249ed1d7c7349f281c06f7c2daf7b2b76f40668f2067e47de848fede7f",
+    "extendedThroughOrbital": "38d2c7b8883bfa9fc32ba1e1aa8b1bbef3d5473d86fcd7074869262acac54132",
+    "extenderExtendedItself": "8c677e99253bf1281b59cb5f79dacdcb387c52c00f98d47e8073d9bc19416f61",
     "sponsorPayment": "13d334288f6ef832433eb11f9b53b670f3ae865ef1858f5b93fc0fd05ba3075a"
   },
   "upgradeAlarm": {
@@ -35,6 +35,13 @@
     }
   },
   "earlierVersions": [
+    {
+      "rentExtender": "CA2UEIJ5D4S2DDFMEIS24LGEXZUGAQWP7GOZTREJRAGN6KNOBYW3GYSO",
+      "proof": {
+        "extendedThroughOrbital": "3b41ba357d4d43f0ae3ca2fd15a47fef0762034142c4041efe09ea5319f7dbe4",
+        "extenderExtendedItself": "37263e249ed1d7c7349f281c06f7c2daf7b2b76f40668f2067e47de848fede7f"
+      }
+    },
     {
       "rentTank": "CA3FBO42S5AWSAW2ZTXQPLTI6PUL6BZT5CB5QLNNVVFB6B2W7LJAHXBK",
       "proof": {

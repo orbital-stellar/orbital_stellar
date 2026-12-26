@@ -7,8 +7,8 @@
 #   ./verify-extender.sh              build and compare
 #   ./verify-extender.sh --build-only build and print the hash
 #
-# Needs Linux, rustup and stellar-cli 30.1.0. Another operating system or CLI
-# version can produce different bytes from the same source.
+# Needs rustup and stellar-cli 30.1.0: another CLI version produces different
+# bytes from the same source. Linux and Windows (Git Bash) give the same hash.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
