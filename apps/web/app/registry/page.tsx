@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   getOnChainSpecs,
-  getVerdictStore,
+  getVerdicts,
   stellarExpertAccountUrl,
   stellarExpertContractUrl,
 } from "@/lib/registry";
@@ -22,7 +22,7 @@ export const revalidate = 60;
  * by nature - and the second is the permanent, correct answer for every
  * Stellar Asset Contract, which has no bytecode to compare a schema against.
  */
-function StatusBadge({ status }: { status: string | undefined }) {
+function StatusBadge({ status, reason }: { status: string | undefined; reason?: string }) {
   if (!status) {
     return (
       <span
@@ -52,6 +52,7 @@ function StatusBadge({ status }: { status: string | undefined }) {
 
   return (
     <span
+      title={reason}
       style={{
         fontFamily: "var(--font-mono)",
         fontSize: "11px",
@@ -76,8 +77,7 @@ export default async function RegistryPage() {
   // registered" are different facts and a registry explorer that conflates
   // them is misreporting the thing it exists to report.
   const { specs, failures, configured, staleAsOf } = await getOnChainSpecs();
-  const verdicts = await getVerdictStore().getAll();
-  const verdictMap = new Map(verdicts.map((v) => [v.contractId, v]));
+  const verdictMap = await getVerdicts(specs);
   const labelMap = new Map(getLabelRecords().map((l) => [l.contractId, l]));
   const fetchedAt = staleAsOf ?? Date.now();
 
@@ -287,7 +287,7 @@ export default async function RegistryPage() {
                   {label ? label.category : "—"}
                 </div>
                 <div style={{ padding: "12px 8px", display: "flex", alignItems: "center" }}>
-                  <StatusBadge status={verdict?.status} />
+                  <StatusBadge status={verdict?.status} reason={verdict?.reason} />
                 </div>
                 <div
                   style={{

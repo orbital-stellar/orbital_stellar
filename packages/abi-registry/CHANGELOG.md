@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Fixed
+- `verifySchema` and the verify command answer `unverifiable` for Stellar Asset Contracts again. stellar-sdk 16.4 rejects with a plain object and new wording for them, so checking USDC, EURC or any other asset threw instead. A contract that does not exist is handled the same way.
+- `fetchContractWasm` always throws an `Error`; it used to pass on the SDK's plain object, which prints as `[object Object]`.
 - `TaxonomyResolver.resolve` no longer depends on entry order when two entries agree (#1676).
 - A superseding entry that does not match an event no longer demotes the entry it replaces (#1677).
 
